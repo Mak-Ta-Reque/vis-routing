@@ -11,10 +11,12 @@ the virheads conda env active and the repo root importable).
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import gc
 import io
 import sys
+import threading
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -23,7 +25,7 @@ if str(REPO_ROOT) not in sys.path:
 
 import numpy as np
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -34,6 +36,7 @@ from vis_head.demo_adapters import (
     model_dims, prepare_inputs,
 )
 from vis_head.vir import collect_last_query_attentions, rank_heads_by_score
+from vis_head.modeling import language_model_layers
 from vis_head.steering import (
     group_heads_by_layer, intervention_positions, make_static_attention_mask_hook,
     register_mask_hooks, remove_handles,
@@ -140,6 +143,8 @@ class McqRequest(BaseModel):
     correct_index: int       # which option is ground truth for this bbox
     mode: str = "boost_suppress"
     max_new_tokens: int = 6  # instant-answer models; "thinking"/CoT checkpoints need far more
+
+
 
 
 @app.get("/api/models")
@@ -274,6 +279,390 @@ def generate(req: GenerateRequest):
         "n_target_tokens": len(target),
         "n_other_tokens": len(other),
     }
+
+
+CHUNK_SIZE = 8   # decode steps generated per hover-position sample -- matches the
+                 # published gaze.baulab.info demo's continuous hover-to-steer UX
+                 # (there implemented via true per-token WebGPU streaming; here,
+                 # re-running generate() in small chunks re-targeted to whatever
+                 # cell is currently hovered is the robust equivalent for a
+                 # server-side multi-family model without risky manual per-family
+                 # KV-cache/position_id bookkeeping).
+
+
+class _LiveTarget:
+    __slots__ = ("cell",)
+
+    def __init__(self, initial: int):
+        self.cell = initial
+
+
+def _extend_inputs(base_inputs: dict, new_ids: torch.Tensor) -> dict:
+    ext = dict(base_inputs)
+    if new_ids.numel():
+        ext["input_ids"] = torch.cat([base_inputs["input_ids"], new_ids.unsqueeze(0)], dim=1)
+        # Qwen3-VL's M-RoPE needs mm_token_type_ids the same length as input_ids
+        # (text=0, image=1, video=2) to know which positions are which modality --
+        # every appended token is generated text, so pad with zeros. Other
+        # families don't have this key; only touch it if the processor gave us one.
+        if "mm_token_type_ids" in base_inputs:
+            text_pad = torch.zeros((1, new_ids.numel()), dtype=base_inputs["mm_token_type_ids"].dtype,
+                                    device=base_inputs["mm_token_type_ids"].device)
+            ext["mm_token_type_ids"] = torch.cat([base_inputs["mm_token_type_ids"], text_pad], dim=1)
+    ext["attention_mask"] = torch.ones_like(ext["input_ids"])
+    return ext
+
+
+@app.websocket("/api/ws/generate_live")
+async def generate_live(ws: WebSocket):
+    """Continuous hover-to-steer, matching gaze.baulab.info's published demo:
+    the client streams which grid cell the cursor is currently over; this
+    generates a few tokens at a time with attention boosted toward whatever
+    cell was hovered most recently, and streams each chunk back tagged with
+    the cell that produced it, so the frontend can tint text by region live."""
+    await ws.accept()
+    if SESSION.model is None:
+        await ws.send_json({"type": "error", "message": "No model loaded. Call /api/load first."})
+        await ws.close()
+        return
+
+    try:
+        init = await ws.receive_json()
+    except WebSocketDisconnect:
+        return
+
+    try:
+        image = _decode_image(init["image"])
+        prompt = init["prompt"]
+        heads = init["heads"]
+        grid_rows = int(init.get("grid_rows", 4))
+        grid_cols = int(init.get("grid_cols", 4))
+        max_new_tokens = int(init.get("max_new_tokens", 200))
+        if not heads:
+            await ws.send_json({"type": "error", "message": "No heads provided."})
+            await ws.close()
+            return
+        bad = [(l, h) for l, h in heads if not (0 <= l < SESSION.n_layers and 0 <= h < SESSION.n_heads)]
+        if bad:
+            await ws.send_json({"type": "error", "message": (
+                f"{len(bad)} of {len(heads)} head(s) are out of range for the currently loaded "
+                f"model ({SESSION.n_layers} layers x {SESSION.n_heads} heads) -- e.g. {bad[0]}. "
+                f"Heads were likely fetched for a different model; reload the model or refetch heads."
+            )})
+            await ws.close()
+            return
+
+        base_inputs = prepare_inputs(SESSION.family, SESSION.processor, image, prompt, DEVICE)
+        prompt_length = int(base_inputs["input_ids"].shape[1])
+        img_start, img_end = image_token_range(SESSION.family, base_inputs, SESSION.processor)
+
+        region_positions: dict[int, list[int]] = {}
+        for row in range(grid_rows):
+            for col in range(grid_cols):
+                bbox = (col / grid_cols, row / grid_rows, (col + 1) / grid_cols, (row + 1) / grid_rows)
+                target, _ = bbox_to_token_positions(SESSION.family, base_inputs, SESSION.model, img_start, img_end, bbox)
+                region_positions[row * grid_cols + col] = target
+
+        live_target = _LiveTarget(initial=0)
+        heads_by_layer = group_heads_by_layer([(l, h) for l, h in heads])
+
+        stop_flag = threading.Event()
+        loop = asyncio.get_event_loop()
+        chunk_queue: asyncio.Queue = asyncio.Queue()
+
+        def gen_worker():
+            generated = torch.empty((0,), dtype=torch.long, device=DEVICE)
+            n_generated = 0
+            eos_id = SESSION.processor.tokenizer.eos_token_id
+            try:
+                while n_generated < max_new_tokens and not stop_flag.is_set():
+                    cell = live_target.cell
+                    target = region_positions.get(cell, [])
+                    other = [p for r in region_positions.values() for p in r if p not in target]
+                    suppress_positions, boost_positions, pad = intervention_positions(
+                        mode="boost_suppress", target_positions=target, other_image_positions=other,
+                        img_start=img_start, img_end=img_end, prompt_length=prompt_length,
+                    )
+                    hook_by_layer = {
+                        l: make_static_attention_mask_hook(
+                            head_indices=hh, suppress_positions=suppress_positions, boost_positions=boost_positions,
+                            n_query_heads=SESSION.n_heads, device=DEVICE, decode_only=False, pad_with_suppress=pad,
+                        )
+                        for l, hh in heads_by_layer.items()
+                    }
+                    handles = register_mask_hooks(SESSION.model, hook_by_layer)
+                    try:
+                        cur_inputs = _extend_inputs(base_inputs, generated)
+                        chunk_n = min(CHUNK_SIZE, max_new_tokens - n_generated)
+                        # Qwen3-VL's M-RoPE caches rope_deltas on the model instance
+                        # after each generate() call and reuses it whenever
+                        # past_length > 0 -- correct for a single continuous
+                        # generate() call, but stale here since every chunk is an
+                        # independent generate() over a re-submitted, longer
+                        # sequence. Must reset before each chunk so get_rope_index
+                        # recomputes fresh instead of applying a mismatched delta.
+                        inner_model = getattr(SESSION.model, "model", None)
+                        if inner_model is not None and hasattr(inner_model, "rope_deltas"):
+                            inner_model.rope_deltas = None
+                        with torch.no_grad():
+                            out = SESSION.model.generate(**cur_inputs, max_new_tokens=chunk_n, do_sample=False)
+                    finally:
+                        remove_handles(handles)
+
+                    new_ids = out[0, cur_inputs["input_ids"].shape[1]:]
+                    generated = torch.cat([generated, new_ids])
+                    n_generated = int(generated.numel())
+                    chunk_text = SESSION.processor.tokenizer.decode(new_ids, skip_special_tokens=True)
+                    loop.call_soon_threadsafe(chunk_queue.put_nowait, {"text": chunk_text, "region": cell})
+
+                    if eos_id is not None and eos_id in new_ids.tolist():
+                        break
+            finally:
+                loop.call_soon_threadsafe(chunk_queue.put_nowait, None)
+
+        worker = threading.Thread(target=gen_worker, daemon=True)
+        worker.start()
+
+        async def receive_hover():
+            try:
+                while True:
+                    msg = await ws.receive_json()
+                    if msg.get("type") == "hover":
+                        row, col = int(msg["row"]), int(msg["col"])
+                        live_target.cell = max(0, min(grid_rows * grid_cols - 1, row * grid_cols + col))
+                    elif msg.get("type") == "stop":
+                        stop_flag.set()
+                        break
+            except WebSocketDisconnect:
+                stop_flag.set()
+
+        receive_task = asyncio.create_task(receive_hover())
+        try:
+            while True:
+                item = await chunk_queue.get()
+                if item is None:
+                    break
+                await ws.send_json({"type": "chunk", **item})
+            await ws.send_json({"type": "done"})
+        finally:
+            stop_flag.set()
+            receive_task.cancel()
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        try:
+            await ws.send_json({"type": "error", "message": str(exc)})
+        except Exception:
+            pass
+    finally:
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
+
+def _make_ablation_prehook(head_indices: list[int], n_heads: int):
+    """Zeroes the given heads' slice of the o_proj input on every call -- the
+    head's write to the residual stream is removed entirely (not just its
+    attention pattern redirected), same mechanism as vis_head.vir_extra's
+    ablation_effect, but registered as a standing hook for a whole generate()
+    call instead of one-shot."""
+    def hook(module, args, kwargs):
+        x = args[0] if args else kwargs.get("input")
+        head_dim = int(module.in_features // n_heads)
+        x = x.clone()
+        for h in head_indices:
+            lo, hi = h * head_dim, (h + 1) * head_dim
+            x[..., lo:hi] = 0.0
+        if args:
+            return (x,) + tuple(args[1:]), kwargs
+        kwargs["input"] = x
+        return args, kwargs
+    return hook
+
+
+@app.websocket("/api/ws/circuit")
+async def circuit(ws: WebSocket):
+    """Live 'circuit board' view: streams generated text alongside each
+    selected head's REAL per-step attention mass on the image (not steered --
+    natural, unmodified attention), so the frontend can light up each head's
+    node token by token. Heads the client has toggled off are ablated
+    (zeroed at the residual-stream write, via o_proj pre-hooks) for the
+    whole generation, demonstrating necessity: watch image-grounded content
+    disappear from the output as more heads are switched off."""
+    await ws.accept()
+    if SESSION.model is None:
+        await ws.send_json({"type": "error", "message": "No model loaded. Call /api/load first."})
+        await ws.close()
+        return
+
+    try:
+        init = await ws.receive_json()
+    except WebSocketDisconnect:
+        return
+
+    try:
+        image = _decode_image(init["image"])
+        prompt = init["prompt"]
+        heads = [(int(l), int(h)) for l, h in init["heads"]]
+        max_new_tokens = int(init.get("max_new_tokens", 200))
+        if not heads:
+            await ws.send_json({"type": "error", "message": "No heads provided."})
+            await ws.close()
+            return
+        bad = [(l, h) for l, h in heads if not (0 <= l < SESSION.n_layers and 0 <= h < SESSION.n_heads)]
+        if bad:
+            await ws.send_json({"type": "error", "message": (
+                f"{len(bad)} of {len(heads)} head(s) are out of range for the currently loaded "
+                f"model ({SESSION.n_layers} layers x {SESSION.n_heads} heads) -- e.g. {bad[0]}. "
+                f"Heads were likely fetched for a different model; reload the model or refetch heads."
+            )})
+            await ws.close()
+            return
+
+        base_inputs = prepare_inputs(SESSION.family, SESSION.processor, image, prompt, DEVICE)
+        img_start, img_end = image_token_range(SESSION.family, base_inputs, SESSION.processor)
+
+        heads_by_layer = group_heads_by_layer(heads)
+        await ws.send_json({
+            "type": "meta",
+            "n_heads": SESSION.n_heads,
+            "layers": sorted(heads_by_layer.keys()),
+            "selected": [[l, h] for l, h in heads],
+        })
+        disabled: set[tuple[int, int]] = set()
+        disabled_lock = threading.Lock()
+
+        stop_flag = threading.Event()
+        loop = asyncio.get_event_loop()
+        chunk_queue: asyncio.Queue = asyncio.Queue()
+        layers_module = language_model_layers(SESSION.model)
+
+        def gen_worker():
+            generated = torch.empty((0,), dtype=torch.long, device=DEVICE)
+            n_generated = 0
+            eos_id = SESSION.processor.tokenizer.eos_token_id
+            try:
+                while n_generated < max_new_tokens and not stop_flag.is_set():
+                    with disabled_lock:
+                        currently_disabled = set(disabled)
+
+                    ablation_handles = []
+                    # Ablation candidates are every head in a TRACKED layer (any
+                    # layer containing a selected head), not just the selected
+                    # heads themselves -- the client can toggle off "redundant"
+                    # (non-selected) heads too, to demonstrate that they also
+                    # carry real image-grounding signal.
+                    for layer_idx in heads_by_layer.keys():
+                        off_heads = [h for h in range(SESSION.n_heads) if (layer_idx, h) in currently_disabled]
+                        if off_heads:
+                            o_proj = layers_module[layer_idx].self_attn.o_proj
+                            ablation_handles.append(
+                                o_proj.register_forward_pre_hook(_make_ablation_prehook(off_heads, SESSION.n_heads), with_kwargs=True)
+                            )
+
+                    inner_model = getattr(SESSION.model, "model", None)
+                    if inner_model is not None and hasattr(inner_model, "rope_deltas"):
+                        inner_model.rope_deltas = None
+
+                    cur_inputs = _extend_inputs(base_inputs, generated)
+                    chunk_n = min(CHUNK_SIZE, max_new_tokens - n_generated)
+                    try:
+                        with torch.no_grad():
+                            out = SESSION.model.generate(
+                                **cur_inputs, max_new_tokens=chunk_n, do_sample=False,
+                                output_attentions=True, return_dict_in_generate=True,
+                            )
+                    finally:
+                        remove_handles(ablation_handles)
+
+                    new_ids = out.sequences[0, cur_inputs["input_ids"].shape[1]:]
+                    generated = torch.cat([generated, new_ids])
+                    n_generated = int(generated.numel())
+
+                    # out.attentions: tuple of `chunk_n` steps, each a tuple of
+                    # n_layers tensors (1, n_heads, 1, kv_len) -- one decode
+                    # step per generated token in this chunk.
+                    step_activity = []
+                    for step_idx in range(len(out.attentions)):
+                        step_vals = {}
+                        for layer_idx in heads_by_layer.keys():
+                            layer_attn = out.attentions[step_idx][layer_idx]  # (1, n_heads, 1, kv_len)
+                            kv_len = layer_attn.shape[-1]
+                            hi = min(img_end, kv_len)
+                            # Report EVERY head in this layer, not just the selected
+                            # ones -- output_attentions already computed the full
+                            # (n_heads) tensor, so reading every head here costs
+                            # nothing extra, and it's what lets the frontend show
+                            # the non-selected "redundant" heads that also carry
+                            # real image attention (making visible why ablating
+                            # only the selected subset doesn't fully block
+                            # image-grounded generation).
+                            for h in range(SESSION.n_heads):
+                                # -1, not 0: only the FIRST step of each chunk has query_len
+                                # > 1 (it's the full prefill over the growing sequence so
+                                # far, not a single decode step) -- the last query position
+                                # is always the one that corresponds to the newly generated
+                                # token, for every step in the chunk.
+                                mass = float(layer_attn[0, h, -1, img_start:hi].sum().item()) if hi > img_start else 0.0
+                                step_vals[f"{layer_idx}_{h}"] = mass
+                        step_activity.append(step_vals)
+
+                    for step_idx, new_id in enumerate(new_ids.tolist()):
+                        token_text = SESSION.processor.tokenizer.decode([new_id], skip_special_tokens=True)
+                        loop.call_soon_threadsafe(
+                            chunk_queue.put_nowait,
+                            {"text": token_text, "activity": step_activity[step_idx] if step_idx < len(step_activity) else {}},
+                        )
+
+                    if eos_id is not None and eos_id in new_ids.tolist():
+                        break
+            finally:
+                loop.call_soon_threadsafe(chunk_queue.put_nowait, None)
+
+        worker = threading.Thread(target=gen_worker, daemon=True)
+        worker.start()
+
+        async def receive_control():
+            try:
+                while True:
+                    msg = await ws.receive_json()
+                    if msg.get("type") == "toggle":
+                        key = (int(msg["layer"]), int(msg["head"]))
+                        with disabled_lock:
+                            if msg.get("enabled", True):
+                                disabled.discard(key)
+                            else:
+                                disabled.add(key)
+                    elif msg.get("type") == "stop":
+                        stop_flag.set()
+                        break
+            except WebSocketDisconnect:
+                stop_flag.set()
+
+        control_task = asyncio.create_task(receive_control())
+        try:
+            while True:
+                item = await chunk_queue.get()
+                if item is None:
+                    break
+                await ws.send_json({"type": "chunk", **item})
+            await ws.send_json({"type": "done"})
+        finally:
+            stop_flag.set()
+            control_task.cancel()
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        try:
+            await ws.send_json({"type": "error", "message": str(exc)})
+        except Exception:
+            pass
+    finally:
+        try:
+            await ws.close()
+        except Exception:
+            pass
 
 
 OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"]

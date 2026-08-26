@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import ImageCanvas from "./ImageCanvas";
 import McqPanel from "./McqPanel";
+import DynamicPanel from "./DynamicPanel";
+import CircuitPanel from "./CircuitPanel";
 import "./App.css";
 
 // Relative paths only -- vite.config.js proxies /api and /examples to the
@@ -239,6 +241,12 @@ export default function App() {
             <TabButton active={taskMode === "freeform"} onClick={() => setTaskMode("freeform")}>
               Free-form
             </TabButton>
+            <TabButton active={taskMode === "dynamic"} onClick={() => setTaskMode("dynamic")}>
+              Dynamic
+            </TabButton>
+            <TabButton active={taskMode === "circuit"} onClick={() => setTaskMode("circuit")}>
+              Circuit
+            </TabButton>
           </div>
           <div style={{ border: "1px solid #444", borderTop: "none", borderRadius: "0 6px 6px 6px", padding: 16, flex: 1 }}>
             {taskMode === "mcq" ? (
@@ -259,7 +267,7 @@ export default function App() {
                   example composite-grid images carry.
                 </div>
               )
-            ) : (
+            ) : taskMode === "freeform" ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <label style={{ fontSize: 13 }}>
                   Prompt
@@ -312,6 +320,18 @@ export default function App() {
                   </div>
                 )}
               </div>
+            ) : taskMode === "dynamic" ? (
+              <DynamicPanel
+                imageDataUrl={imageDataUrl}
+                heads={heads}
+                hasPrecomputed={hasPrecomputed}
+              />
+            ) : (
+              <CircuitPanel
+                imageDataUrl={imageDataUrl}
+                heads={heads}
+                hasPrecomputed={hasPrecomputed}
+              />
             )}
           </div>
         </div>

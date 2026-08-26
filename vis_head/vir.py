@@ -608,3 +608,373 @@ def sample_non_vis_heads(
     generator = torch.Generator().manual_seed(seed)
     perm = torch.randperm(len(candidates), generator=generator).tolist()
     return [candidates[idx] for idx in perm[: min(n_select, len(candidates))]]
+
+
+def constrained_head_selection(
+    scores: np.ndarray,
+    Q: int,
+    R: int,
+    k_per_layer: int | Sequence[int] = 1,
+    selection_rule: str = "top",
+    group_by: str = "per_layer",
+    cap_to_available: bool = False,
+    exclude: Sequence[tuple[int, int]] | None = None,
+    max_pairwise_overlap: float | None = None,
+    max_attempts: int = 500,
+    rng: np.random.RandomState | None = None,
+) -> tuple[dict[tuple[int, int], list[tuple[int, int]]], dict[str, Any]]:
+    """Algorithm 1: Layer-Constrained Head Population Selection.
+
+    Splits heads into Q score-quantile groups (G1 = highest scores, ..., GQ
+    = lowest), then within each group enforces a per-layer quota k[l] -- so
+    every returned population has exactly k[l] heads from layer l, drawn
+    only from that group. Global top-K alone lets one score-noisy layer
+    dominate the whole selection; per-layer quotas guarantee every layer is
+    represented according to k[l], regardless of where score happens to
+    spike.
+
+    Two independent knobs make this a strict superset of every selection
+    mode used this session (global top-K, per-layer argmax/argmin, layer-
+    matched random controls, rank-depth sweeps):
+
+    Recovering earlier ad hoc selections exactly:
+        - global top-K (flat, no per-layer quota): Q=1, group_by="global",
+          k_per_layer=K (i.e. treat "layer" as irrelevant by using n_layers=1
+          scores, or just take P[(0,0)][:K] -- the per-layer quota is what
+          this algorithm exists to fix, so true flat top-K isn't its
+          native mode; use `rank_heads_by_score` directly for that).
+        - per-layer argmax (old "S_high"): Q=1, k_per_layer=1,
+          selection_rule="top". group_by is irrelevant when Q=1 (a single
+          group already contains every head in every layer).
+        - per-layer argmin (old "S_low", the strict form -- NOT the same as
+          the Q=2 "best-of-the-bottom-half" reading): Q=1, k_per_layer=1,
+          selection_rule="bottom".
+        - layer-matched random controls (old ad hoc "S_random" loop): Q=1,
+          k_per_layer=1, R=n_controls, selection_rule="random".
+        - a genuine high/low score CONTRAST that isn't confounded by
+          score-depth correlation (this session found score correlates with
+          layer depth, rho~0.4-0.48 -- a *global* rank split therefore
+          partly just encodes "deep vs shallow", not "high vs low signal
+          within what this layer can offer"): Q=2, group_by="per_layer"
+          (the default) ranks each layer's own heads independently before
+          splitting into groups, so every layer contributes candidates to
+          every group regardless of its absolute score scale.
+
+    Args:
+        scores: (n_layers, n_heads) score matrix (any scalar head-importance
+            measure -- raw attention mass, VIR composite score, etc).
+        Q: number of score-quantile groups. Q=1 recovers "no score
+            stratification" (every population drawn from the full head set,
+            differentiated only by `selection_rule`/`r`).
+        R: number of populations to build per score group -- lets a single
+            score band yield several *distinct* head sets, e.g. a
+            layer-matched permutation-test control set (R>1,
+            selection_rule="random") or a rank-depth sweep
+            (selection_rule="systematic_rank").
+        k_per_layer: heads to select from each layer's slice of a score
+            group -- either one int applied to every layer, or a per-layer
+            sequence of length n_layers. k_per_layer=1 is the hierarchical
+            selection validated this session as the strongest, cleanest
+            causal-selection rule found.
+        selection_rule:
+            - "top": the k[l] highest-scoring heads in that layer's group
+              slice -- deterministic, every r gives the SAME population
+              (only meaningful with R=1).
+            - "bottom": the k[l] LOWEST-scoring heads in that layer's group
+              slice -- the mirror of "top"; with Q=1 this is strict
+              per-layer argmin.
+            - "systematic_rank": partitions each layer's group slice
+              (sorted descending by score) into consecutive rank bands of
+              k[l], one band per r -- gives R disjoint, deterministic,
+              reproducible populations per group (r=0 is the "top" rule;
+              r=1 is the next k[l] heads down, etc).
+            - "random": uniform draw of k[l] heads (without replacement)
+              from each layer's group slice, independently per r -- requires
+              `rng`; different r's may overlap.
+        group_by:
+            - "per_layer" (default, recommended): each layer's heads are
+              ranked and split into Q quantile groups INDEPENDENTLY -- every
+              layer contributes floor(n_heads/Q) or ceil(n_heads/Q)
+              candidates to every group, so no group/layer combination can
+              ever be starved by construction (as long as n_heads >= Q).
+              Immune to the score-depth correlation confound described
+              above: group membership reflects "high/low within this
+              layer's own range", not "high/low relative to the whole
+              network".
+            - "global": heads are ranked once across the whole (layer,
+              head) grid, then split into Q groups by that single ranking.
+              A layer whose heads are all globally middling can end up with
+              zero candidates in G1 or GQ -- a real starvation risk on
+              small-n_heads models (e.g. n_heads=8) or aggressive Q. Kept
+              for analyses that intentionally want a network-wide quantile
+              cut (e.g. "the true top 10% of heads anywhere in the model").
+        cap_to_available: if a layer's candidate slice has fewer than k[l]
+            heads available (Q too large for n_heads under "per_layer", or
+            starvation under "global"), the default (False) raises a clear
+            ValueError naming the offending layer/group and how to fix it.
+            Set True to instead silently cap that layer's contribution to
+            whatever's available and record it in the returned diagnostics
+            (`diagnostics["capped"][(q, r)][layer] = (actual, expected)`) --
+            the same "cap and report, never silently absorb" contract
+            `layer_matched_random_controls` in steering.py already uses.
+            "systematic_rank" does not support capping (each r's band must
+            be genuinely disjoint from every other r's; a partial cap would
+            silently make some r's smaller than others) -- always raises on
+            infeasibility regardless of this flag.
+        exclude: (layer, head) pairs to remove from every candidate pool
+            before selection. **Pass the selected population here when
+            drawing random controls for it** -- otherwise the control pool
+            still contains the very heads the control is meant to be
+            compared against, and some draws will contain them by chance.
+            The contamination is not negligible and scales as
+            n_layers*k_l/n_heads: measured at ~1.4/36 heads (3.8%) for a
+            36L x 32H Qwen checkpoint but ~5.5/42 heads (13%) for a
+            42L x 8H Gemma-4 checkpoint. It biases controls UPWARD, making
+            a permutation test conservative -- it cannot manufacture a
+            false positive, but it can mask a real effect and materially
+            weakens any *null* result computed without it. (This mirrors
+            `layer_matched_random_controls` in steering.py, which samples
+            "uniformly among that layer's OTHER heads".)
+        max_pairwise_overlap: if set (e.g. 0.5), each newly drawn
+            population is accepted only when its head-overlap fraction with
+            every already-accepted population for the same q is <= this
+            value; rejected draws are retried up to `max_attempts` times
+            total per group. Guarantees the R populations are genuinely
+            distinct from one another rather than R independent draws that
+            may coincide -- matters as k_l grows, since expected overlap
+            rises with k_l/n_heads. Only meaningful for
+            selection_rule="random" ("top"/"bottom" are deterministic and
+            "systematic_rank" is already disjoint by construction); ignored
+            otherwise. If the retry budget is exhausted before R
+            populations are accepted, the shortfall is recorded in
+            diagnostics["overlap_shortfall"][q] = (n_accepted, R) and the
+            group returns fewer than R populations rather than raising.
+        max_attempts: retry budget per score group when
+            `max_pairwise_overlap` is set (default 500).
+        rng: required when selection_rule="random".
+
+    Returns:
+        (populations, diagnostics):
+            populations: dict mapping (q, r) -> list of (layer, head)
+                tuples, for q in range(Q), r in range(R). q=0 is the
+                highest-score group (G1), q=Q-1 is the lowest (GQ). Every
+                *uncapped* population is verified (step 4 of the algorithm)
+                to have exactly K = sum(k_per_layer) heads, with exactly
+                k[l] heads from layer l, before being returned.
+            diagnostics: {"capped": {(q, r): {layer: (actual_k_l,
+                expected_k_l)}}, "group_sizes": {q: {layer: n_candidates}},
+                "n_excluded": int, "overlap_shortfall": {q: (n_accepted,
+                R)}} -- `capped` is only non-empty when
+                cap_to_available=True and a cap actually happened;
+                `overlap_shortfall` only when max_pairwise_overlap was set
+                and the retry budget ran out. Always inspect both before
+                trusting that every population has exactly k[l] heads per
+                layer and that there are R of them.
+    """
+    if Q < 1:
+        raise ValueError(f"Q must be >= 1, got {Q}")
+    if R < 1:
+        raise ValueError(f"R must be >= 1, got {R}")
+    if selection_rule not in ("top", "bottom", "systematic_rank", "random"):
+        raise ValueError(f"Unknown selection_rule: {selection_rule!r}")
+    if group_by not in ("per_layer", "global"):
+        raise ValueError(f"Unknown group_by: {group_by!r}")
+    if selection_rule == "random" and rng is None:
+        raise ValueError("selection_rule='random' requires an rng (np.random.RandomState)")
+    if max_pairwise_overlap is not None and not (0.0 <= max_pairwise_overlap <= 1.0):
+        raise ValueError(f"max_pairwise_overlap must be in [0, 1], got {max_pairwise_overlap}")
+    if max_attempts < 1:
+        raise ValueError(f"max_attempts must be >= 1, got {max_attempts}")
+
+    n_layers, n_heads = scores.shape
+    if isinstance(k_per_layer, int):
+        k = [k_per_layer] * n_layers
+    else:
+        k = list(k_per_layer)
+        if len(k) != n_layers:
+            raise ValueError(f"k_per_layer has length {len(k)}, expected n_layers={n_layers}")
+    for layer_idx, k_l in enumerate(k):
+        if k_l < 0:
+            raise ValueError(f"k_per_layer[{layer_idx}]={k_l} must be >= 0")
+        if k_l > n_heads:
+            raise ValueError(
+                f"k_per_layer[{layer_idx}]={k_l} exceeds n_heads={n_heads} -- "
+                f"no group can ever supply that many heads from this layer."
+            )
+    K = sum(k)
+
+    if group_by == "per_layer" and Q > n_heads:
+        raise ValueError(
+            f"Q={Q} score-quantile groups requested but only n_heads={n_heads} heads per layer "
+            f"(group_by='per_layer') -- at least one layer would be starved of candidates in some "
+            f"group by construction. Reduce Q to <= n_heads, or use group_by='global' (which risks "
+            f"the same starvation per-layer but only if the data happens to produce it, not by "
+            f"construction)."
+        )
+
+    # Step 1-2: rank -> Q score-quantile groups (G1 highest ... GQ lowest).
+    # np.array_split gives Q chunks differing in size by at most 1 when the
+    # ranked list isn't evenly divisible by Q.
+    by_layer_groups: dict[int, list[list[tuple[int, int]]]] = {}
+    if group_by == "per_layer":
+        # Each layer ranked and split independently: every layer contributes
+        # candidates to every group by construction (Q <= n_heads already
+        # enforced above), immune to global score-depth correlation.
+        for layer_idx in range(n_layers):
+            layer_ranked = sorted(range(n_heads), key=lambda h: float(scores[layer_idx, h]), reverse=True)
+            slices = np.array_split(np.arange(n_heads), Q)
+            by_layer_groups[layer_idx] = [
+                [(layer_idx, layer_ranked[i]) for i in idxs] for idxs in slices
+            ]
+    else:  # "global"
+        ranked = rank_heads_by_score(scores)  # already sorted descending by score
+        group_slices = np.array_split(np.arange(len(ranked)), Q)
+        groups: list[list[tuple[int, int]]] = []
+        for idxs in group_slices:
+            groups.append([(ranked[i]["layer"], ranked[i]["head"]) for i in idxs])
+        for layer_idx in range(n_layers):
+            by_layer_groups[layer_idx] = [[] for _ in range(Q)]
+        for q, group in enumerate(groups):
+            for layer_idx, head_idx in group:
+                by_layer_groups[layer_idx][q].append((layer_idx, head_idx))
+
+    # Remove excluded heads from every candidate pool BEFORE any selection
+    # or feasibility check, so capping/starvation is judged against what is
+    # actually selectable.
+    excluded_set: set[tuple[int, int]] = set()
+    if exclude:
+        excluded_set = {(int(l), int(h)) for l, h in exclude}
+        for layer_idx in range(n_layers):
+            by_layer_groups[layer_idx] = [
+                [lh for lh in group if lh not in excluded_set]
+                for group in by_layer_groups[layer_idx]
+            ]
+
+    populations: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    capped: dict[tuple[int, int], dict[int, tuple[int, int]]] = {}
+    overlap_shortfall: dict[int, tuple[int, int]] = {}
+    group_sizes: dict[int, dict[int, int]] = {
+        q: {layer_idx: len(by_layer_groups[layer_idx][q]) for layer_idx in range(n_layers)}
+        for q in range(Q)
+    }
+
+    for q in range(Q):
+        # Per-layer candidate pool within this score group, sorted
+        # descending by score (needed for "top"/"bottom"/"systematic_rank").
+        by_layer: dict[int, list[tuple[int, int]]] = {}
+        for layer_idx in range(n_layers):
+            cands = by_layer_groups[layer_idx][q]
+            by_layer[layer_idx] = sorted(cands, key=lambda lh: float(scores[lh[0], lh[1]]), reverse=True)
+
+        def _build_population(r: int) -> tuple[list[tuple[int, int]], dict[int, tuple[int, int]]]:
+            """One (q, r) population plus the per-layer caps it needed."""
+            population: list[tuple[int, int]] = []
+            caps_here: dict[int, tuple[int, int]] = {}
+            for layer_idx in range(n_layers):
+                candidates = by_layer[layer_idx]
+                k_l = k[layer_idx]
+                if k_l == 0:
+                    continue
+
+                if selection_rule == "top":
+                    chosen = candidates[:k_l]
+                elif selection_rule == "bottom":
+                    chosen = list(reversed(candidates[-k_l:])) if k_l <= len(candidates) else list(reversed(candidates))
+                elif selection_rule == "systematic_rank":
+                    start = r * k_l
+                    chosen = candidates[start : start + k_l]
+                    if len(chosen) < k_l:
+                        raise ValueError(
+                            f"Layer {layer_idx}, group {q}: only {len(candidates)} candidate heads "
+                            f"available, need {R * k_l} for R={R} disjoint systematic-rank "
+                            f"populations of k_l={k_l} each. Reduce R, reduce Q, reduce k_per_layer, "
+                            f"or use group_by='per_layer' if you are using 'global' (more candidates "
+                            f"per layer/group)."
+                        )
+                else:  # "random"
+                    order = rng.permutation(len(candidates))[:k_l]
+                    chosen = [candidates[i] for i in order]
+
+                if len(chosen) < k_l:
+                    if not cap_to_available:
+                        raise ValueError(
+                            f"Layer {layer_idx}, group {q}, r={r}: only {len(candidates)} candidate "
+                            f"heads available, need k_l={k_l} (selection_rule={selection_rule!r}, "
+                            f"group_by={group_by!r}"
+                            + (f", {len(excluded_set)} head(s) excluded" if excluded_set else "")
+                            + f"). Reduce k_per_layer, reduce Q, switch group_by, shrink `exclude`, "
+                            f"or pass cap_to_available=True to cap this layer's contribution and "
+                            f"record it in diagnostics instead of raising."
+                        )
+                    caps_here[layer_idx] = (len(chosen), k_l)
+                population.extend(chosen)
+            return population, caps_here
+
+        # Accept/retry loop: with `max_pairwise_overlap` set, a freshly drawn
+        # population is kept only if it is sufficiently distinct from every
+        # population already accepted for this group. Deterministic rules
+        # ("top"/"bottom"/"systematic_rank") cannot be re-drawn, so the
+        # overlap filter applies to "random" only.
+        use_overlap_filter = max_pairwise_overlap is not None and selection_rule == "random"
+        accepted_sets: list[set[tuple[int, int]]] = []
+        attempts = 0
+        r = 0
+        while r < R:
+            if use_overlap_filter:
+                candidate_pop, caps_here = None, None
+                while attempts < max_attempts:
+                    attempts += 1
+                    trial_pop, trial_caps = _build_population(r)
+                    trial_set = set(trial_pop)
+                    worst = max(
+                        (len(trial_set & prev) / max(len(trial_set), 1) for prev in accepted_sets),
+                        default=0.0,
+                    )
+                    if worst <= max_pairwise_overlap:
+                        candidate_pop, caps_here = trial_pop, trial_caps
+                        accepted_sets.append(trial_set)
+                        break
+                if candidate_pop is None:
+                    # Retry budget exhausted -- record the shortfall and stop
+                    # this group rather than emitting near-duplicate draws.
+                    overlap_shortfall[q] = (r, R)
+                    break
+                population, caps_here = candidate_pop, caps_here
+            else:
+                population, caps_here = _build_population(r)
+
+            if caps_here:
+                capped[(q, r)] = caps_here
+
+            # Step 4: verify population size and per-layer quota exactly,
+            # allowing for any layers explicitly capped above.
+            expected_K = K - sum(k_l - actual for actual, k_l in capped.get((q, r), {}).values())
+            if len(population) != expected_K:
+                raise AssertionError(
+                    f"Population (q={q}, r={r}) has {len(population)} heads, expected {expected_K} "
+                    f"(K={K} minus capped shortfall) -- internal inconsistency, not a data issue."
+                )
+            pop_hist: dict[int, int] = {}
+            for l, _ in population:
+                pop_hist[l] = pop_hist.get(l, 0) + 1
+            for layer_idx, k_l in enumerate(k):
+                if k_l == 0:
+                    continue
+                expected_l = capped.get((q, r), {}).get(layer_idx, (None, k_l))[1]
+                actual_expected = capped.get((q, r), {}).get(layer_idx, (k_l, k_l))[0]
+                if pop_hist.get(layer_idx, 0) != actual_expected:
+                    raise AssertionError(
+                        f"Population (q={q}, r={r}), layer {layer_idx}: got "
+                        f"{pop_hist.get(layer_idx, 0)} heads, expected {actual_expected} "
+                        f"(internal inconsistency, not a data issue)."
+                    )
+            populations[(q, r)] = population
+            r += 1
+
+    diagnostics = {
+        "capped": capped,
+        "group_sizes": group_sizes,
+        "n_excluded": len(excluded_set),
+        "overlap_shortfall": overlap_shortfall,
+    }
+    return populations, diagnostics

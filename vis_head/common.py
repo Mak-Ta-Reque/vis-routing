@@ -35,7 +35,12 @@ DEFAULT_SWAP_BIAS = 10000.0
 #   - "suppress_image"    : -bias on non-target image tokens only.
 #   - "suppress_all"      : -bias on non-target image tokens and prompt text.
 #   - "max_suppress_all"  : "suppress_all" plus -bias on decoded tokens.
-INTERVENTION_MODES = ("boost_suppress", "suppress_image", "suppress_all", "max_suppress_all")
+#   - "ablate_target"     : -bias on the TARGET's own image tokens (the only
+#                           mode that cuts the pathway to the answer rather
+#                           than steering toward it). Required whenever the
+#                           baseline is near ceiling, where boosting toward an
+#                           already-correct answer cannot show an effect.
+INTERVENTION_MODES = ("boost_suppress", "suppress_image", "suppress_all", "max_suppress_all", "ablate_target")
 DEFAULT_INTERVENTION = "boost_suppress"
 
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")

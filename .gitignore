@@ -11,3 +11,4 @@ data/
 *.npy
 *.npz
 .claude/
+.tokens

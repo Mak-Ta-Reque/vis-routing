@@ -47,6 +47,7 @@ def layer_matched_random_controls(
     n_heads: int,
     n_controls: int,
     rng: np.random.RandomState,
+    cap_to_available: bool = False,
 ) -> list[list[tuple[int, int]]]:
     """Draw `n_controls` control head sets that each match `selected_heads`'
     per-layer histogram exactly (same count of heads sampled from each layer,
@@ -57,6 +58,20 @@ def layer_matched_random_controls(
     output. Comparing against a uniformly-random baseline confounds "the
     selected heads are causally special" with "the selected heads happen to
     sit deeper" -- layer-matching removes that confound.
+
+    An exact per-layer match is only feasible when a layer has at least as
+    many non-selected heads as it has selected heads (i.e. selected count <=
+    n_heads/2 in that layer). At high K_FRACTION on models with few heads
+    per layer, VIR selection can concentrate more than half of a layer's
+    heads there, making an exact match mathematically impossible. By
+    default (`cap_to_available=False`) this raises -- the caller must treat
+    it as a hard stop, not silently drop the checkpoint's control. Passing
+    `cap_to_available=True` instead caps that layer's draw (both for VIR's
+    own comparison and every control draw) at the number of available
+    non-selected heads, so the run stays feasible for every checkpoint; the
+    returned `capped_layers` dict records exactly which layers were capped
+    and by how much, for honest reporting -- this is a per-layer relaxation
+    of the match, not silently pretending it's still exact.
 
     Controls are disjoint from `selected_heads` (a head can appear in more
     than one control draw, but never in the same set as its VIR counterpart
@@ -69,28 +84,50 @@ def layer_matched_random_controls(
         layer_histogram[int(layer_idx)] = layer_histogram.get(int(layer_idx), 0) + 1
 
     selected_set = set((int(l), int(h)) for l, h in selected_heads)
+
+    target_count: dict[int, int] = {}
+    capped_layers: dict[int, tuple[int, int]] = {}
+    for layer_idx, count in layer_histogram.items():
+        n_candidates = n_heads - count
+        if count > n_candidates:
+            if not cap_to_available:
+                raise ValueError(
+                    f"Layer {layer_idx} has only {n_candidates} non-selected heads "
+                    f"but {count} are needed to match the VIR histogram."
+                )
+            capped_layers[layer_idx] = (count, n_candidates)
+            target_count[layer_idx] = n_candidates
+        else:
+            target_count[layer_idx] = count
+
     controls = []
     for _ in range(n_controls):
         draw = []
-        for layer_idx, count in layer_histogram.items():
+        for layer_idx, count in target_count.items():
             candidates = [h for h in range(n_heads) if (layer_idx, h) not in selected_set]
-            if len(candidates) < count:
-                raise ValueError(
-                    f"Layer {layer_idx} has only {len(candidates)} non-selected heads "
-                    f"but {count} are needed to match the VIR histogram."
-                )
             chosen = rng.choice(len(candidates), size=count, replace=False)
             draw.extend((layer_idx, candidates[i]) for i in chosen)
         controls.append(draw)
+
+    if cap_to_available:
+        return controls, capped_layers
     return controls
 
 
 def assert_layer_histogram_matches(
-    selected_heads: Sequence[tuple[int, int]], control_heads: Sequence[tuple[int, int]]
+    selected_heads: Sequence[tuple[int, int]],
+    control_heads: Sequence[tuple[int, int]],
+    capped_layers: dict[int, tuple[int, int]] | None = None,
 ) -> None:
     """Hard assertion (not a soft check) that a control draw's per-layer
     histogram exactly equals the VIR selection's -- per the brief, a failed
-    match must halt the run, not be silently tolerated."""
+    match must halt the run, not be silently tolerated.
+
+    Pass `capped_layers` (as returned by `layer_matched_random_controls(...,
+    cap_to_available=True)`) when some layers' exact match was infeasible and
+    deliberately capped -- for those specific layers only, the expected
+    count becomes the capped (available) count instead of the raw VIR count;
+    every other layer must still match exactly."""
     def _histogram(heads):
         hist: dict[int, int] = {}
         for l, _ in heads:
@@ -99,8 +136,18 @@ def assert_layer_histogram_matches(
 
     sel_hist = _histogram(selected_heads)
     ctrl_hist = _histogram(control_heads)
-    assert sel_hist == ctrl_hist, (
-        f"Layer-matched control histogram mismatch: selected={sel_hist} control={ctrl_hist}"
+    expected_hist = dict(sel_hist)
+    if capped_layers:
+        for layer_idx, (_, n_candidates) in capped_layers.items():
+            expected_hist[layer_idx] = n_candidates
+    # A layer capped to 0 available heads contributes no (layer, head) pairs
+    # to the draw at all, so it's absent from ctrl_hist rather than present
+    # with value 0 -- drop zero-value entries before comparing so that
+    # "absent" and "explicitly zero" compare equal.
+    expected_hist = {l: c for l, c in expected_hist.items() if c > 0}
+    ctrl_hist = {l: c for l, c in ctrl_hist.items() if c > 0}
+    assert ctrl_hist == expected_hist, (
+        f"Layer-matched control histogram mismatch: expected={expected_hist} control={ctrl_hist}"
     )
 
 
@@ -129,11 +176,22 @@ def intervention_positions(
           prompt text. Decoded tokens still natural.
         - "max_suppress_all": same as "suppress_all" plus -bias on every
           decoded token too (grows with kv length).
+        - "ablate_target": -bias on the TARGET's own image tokens, nothing
+          else touched. The inverse of "boost_suppress": instead of steering
+          attention toward the answer, it severs the selected heads' access
+          to the region that contains it. This is the mode to use when the
+          no-intervention baseline is near ceiling -- boosting toward an
+          answer the model already gets right has no headroom to reveal an
+          effect, whereas ablation does (a head set that genuinely routes
+          the target region should degrade accuracy more than a
+          layer-matched random set).
     """
     target = list(target_positions)
     other = list(other_image_positions)
     if mode == "boost_suppress":
         return other, target, False
+    if mode == "ablate_target":
+        return target, [], False
     if mode == "suppress_image":
         return other, [], False
     if mode in ("suppress_all", "max_suppress_all"):

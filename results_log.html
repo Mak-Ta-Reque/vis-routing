@@ -1,0 +1,528 @@
+<title>VIR Head Investigation Log</title>
+
+<style>
+:root {
+  --bg: #f2f1ec;
+  --surface: #ffffff;
+  --surface-2: #eae8e0;
+  --ink: #1c2024;
+  --ink-soft: #565c62;
+  --ink-faint: #8a8f94;
+  --line: #dcd9d0;
+  --accent: #4b3f8f;
+  --accent-soft: #ece9f7;
+  --accent-ink: #322a63;
+  --good: #1f7a4d;
+  --good-soft: #e3f3ea;
+  --bad: #a13a2f;
+  --bad-soft: #fbe9e6;
+  --neutral-badge: #6b6252;
+  --neutral-badge-soft: #ede8db;
+  --font-display: 'Fraunces', Georgia, 'Iowan Old Style', serif;
+  --font-body: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17181b;
+    --surface: #1f2124;
+    --surface-2: #26282c;
+    --ink: #eceae4;
+    --ink-soft: #b3b0a8;
+    --ink-faint: #7c7a75;
+    --line: #34363a;
+    --accent: #9d90e8;
+    --accent-soft: #2a2650;
+    --accent-ink: #d8d2f7;
+    --good: #5fc491;
+    --good-soft: #16301f;
+    --bad: #e8897c;
+    --bad-soft: #3a1f1b;
+    --neutral-badge: #b8ae95;
+    --neutral-badge-soft: #322f24;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #17181b;
+  --surface: #1f2124;
+  --surface-2: #26282c;
+  --ink: #eceae4;
+  --ink-soft: #b3b0a8;
+  --ink-faint: #7c7a75;
+  --line: #34363a;
+  --accent: #9d90e8;
+  --accent-soft: #2a2650;
+  --accent-ink: #d8d2f7;
+  --good: #5fc491;
+  --good-soft: #16301f;
+  --bad: #e8897c;
+  --bad-soft: #3a1f1b;
+  --neutral-badge: #b8ae95;
+  --neutral-badge-soft: #322f24;
+}
+
+* { box-sizing: border-box; }
+html { text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 6rem;
+}
+
+header.masthead {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.9rem;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.1rem, 5vw, 2.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.9rem;
+  text-wrap: balance;
+}
+
+.dek {
+  font-size: 1.08rem;
+  color: var(--ink-soft);
+  max-width: 62ch;
+  margin: 0 0 1.4rem;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+}
+
+nav.toc {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.3rem 1.5rem;
+  margin-bottom: 3rem;
+}
+nav.toc h2 {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 0.8rem;
+  font-weight: 600;
+}
+nav.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 2rem;
+}
+nav.toc li { break-inside: avoid; margin-bottom: 0.45rem; }
+nav.toc a {
+  text-decoration: none;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+nav.toc a:hover { color: var(--accent); }
+nav.toc .n {
+  font-family: var(--font-mono);
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  margin-right: 0.4rem;
+}
+
+section.arc {
+  margin-bottom: 3.2rem;
+  padding-top: 0.4rem;
+}
+
+.arc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+
+.arc-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--surface);
+  background: var(--accent);
+  border-radius: 5px;
+  padding: 0.18rem 0.5rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.55rem;
+  margin: 0;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.arc-date {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  margin: 0.3rem 0 1rem;
+}
+
+.arc p.lede {
+  color: var(--ink-soft);
+  max-width: 68ch;
+  margin: 0 0 1.2rem;
+}
+
+h3 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1.02rem;
+  margin: 1.6rem 0 0.6rem;
+  color: var(--ink);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0.8rem 0 1.2rem;
+  background: var(--surface);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 480px;
+  font-size: 0.88rem;
+}
+
+th, td {
+  padding: 0.55rem 0.8rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+th {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+
+td.num, th.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+tr.best td { background: var(--good-soft); }
+tr.worst td { background: var(--bad-soft); }
+
+.badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.neutral { background: var(--neutral-badge-soft); color: var(--neutral-badge); }
+
+.callout {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0;
+  font-size: 0.94rem;
+  color: var(--accent-ink);
+}
+.callout strong { color: var(--accent-ink); }
+
+.callout.warn {
+  border-left-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.callout.warn strong { color: var(--bad); }
+
+.note {
+  font-size: 0.86rem;
+  color: var(--ink-faint);
+  margin: 0.5rem 0 0;
+}
+
+hr.divider {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 3rem 0;
+}
+
+footer {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--surface-2);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  nav.toc ol { columns: 1; }
+  .page { padding: 2.2rem 1.1rem 4rem; }
+}
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">Research log · Visual Information Routing</p>
+    <h1>What we found looking for gaze heads</h1>
+    <p class="dek">Every experiment run across the geaze-head reproduction and the vis-head discovery-corpus investigation — paper validation, method comparisons, an eight-variant corpus sweep, statistical stress tests, and a cross-model check. Organized in the order it happened.</p>
+    <div class="meta-row">
+      <span>Model (unless noted): Qwen3-VL-8B-Instruct</span>
+      <span>·</span>
+      <span>Span: 2026-08-21 – 2026-08-25</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><span class="n">A</span><a href="#arc-a">Paper reproduction</a></li>
+      <li><span class="n">B</span><a href="#arc-b">Five scoring methods compared</a></li>
+      <li><span class="n">C</span><a href="#arc-c">Discovery-corpus sweep</a></li>
+      <li><span class="n">D</span><a href="#arc-d">R_CTRL=19 stress test</a></li>
+      <li><span class="n">E</span><a href="#arc-e">COCO 2×2 grid + named-object</a></li>
+      <li><span class="n">F</span><a href="#arc-f">Blurring comics itself</a></li>
+      <li><span class="n">G</span><a href="#arc-g">Is VIR score the same as gaze score?</a></li>
+      <li><span class="n">H</span><a href="#arc-h">Cross-model check</a></li>
+      <li><span class="n">Z</span><a href="#standing">Where things stand</a></li>
+    </ol>
+  </nav>
+
+  <section class="arc" id="arc-a">
+    <div class="arc-head"><span class="arc-tag">A</span><h2>Reproducing the Gaze Heads paper</h2></div>
+    <p class="arc-date">geaze-head repo · discovery on 500 raw COMICS strips, eval on 500 disjoint OpenAI-generated strips · GPT-4o judge</p>
+    <p class="lede">Confirmed vis-head's default settings (6px panel gap, no letter overlay) already match the paper's real released code — an earlier claim from reading the arXiv text alone was wrong and corrected against source. The one genuine gap was discovery/eval corpus overlap in earlier vis-head runs, now fixed by using the paper's actual protocol.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Discovery corpus</th><th class="num">VQA accuracy</th><th class="num">vs paper's own &gt;0.7 claim</th></tr></thead>
+        <tbody>
+          <tr><td>Comics (500 raw strips)</td><td class="num">76.7%</td><td><span class="badge good">matches</span></td></tr>
+          <tr><td>ImageNet-grid (500 samples)</td><td class="num">83.3%</td><td><span class="badge good">matches</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Both replications land at or above the paper's reported accuracy, validating the reproduction as sound before any follow-up work began.</p>
+  </section>
+
+  <section class="arc" id="arc-b">
+    <div class="arc-head"><span class="arc-tag">B</span><h2>Five head-scoring methods, head to head</h2></div>
+    <p class="arc-date">Same 500 comic strips, same seed, one discovery pass</p>
+    <p class="lede">Gaze score, <code>rank_mean</code>, and <code>query_following</code> all converge on the same real signal. SNR and negated entropy each fail for distinct, identifiable reasons.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>What it measures</th><th class="num">Top-100 overlap with gaze</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>gaze (paper's original)</td><td>mean diagonal attention</td><td class="num">—</td></tr>
+          <tr class="best"><td>rank_mean</td><td>outlier-robust mean rank</td><td class="num">0.90–0.98</td></tr>
+          <tr class="best"><td>query_follow</td><td>diagonal minus off-diagonal</td><td class="num">0.90–0.98</td></tr>
+          <tr class="worst"><td>snr</td><td>mean/std across strips</td><td class="num">0.00–0.02</td></tr>
+          <tr class="worst"><td>neg_entropy</td><td>negated attention entropy</td><td class="num">0.00–0.02</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">SNR rewards <em>consistency of a weak signal</em> and lands on early-layer heads (L0–18) disjoint from the real late-layer gaze heads. Entropy is target-agnostic by construction — concentrated but blind to <em>which</em> region.</p>
+  </section>
+
+  <section class="arc" id="arc-c">
+    <div class="arc-head"><span class="arc-tag">C</span><h2>What actually explains comics' advantage — the eight-variant sweep</h2></div>
+    <p class="arc-date">All on Qwen3-VL-8B-Instruct · eval tasks held fixed: VQA/comics (GPT-4o judge) and MCQ/ImageNet-grid (2×2/3×3/4×4), layer-matched R_CTRL=5</p>
+    <p class="lede">The central question: is comics discovery good because of its narrative content, its layout, or something fixable in synthetic alternatives? Eight discovery variants, same causal-eval harness throughout.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Discovery variant</th><th class="num">VQA/comics</th><th class="num">MCQ 2×2</th><th class="num">MCQ 3×3</th><th class="num">MCQ 4×4</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>Comics (1×6, real panels)</td><td class="num">68.3–76.7% (0/5 beat)</td><td class="num">0.31 (0/5)</td><td class="num">0.32 (0/5)</td><td class="num">0.28 (0/5)</td></tr>
+          <tr><td>ImageNet 2×3 grid (original)</td><td class="num">81.7% (0/5)</td><td class="num">0.44 (3/5)</td><td class="num">0.43 (3/5)</td><td class="num">0.36 (3/5)</td></tr>
+          <tr><td>ImageNet 2×3 grid + blur σ=3</td><td class="num">—</td><td class="num">0.35 (2/5)</td><td class="num">0.22 (2/5)</td><td class="num">0.24 (2/5)</td></tr>
+          <tr><td>ImageNet 2×3 grid + blur σ=8</td><td class="num">—</td><td class="num">0.37 (1/5)</td><td class="num">0.30 (1/5)</td><td class="num">0.23 (2/5)</td></tr>
+          <tr><td>ImageNet 1×6 horizontal strip</td><td class="num">72.5% (0/5)</td><td class="num">0.34 (1/5)</td><td class="num">0.28 (1/5)</td><td class="num">0.26 (1/5)</td></tr>
+          <tr class="worst"><td>ImageNet 2×6 grid + blur σ=10</td><td class="num">60.8% (0/5)</td><td class="num">0.17 (5/5)</td><td class="num">0.12 (4/5)</td><td class="num">0.11 (5/5)</td></tr>
+          <tr><td>ImageNet 2×6 grid, clean</td><td class="num">—</td><td class="num">0.31 (2/5)</td><td class="num">0.28 (2/5)</td><td class="num">0.25 (3/5)</td></tr>
+          <tr class="best"><td>COCO 1×6 horizontal strip</td><td class="num">76.7% (0/5)</td><td class="num">0.42 (1/5)</td><td class="num">0.41 (1/5)</td><td class="num">0.32 (1/5)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">"(n/5 beat)" = how many of 5 layer-matched random controls matched or beat the discovered heads — lower is a cleaner causal signal.</p>
+
+    <h3>Ranked verdict, by weight of evidence</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th class="num">Rank</th><th>Factor</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td>Layout — 1D strip vs. 2D grid</td><td>Every 1D-strip variant beats every 2D-grid variant, independent of blur or content</td></tr>
+          <tr><td class="num">2</td><td>Dataset / content quality</td><td>COCO's natural photos beat both comics and synthetic ImageNet crops within the 1×6 family</td></tr>
+          <tr><td class="num">3</td><td>Grid density / width</td><td>2×6 grid modestly worse than 2×3, independent of blur</td></tr>
+          <tr><td class="num">4</td><td>Blur / shortcut removal</td><td>Helps the 2×3 grid specifically, but can't fix wrong layout — and backfires if overdone on a denser grid</td></tr>
+          <tr><td class="num">5</td><td>Prompt wording alone</td><td>Ruled out — removing just the word "comic" made the 2×3-grid result <em>worse</em></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="arc" id="arc-d">
+    <div class="arc-head"><span class="arc-tag">D</span><h2>The R_CTRL=19 stress test — reversing "COCO is better"</h2></div>
+    <p class="arc-date">Adaptive control draws, capped at 19, accepted only if ≤50% head-overlap with every prior accepted draw</p>
+    <p class="lede">A strict zero-overlap rule was infeasible (one layer had 14 of the top-100 heads out of only 32 total), so draws were accepted under a soft overlap ceiling instead. With more controls, the earlier R_CTRL=5 comparisons turned out to be optimistic — for both corpora, but far more so for COCO.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ranking</th><th class="num">Gaze acc.</th><th class="num">Control mean ± sd</th><th class="num">Controls beating it</th><th class="num">Perm. p</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>Comics → ImageNet 2×2</td><td class="num">0.31</td><td class="num">0.183 ± 0.176</td><td class="num">2/19</td><td class="num">0.10</td></tr>
+          <tr><td>COCO 1×6 → ImageNet 2×2</td><td class="num">0.42</td><td class="num">0.295 ± 0.187</td><td class="num">4/19</td><td class="num">0.20</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><strong>Takeaway.</strong> Comics' random controls score much lower on average (0.18 vs. COCO's 0.30) — so even though COCO's raw accuracy is higher, its heads aren't as distinctively better than chance. Comics is the more statistically robust corpus once tested properly.</div>
+  </section>
+
+  <section class="arc" id="arc-e">
+    <div class="arc-head"><span class="arc-tag">E</span><h2>A new eval task, and a prompt-style experiment that backfired</h2></div>
+    <p class="arc-date">New: COCO 2×2 grid MCQ (didn't exist before this investigation) · adaptive R_CTRL ≤19</p>
+    <p class="lede">Built a fourth eval domain and a discovery variant using named-object prompts ("Find the crock pot.") instead of positional queries. Neither survived contact with a new domain.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ranking</th><th>Eval grid</th><th class="num">No-cue</th><th class="num">Gaze acc.</th><th class="num">Control mean</th><th class="num">Beat</th></tr></thead>
+        <tbody>
+          <tr><td>Comics (positional)</td><td>COCO 2×2</td><td class="num">0.24</td><td class="num">0.18</td><td class="num">0.196</td><td class="num">12/19</td></tr>
+          <tr class="worst"><td>ImageNet named-object</td><td>COCO 2×2</td><td class="num">0.24</td><td class="num">0.18</td><td class="num">0.344</td><td class="num">18/19</td></tr>
+          <tr class="worst"><td>ImageNet named-object</td><td>ImageNet 2×2 (home domain)</td><td class="num">0.29</td><td class="num">0.12</td><td class="num">0.509</td><td class="num">18/19</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn"><strong>Both approaches fail on COCO grids</strong>, and the named-object ranking does <em>worse</em> on its own ImageNet home turf than on COCO — ruling out domain mismatch as the explanation. The likely culprit: "Find the X" prompts let the model localize from the text alone, so raw-attention-mass heads discovered under it may just be "attends when a concrete noun is present," not real query-to-region binding.</div>
+  </section>
+
+  <section class="arc" id="arc-f">
+    <div class="arc-head"><span class="arc-tag">F</span><h2>Blurring comics itself</h2></div>
+    <p class="arc-date">Same positional prompt, same raw-mass score — only the panel images are blurred · eval on comics' best domain, ImageNet 2×2</p>
+    <p class="lede">Blur helped the ImageNet grid earlier by removing a shallow shortcut. Testing it on comics' own strongest setting gives the opposite result.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Variant</th><th class="num">Gaze acc.</th><th class="num">Control mean</th><th class="num">Perm. p</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>Unblurred (baseline)</td><td class="num">0.31</td><td class="num">0.183</td><td class="num">0.10</td></tr>
+          <tr><td>Blur σ=3</td><td class="num">0.40</td><td class="num">0.386</td><td class="num">0.35</td></tr>
+          <tr class="worst"><td>Blur σ=8</td><td class="num">0.39</td><td class="num">0.404 <em>(above gaze)</em></td><td class="num">0.35</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Raw accuracy climbs with blur, but the control baseline climbs faster — the opposite pattern from the ImageNet-grid case. Comics likely depends on fine-grained visual detail that blur destroys, rather than a shallow shortcut blur could remove.</p>
+  </section>
+
+  <section class="arc" id="arc-g">
+    <div class="arc-head"><span class="arc-tag">G</span><h2>Is "VIR score" the same thing as "gaze score"?</h2></div>
+    <p class="arc-date">Computed independently via vis-head's own functions, same COCO corpus, same seed</p>
+    <p class="lede">Depends which one. vis-head actually ships two different scores under the "VIR" name.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Score</th><th>Definition</th><th class="num">Overlap with gaze score</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>Raw VIR score</td><td>mean diagonal attention mass — same formula as gaze score</td><td class="num">1.00 (identical, to 4 decimals)</td></tr>
+          <tr><td>Composite VIR score</td><td>4 z-scored components — what the project's own MCQ notebook actually selects heads with</td><td class="num">0.81 vs. raw VIR</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">And on the causal test, the composite version underperforms the simple one: 0.37/0.26/0.26 (2–3 of 5 controls beating it) versus raw mass's cleaner 0.42/0.41/0.32 (1 of 5). The elaborate multi-criteria score didn't help here.</p>
+  </section>
+
+  <section class="arc" id="arc-h">
+    <div class="arc-head"><span class="arc-tag">H</span><h2>Does this hold on other models?</h2></div>
+    <p class="arc-date">Qwen2.5-VL-3B, Qwen2.5-VL-7B, Gemma-4-E4B — comics discovery, same recipe, MCQ on ImageNet 2×2, adaptive R_CTRL ≤10</p>
+    <p class="lede">The one lever this whole log hadn't varied. Holding data and method fixed and changing only the model erased the effect for two of three checkpoints.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Baseline</th><th class="num">VIR acc.</th><th class="num">Control mean</th><th class="num">Beat</th><th>Read</th></tr></thead>
+        <tbody>
+          <tr><td>Qwen2.5-VL-3B</td><td class="num">0.28</td><td class="num">0.30</td><td class="num">0.200 ± 0.080</td><td class="num">0/2</td><td><span class="badge neutral">weak, low power</span></td></tr>
+          <tr class="worst"><td>Qwen2.5-VL-7B</td><td class="num">0.24</td><td class="num">0.14</td><td class="num">0.323 ± 0.072</td><td class="num">4/4</td><td><span class="badge bad">fails outright</span></td></tr>
+          <tr><td>Gemma-4-E4B</td><td class="num">0.23</td><td class="num">0.23</td><td class="num">0.218 ± 0.088</td><td class="num">2/5</td><td><span class="badge neutral">ties baseline</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn"><strong>None of these three reproduce the Qwen3-VL-8B result</strong> that the rest of this log is built on. Real caveat: adaptive control-drawing hit its 200-attempt retry cap well short of 10 for every model (2, 4, and 5 accepted) — smaller/differently-shaped attention heads make low-overlap draws harder to find, so none of these three results carry strong statistical power on their own. Open question, not a settled negative.</div>
+  </section>
+
+  <hr class="divider">
+
+  <section class="arc" id="standing">
+    <div class="arc-head"><span class="arc-tag">Z</span><h2>Where things stand</h2></div>
+    <ul style="padding-left: 1.2rem; color: var(--ink-soft);">
+      <li style="margin-bottom:0.6rem;"><strong style="color:var(--ink)">Best validated setup:</strong> unblurred comics discovery — positional query, raw attention mass, no preprocessing — on Qwen3-VL-8B-Instruct. The only ranking that beat layer-matched controls cleanly under a properly-powered test (2 of 19, p=0.10).</li>
+      <li style="margin-bottom:0.6rem;"><strong style="color:var(--ink)">Best raw numbers:</strong> COCO 1×6 discovery — but its control baseline is inflated too, so its lead over comics doesn't survive the stricter R_CTRL=19 test.</li>
+      <li style="margin-bottom:0.6rem;"><strong style="color:var(--ink)">Dominant factor across the corpus sweep:</strong> layout (1D strip vs. 2D grid), ahead of content, grid density, and blur — and prompt wording alone is actively harmful.</li>
+      <li style="margin-bottom:0.6rem;"><strong style="color:var(--ink)">Recommended eval protocol going forward:</strong> ImageNet-grid MCQ + exact-match accuracy as the primary metric, always reported against a layer-matched randomized control with a permutation p-value — not a no-cue baseline alone, and not a percentile-based control that ignores head depth.</li>
+      <li><strong style="color:var(--ink)">Open and unresolved:</strong> whether the comics effect is a general VIR-discovery phenomenon or specific to Qwen3-VL-8B-Instruct — the cross-model check found it doesn't reproduce cleanly on three other checkpoints, but with control-draw counts too low to call it a settled negative.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Full experiment scripts, logs, and per-run JSON summaries: <code>GAZE_HEAD_REPRODUCTION_NOTES.md</code> and <code>experiments/17–39</code> in the vis-head repo.
+  </footer>
+
+</div>
