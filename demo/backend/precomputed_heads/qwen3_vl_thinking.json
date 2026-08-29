@@ -6,7 +6,7 @@
   "n_heads": 32,
   "n_discovery": 300,
   "discovery_prompt_template": "What shows the {name}?",
-  "recommended_method": "raw",
+  "recommended_method": "cot_trace_k1",
   "raw_top_heads": [
     [
       20,
@@ -130,5 +130,331 @@
       14,
       12
     ]
-  ]
+  ],
+  "constrained_k1_top_heads": [
+    [
+      0,
+      27
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      2,
+      17
+    ],
+    [
+      3,
+      20
+    ],
+    [
+      4,
+      23
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      7,
+      12
+    ],
+    [
+      8,
+      26
+    ],
+    [
+      9,
+      27
+    ],
+    [
+      10,
+      29
+    ],
+    [
+      11,
+      14
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      13,
+      22
+    ],
+    [
+      14,
+      25
+    ],
+    [
+      15,
+      8
+    ],
+    [
+      16,
+      29
+    ],
+    [
+      17,
+      24
+    ],
+    [
+      18,
+      30
+    ],
+    [
+      19,
+      12
+    ],
+    [
+      20,
+      16
+    ],
+    [
+      21,
+      27
+    ],
+    [
+      22,
+      4
+    ],
+    [
+      23,
+      13
+    ],
+    [
+      24,
+      16
+    ],
+    [
+      25,
+      8
+    ],
+    [
+      26,
+      19
+    ],
+    [
+      27,
+      16
+    ],
+    [
+      28,
+      19
+    ],
+    [
+      29,
+      4
+    ],
+    [
+      30,
+      2
+    ],
+    [
+      31,
+      29
+    ],
+    [
+      32,
+      29
+    ],
+    [
+      33,
+      23
+    ],
+    [
+      34,
+      14
+    ],
+    [
+      35,
+      8
+    ]
+  ],
+  "constrained_k1_n_discovery": 500,
+  "constrained_k1_discovery_dataset": "comics (OpenAI-generated strips, baulab/openai-comic-strips)",
+  "constrained_k1_discovery_prompt_template": "Look carefully at this six-panel comic strip. What is happening in the {ordinal} panel from the left? Answer briefly.",
+  "constrained_k1_scoring_method": "raw_mass",
+  "constrained_k1_note": "constrained_head_selection(Q=1, k_per_layer=1, selection_rule='top') on comics discovery (vis-head/data/comics, raw attention mass scoring), one head per layer. Causal performance measured on the project's own validated ImageNet 2x2 grid ambiguous-MCQ design (APPENDIX_GRID_AND_PROMPTS.md sec 3): see constrained_k1_mcq_* fields.",
+  "constrained_k1_mcq_task": "ImageNet 2x2 grid, ambiguous MCQ (project's 3-condition causal design)",
+  "constrained_k1_mcq_n_causal": 30,
+  "constrained_k1_mcq_r_ctrl": 9,
+  "constrained_k1_mcq_no_cue_acc": 0.3,
+  "constrained_k1_mcq_steered_acc": 0.16666666666666666,
+  "constrained_k1_mcq_ate": -0.13333333333333333,
+  "constrained_k1_mcq_control_mean": 0.3037037037037037,
+  "constrained_k1_mcq_control_std": 0.11487453643904313,
+  "constrained_k1_mcq_n_controls_beating_steered": 9,
+  "constrained_k1_mcq_permutation_p": 0.9,
+  "constrained_k1_mcq_p_mcnemar_vs_nocue": 0.34278171114790873,
+  "constrained_k1_mcq_max_new_tokens": 400,
+  "cot_trace_k1_top_heads": [
+    [
+      0,
+      27
+    ],
+    [
+      1,
+      11
+    ],
+    [
+      2,
+      21
+    ],
+    [
+      3,
+      11
+    ],
+    [
+      4,
+      28
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      9,
+      18
+    ],
+    [
+      10,
+      24
+    ],
+    [
+      11,
+      14
+    ],
+    [
+      12,
+      18
+    ],
+    [
+      13,
+      10
+    ],
+    [
+      14,
+      12
+    ],
+    [
+      15,
+      11
+    ],
+    [
+      16,
+      23
+    ],
+    [
+      17,
+      4
+    ],
+    [
+      18,
+      15
+    ],
+    [
+      19,
+      13
+    ],
+    [
+      20,
+      15
+    ],
+    [
+      21,
+      18
+    ],
+    [
+      22,
+      4
+    ],
+    [
+      23,
+      10
+    ],
+    [
+      24,
+      5
+    ],
+    [
+      25,
+      10
+    ],
+    [
+      26,
+      18
+    ],
+    [
+      27,
+      18
+    ],
+    [
+      28,
+      2
+    ],
+    [
+      29,
+      27
+    ],
+    [
+      30,
+      11
+    ],
+    [
+      31,
+      30
+    ],
+    [
+      32,
+      0
+    ],
+    [
+      33,
+      23
+    ],
+    [
+      34,
+      28
+    ],
+    [
+      35,
+      22
+    ]
+  ],
+  "cot_trace_k1_n_discovery": 80,
+  "cot_trace_k1_discovery_dataset": "comics (OpenAI-generated strips, baulab/openai-comic-strips)",
+  "cot_trace_k1_discovery_method": "collect_cot_trace_region_attention (attention averaged over the full generated reasoning trace, area-normalized), NOT the standard final-query method",
+  "cot_trace_k1_discovery_max_new_tokens": 150,
+  "cot_trace_k1_note": "constrained_head_selection(Q=1, k_per_layer=1, selection_rule='top') on CoT-trace comics discovery -- for reasoning/CoT-tuned models, the standard final-query discovery method measures attention BEFORE any reasoning about the image happens and was found (this project's own APPENDIX_GRID_AND_PROMPTS.md sec 4) to select heads with no causal effect. This method instead averages attention to the target region across every decode step of a full generation.",
+  "cot_trace_k1_mcq_task": "ImageNet 2x2 grid, ambiguous MCQ (project's 3-condition causal design)",
+  "cot_trace_k1_mcq_max_new_tokens": 400,
+  "cot_trace_k1_mcq_n_causal": 30,
+  "cot_trace_k1_mcq_r_ctrl": 9,
+  "cot_trace_k1_mcq_no_cue_acc": 0.3,
+  "cot_trace_k1_mcq_steered_acc": 0.7333333333333333,
+  "cot_trace_k1_mcq_ate": 0.4333333333333333,
+  "cot_trace_k1_mcq_control_mean": 0.2555555555555556,
+  "cot_trace_k1_mcq_control_std": 0.09026709338484401,
+  "cot_trace_k1_mcq_n_controls_beating_steered": 0,
+  "cot_trace_k1_mcq_permutation_p": 0.1,
+  "cot_trace_k1_mcq_p_mcnemar_vs_nocue": 0.0019457736937391556
 }

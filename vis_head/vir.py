@@ -978,3 +978,44 @@ def constrained_head_selection(
         "overlap_shortfall": overlap_shortfall,
     }
     return populations, diagnostics
+
+
+def flat_topk_head_selection(
+    scores: np.ndarray,
+    k_total: int,
+) -> list[tuple[int, int]]:
+    """Global top-K head selection with no per-layer constraint -- the
+    original Gaze Heads paper's own selection rule (flat ranking over every
+    (layer, head) pair, take the K highest raw scores). Provided as a
+    baseline to compare against `constrained_head_selection`'s per-layer
+    quota approach: this can (and empirically does) concentrate heavily in
+    a handful of high-scoring layers, unlike the constrained method's
+    guaranteed per-layer spread.
+
+    Returns a list of (layer, head) tuples, length min(k_total, scores.size).
+    """
+    n_layers, n_heads = scores.shape
+    k_total = min(int(k_total), n_layers * n_heads)
+    flat_idx = np.argsort(scores, axis=None)[::-1][:k_total]
+    return [tuple(np.unravel_index(idx, scores.shape)) for idx in flat_idx]
+
+
+def weak_random_head_selection(
+    n_layers: int,
+    n_heads: int,
+    k_total: int,
+    rng: np.random.RandomState,
+) -> list[tuple[int, int]]:
+    """Pure uniform-random head selection over every (layer, head) pair --
+    no layer-matching, no score awareness, no `R_CTRL`-style repeated-draw
+    control. This is the "naive" baseline: a single weak random draw, used
+    to contrast against the properly-controlled `R_CTRL=19` layer-matched
+    permutation test applied to the other two methods. Expect this to be
+    the noisiest, least defensible baseline of the three.
+
+    Returns a list of (layer, head) tuples, length min(k_total, n_layers*n_heads).
+    """
+    k_total = min(int(k_total), n_layers * n_heads)
+    all_pairs = [(l, h) for l in range(n_layers) for h in range(n_heads)]
+    idx = rng.choice(len(all_pairs), size=k_total, replace=False)
+    return [all_pairs[i] for i in idx]

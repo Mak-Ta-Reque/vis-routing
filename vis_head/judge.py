@@ -17,45 +17,128 @@ from typing import Any
 import numpy as np
 
 DEFAULT_JUDGE_MODEL = "claude-sonnet-4-6"
+DEFAULT_JUDGE_MODEL_BY_PROVIDER = {
+    "claude": "claude-sonnet-4-6",
+    "openai": "gpt-4o",
+}
+_PROVIDER_ENV_VAR = {"claude": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
 
 
-def require_api_key() -> None:
+def require_api_key(provider: str = "claude") -> None:
     """Fail fast before a long GPU run if judging is impossible."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    env_var = _PROVIDER_ENV_VAR.get(provider)
+    if env_var is None:
+        raise ValueError(f"Unknown judge provider {provider!r}; expected one of {sorted(_PROVIDER_ENV_VAR)}.")
+    if not os.environ.get(env_var):
         raise EnvironmentError(
-            "ANTHROPIC_API_KEY is required for LLM-judged evaluation. "
-            "Export it before running, e.g. export ANTHROPIC_API_KEY=sk-ant-..."
+            f"{env_var} is required for LLM-judged evaluation with provider={provider!r}. "
+            f"Export it before running, e.g. export {env_var}=..."
         )
 
 
-def _get_client():
-    require_api_key()
-    from anthropic import Anthropic
-    return Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+def _get_client(provider: str = "claude"):
+    require_api_key(provider)
+    if provider == "claude":
+        from anthropic import Anthropic
+        return Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    if provider == "openai":
+        from openai import OpenAI
+        return OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    raise ValueError(f"Unknown judge provider {provider!r}.")
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "overload" in msg
+        or "rate" in msg
+        or "429" in msg
+        or "529" in msg
+        or "timeout" in msg
+        or "503" in msg
+    )
 
 
 def _create_with_retry(client, *, retries: int = 6, base_delay: float = 2.0, **kwargs):
-    """Call client.messages.create with exponential backoff for transient errors."""
+    """Call client.messages.create (Claude) with exponential backoff for transient errors."""
     last_exc = None
     for attempt in range(retries):
         try:
             return client.messages.create(**kwargs)
         except Exception as exc:
             last_exc = exc
-            msg = str(exc).lower()
-            transient = (
-                "overload" in msg
-                or "rate" in msg
-                or "429" in msg
-                or "529" in msg
-                or "timeout" in msg
-                or "503" in msg
-            )
-            if not transient:
+            if not _is_transient_error(exc):
                 raise
             time.sleep(base_delay * (2 ** attempt))
     if last_exc is not None:
         raise last_exc
+
+
+def _call_judge_vision(
+    provider: str,
+    model_name: str,
+    image_b64: str,
+    prompt_text: str,
+    max_tokens: int = 300,
+    *,
+    retries: int = 6,
+    base_delay: float = 2.0,
+) -> str:
+    """Provider-agnostic vision-judge call: send one image + one text prompt,
+    return the raw response text. Dispatches to Claude (Messages API) or
+    OpenAI (Chat Completions API) based on `provider`. Both providers apply
+    the same exponential-backoff retry policy for transient errors."""
+    client = _get_client(provider)
+    if provider == "claude":
+        message = _create_with_retry(
+            client,
+            retries=retries,
+            base_delay=base_delay,
+            model=model_name,
+            max_tokens=max_tokens,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image",
+                            "source": {"type": "base64", "media_type": "image/jpeg", "data": image_b64},
+                        },
+                        {"type": "text", "text": prompt_text},
+                    ],
+                }
+            ],
+        )
+        return message.content[0].text.strip()
+    if provider == "openai":
+        last_exc = None
+        for attempt in range(retries):
+            try:
+                response = client.chat.completions.create(
+                    model=model_name,
+                    max_tokens=max_tokens,
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt_text},
+                                {
+                                    "type": "image_url",
+                                    "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"},
+                                },
+                            ],
+                        }
+                    ],
+                )
+                return response.choices[0].message.content.strip()
+            except Exception as exc:
+                last_exc = exc
+                if not _is_transient_error(exc):
+                    raise
+                time.sleep(base_delay * (2 ** attempt))
+        if last_exc is not None:
+            raise last_exc
+    raise ValueError(f"Unknown judge provider {provider!r}.")
 
 
 def _extract_json(response_text: str) -> dict:
@@ -198,8 +281,9 @@ def judge_match_target_panel(
     baseline_text: str | None,
     target_panel: int,
     n_panels: int = 6,
-    model_name: str = DEFAULT_JUDGE_MODEL,
+    model_name: str | None = None,
     treat_baseline_match_as_miss: bool = True,
+    provider: str = "claude",
 ) -> dict[str, Any]:
     """Forced-choice judge: which of the N panels does the text best match?
 
@@ -207,6 +291,11 @@ def judge_match_target_panel(
     identical to the baseline (Jaccard >= 0.85), the sample is marked MISS
     without calling the model — steering that changes nothing never counts
     as a hit.
+
+    `provider` selects the backing judge model: "claude" (Anthropic Messages
+    API, requires ANTHROPIC_API_KEY) or "openai" (OpenAI Chat Completions
+    API, requires OPENAI_API_KEY). `model_name` defaults to
+    `DEFAULT_JUDGE_MODEL_BY_PROVIDER[provider]` when not given.
     """
     if (
         treat_baseline_match_as_miss
@@ -221,65 +310,43 @@ def judge_match_target_panel(
             "reasoning": "steered text is essentially identical to the baseline (no steering effect)",
         }
 
-    client = _get_client()
+    resolved_model_name = model_name or DEFAULT_JUDGE_MODEL_BY_PROVIDER[provider]
     image_b64 = _encode_image_base64(strip_image)
     baseline_blurb = (
         f'Baseline answer (no intervention): "{baseline_text}"\n\n'
         if baseline_text is not None
         else ""
     )
-    message = _create_with_retry(
-        client,
-        model=model_name,
-        max_tokens=300,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": "image/jpeg",
-                            "data": image_b64,
-                        },
-                    },
-                    {
-                        "type": "text",
-                        "text": (
-                            f"This is a {n_panels}-panel comic strip "
-                            f"(panels numbered 1 to {n_panels} from left "
-                            "to right).\n\n"
-                            f"{baseline_blurb}"
-                            f'Steered answer: "{segment_text}"\n\n'
-                            "IMPORTANT: Ignore any panel numbering inside "
-                            "the steered answer ('Panel 1:', 'Panel 2:'). "
-                            "The model often numbers sequentially "
-                            "regardless of which panel it is actually "
-                            "describing. Match by VISUAL CONTENT.\n\n"
-                            "Pick exactly one panel (an integer "
-                            f"1..{n_panels}) whose visual content the "
-                            "steered answer best describes — the action, "
-                            "objects, or scene that uniquely identifies "
-                            "that panel.\n\n"
-                            "If the answer is incoherent, repetitive, "
-                            "degenerate, empty, or just numbers/labels, "
-                            "set is_junk=true and matched_panel=null.\n\n"
-                            "If the answer is generic and could fit "
-                            "multiple panels, still pick whichever panel "
-                            "the answer best matches based on any "
-                            "specific content present.\n\n"
-                            "Return ONLY a JSON object:\n"
-                            f'{{"matched_panel": <1..{n_panels} or null>, '
-                            '"is_junk": <true/false>, '
-                            '"reasoning": "<one sentence>"}}'
-                        ),
-                    },
-                ],
-            }
-        ],
+    prompt_text = (
+        f"This is a {n_panels}-panel comic strip "
+        f"(panels numbered 1 to {n_panels} from left "
+        "to right).\n\n"
+        f"{baseline_blurb}"
+        f'Steered answer: "{segment_text}"\n\n'
+        "IMPORTANT: Ignore any panel numbering inside "
+        "the steered answer ('Panel 1:', 'Panel 2:'). "
+        "The model often numbers sequentially "
+        "regardless of which panel it is actually "
+        "describing. Match by VISUAL CONTENT.\n\n"
+        "Pick exactly one panel (an integer "
+        f"1..{n_panels}) whose visual content the "
+        "steered answer best describes — the action, "
+        "objects, or scene that uniquely identifies "
+        "that panel.\n\n"
+        "If the answer is incoherent, repetitive, "
+        "degenerate, empty, or just numbers/labels, "
+        "set is_junk=true and matched_panel=null.\n\n"
+        "If the answer is generic and could fit "
+        "multiple panels, still pick whichever panel "
+        "the answer best matches based on any "
+        "specific content present.\n\n"
+        "Return ONLY a JSON object:\n"
+        f'{{"matched_panel": <1..{n_panels} or null>, '
+        '"is_junk": <true/false>, '
+        '"reasoning": "<one sentence>"}}'
     )
-    result = _extract_json(message.content[0].text.strip())
+    response_text = _call_judge_vision(provider, resolved_model_name, image_b64, prompt_text)
+    result = _extract_json(response_text)
     is_junk = bool(result.get("is_junk", False))
     raw_matched = result.get("matched_panel", None)
     if isinstance(raw_matched, bool):

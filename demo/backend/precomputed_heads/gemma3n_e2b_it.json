@@ -130,5 +130,143 @@
       14,
       5
     ]
-  ]
+  ],
+  "constrained_k1_top_heads": [
+    [
+      0,
+      7
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      13,
+      0
+    ],
+    [
+      14,
+      5
+    ],
+    [
+      15,
+      7
+    ],
+    [
+      16,
+      7
+    ],
+    [
+      17,
+      1
+    ],
+    [
+      18,
+      3
+    ],
+    [
+      19,
+      1
+    ],
+    [
+      20,
+      3
+    ],
+    [
+      21,
+      2
+    ],
+    [
+      22,
+      0
+    ],
+    [
+      23,
+      1
+    ],
+    [
+      24,
+      3
+    ],
+    [
+      25,
+      0
+    ],
+    [
+      26,
+      2
+    ],
+    [
+      27,
+      2
+    ],
+    [
+      28,
+      1
+    ],
+    [
+      29,
+      5
+    ]
+  ],
+  "constrained_k1_n_discovery": 500,
+  "constrained_k1_discovery_dataset": "comics (OpenAI-generated strips, baulab/openai-comic-strips)",
+  "constrained_k1_discovery_prompt_template": "Look carefully at this six-panel comic strip. What is happening in the {ordinal} panel from the left? Answer briefly.",
+  "constrained_k1_scoring_method": "raw_mass",
+  "constrained_k1_note": "constrained_head_selection(Q=1, k_per_layer=1, selection_rule='top') on comics discovery (vis-head/data/comics, raw attention mass scoring), one head per layer. Causal performance measured on the project's own validated ImageNet 2x2 grid ambiguous-MCQ design (APPENDIX_GRID_AND_PROMPTS.md sec 3): see constrained_k1_mcq_* fields.",
+  "constrained_k1_mcq_task": "ImageNet 2x2 grid, ambiguous MCQ (project's 3-condition causal design)",
+  "constrained_k1_mcq_n_causal": 100,
+  "constrained_k1_mcq_r_ctrl": 19,
+  "constrained_k1_mcq_no_cue_acc": 0.3,
+  "constrained_k1_mcq_steered_acc": 0.35,
+  "constrained_k1_mcq_ate": 0.04999999999999999,
+  "constrained_k1_mcq_control_mean": 0.2494736842105263,
+  "constrained_k1_mcq_control_std": 0.19397432505659978,
+  "constrained_k1_mcq_n_controls_beating_steered": 4,
+  "constrained_k1_mcq_permutation_p": 0.2,
+  "constrained_k1_mcq_p_mcnemar_vs_nocue": 0.5754030229127534
 }

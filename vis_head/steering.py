@@ -700,3 +700,84 @@ def compute_step_value_weighted_token_attention(
             step_attn[step_idx] /= float(step_counts[step_idx])
 
     return step_attn
+
+
+def wait_for_gpu_memory(
+    required_gb: float,
+    device: int = 0,
+    timeout_s: float = 600.0,
+    poll_interval_s: float = 15.0,
+    verbose: bool = True,
+) -> None:
+    """Block until at least `required_gb` GiB is free on `device`, polling
+    every `poll_interval_s` seconds. This project's GPU has repeatedly ended
+    up with a large chunk of memory held by an unrelated process (e.g. the
+    demo backend keeping a model loaded via `/api/load`) -- rather than let
+    a long discovery/eval run crash deep into `from_pretrained` with a
+    confusing OOM, check up front and wait (with visible progress) for
+    enough memory to free up, or raise a clear, actionable error after
+    `timeout_s`.
+
+    Raises `RuntimeError` (not a bare CUDA OOM) if memory is still
+    insufficient after the timeout, naming the offending processes via
+    `nvidia-smi` so they can be identified and stopped.
+    """
+    import subprocess
+    import time
+
+    import torch
+
+    if not torch.cuda.is_available():
+        return
+
+    deadline = time.monotonic() + timeout_s
+    last_free_gb = None
+    while True:
+        free_bytes, _total_bytes = torch.cuda.mem_get_info(device)
+        free_gb = free_bytes / (1024 ** 3)
+        last_free_gb = free_gb
+        if free_gb >= required_gb:
+            if verbose:
+                print(f"GPU {device}: {free_gb:.1f} GiB free (need {required_gb:.1f} GiB) -- proceeding.")
+            return
+        if time.monotonic() >= deadline:
+            break
+        if verbose:
+            print(f"GPU {device}: only {free_gb:.1f} GiB free, need {required_gb:.1f} GiB -- "
+                  f"waiting ({poll_interval_s:.0f}s poll, {deadline - time.monotonic():.0f}s left)...")
+        time.sleep(poll_interval_s)
+
+    try:
+        smi = subprocess.run(
+            ["nvidia-smi", "--query-compute-apps=pid,used_memory,process_name", "--format=csv"],
+            capture_output=True, text=True, timeout=10,
+        ).stdout
+    except Exception:
+        smi = "(nvidia-smi query failed)"
+    raise RuntimeError(
+        f"GPU {device} still only has {last_free_gb:.1f} GiB free after waiting {timeout_s:.0f}s "
+        f"(need {required_gb:.1f} GiB). Processes currently holding GPU memory:\n{smi}\n"
+        "Free up memory (e.g. stop another notebook/the demo backend) and retry."
+    )
+
+
+def release_model_gpu_memory(*objects, verbose: bool = True) -> None:
+    """Drop references to `objects` (typically a loaded model, and anything
+    holding tensors on GPU) and force CUDA to release the memory back to the
+    driver. Call at the end of a notebook run so a long session doesn't
+    leave the GPU pinned for whoever runs next."""
+    import gc
+
+    import torch
+
+    if not torch.cuda.is_available():
+        return
+    before_free, total = torch.cuda.mem_get_info()
+    del objects
+    gc.collect()
+    torch.cuda.empty_cache()
+    torch.cuda.synchronize()
+    after_free, _ = torch.cuda.mem_get_info()
+    if verbose:
+        print(f"GPU memory freed: {(after_free - before_free) / (1024 ** 3):+.2f} GiB "
+              f"({after_free / (1024 ** 3):.1f} / {total / (1024 ** 3):.1f} GiB free now).")

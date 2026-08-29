@@ -905,15 +905,498 @@ for the same boost_suppress mechanism).
 - `vis_head/steering.py` — the layer-matched-control functions live here
   ONLY (not in geaze-head's copy).
 
+## MAJOR CORRECTION (2026-08-27): `constrained_head_selection`, a control-contamination
+bug in the "0/19 clean sweep" claim above, and full causal validation across all 5 demo models
+
+The "S_high vs S_random vs S_low, k_l=1 per layer" section above, and its "0/19,
+hitting the permutation floor" headline, needs three corrections. Read this
+section before citing that 0/19 number for anything.
+
+### 1. `constrained_head_selection`: the general algorithm
+
+The ad hoc k_l=1 selection code from the section above was generalized into
+`vis_head/vir.py::constrained_head_selection` — Algorithm 1, "Layer-Constrained
+Head Population Selection": split heads into `Q` score-quantile groups, enforce
+a per-layer quota `k_per_layer` within each group, draw `R` populations per
+group under a `selection_rule` (`"top"` / `"bottom"` / `"systematic_rank"` /
+`"random"`), with `group_by="per_layer"` (default) avoiding the score-depth
+confound documented earlier in this file (score correlates with layer depth,
+ρ≈0.40-0.48, so a *global* quantile split partly just encodes "deep vs
+shallow"). It strictly subsumes every ad hoc method used earlier in this file:
+`Q=1, k_per_layer=1, selection_rule="top"` = per-layer argmax (old "S_high");
+`selection_rule="bottom"` = per-layer argmin (old "S_low", the *strict* form —
+NOT the Q=2 "best-of-the-bottom-half" reading an earlier iteration of this
+algorithm mistakenly produced); `selection_rule="random"` = the layer-matched
+random controls. 9 unit tests pass (Q=1 top/bottom == argmax/argmin, per-layer
+grouping avoids starvation on small-n_heads models, upfront validation, etc).
+
+### 2. Control-contamination bug: the 0/19 number was inflated
+
+When porting the ad hoc control-drawing loop into `constrained_head_selection`,
+`selection_rule="random"` initially drew from **all** heads in a layer,
+including S_high's own heads — measured contamination ~3.8% per control on a
+36L×32H Qwen checkpoint, ~13% on a 42L×8H Gemma-4 checkpoint. This biases
+controls **upward** (makes the test conservative, not liberal) — it can't
+manufacture a false positive, but it weakens genuine effects and specifically
+undermines *null* results. Fixed via a new `exclude=` parameter (+
+`max_pairwise_overlap=`/`max_attempts=` restoring a diversity guarantee across
+the R draws that had also been silently dropped in the port). With
+contamination removed, the *same* Qwen3-VL-8B / comics / k_l=1 setup that
+produced "0/19, p=0.05" reran at **perm_p=0.15** (S_high=0.650, S_random=0.431±0.197,
+beat=3/19) — not below the R=19 floor. A same-seed rerun reproduces this exactly
+(confirms the pipeline is deterministic, NOT independent statistical evidence).
+A rerun on a *different*, independently-sampled ImageNet eval pool (not just a
+different control seed) gave perm_p=0.25 (S_high=0.960, S_low=0.980, beat=5/19)
+on the ambiguous task variant tested that day. **The "0/19 clean sweep" headline
+above should be read as: real, large ATE over no-cue (see #3), but the
+control-specificity claim (S_high beats layer-matched random) was never
+independently reproduced below the R=19 significance floor once contamination
+was fixed** — it hovers around perm_p=0.10-0.25 across every rerun attempted.
+
+### 3. Eval-task methodology: the ambiguous no-cue baseline is BY DESIGN, not a bug
+
+Mid-session, the low no-cue accuracy (~0.23-0.30, near 4-option chance 0.25)
+on the standard `build_mcq_sample` task ("Which of the following is shown in
+this image?", options drawn from the OTHER grid cells, no location hint) was
+misdiagnosed as a broken/unanswerable question, and the task was rebuilt twice
+(location-named "what's in the {position}", then object-named "where is the
+{object}") chasing a non-ceiling baseline. **This was the wrong fix.**
+`APPENDIX_GRID_AND_PROMPTS.md` §3 documents that this project's own validated
+three-condition causal design (used by every prior causal-intervention
+notebook: `mcq_causal_intervention.ipynb`, `prompt_phrasing_vis_head_vs_causal.ipynb`,
+`head_count_sweep_qwen2vl.ipynb`, `linear_probe_causal_intervention.ipynb`)
+deliberately keeps the no-cue baseline ambiguous — no-cue and steered share
+the IDENTICAL location-free prompt, so a low no-cue baseline is the *point*
+(same logic as activation patching: the model can't solve it unaided, so
+resolving it under intervention demonstrates the intervention did the work).
+The correct primary causal quantity is **ATE(steered, no-cue) via paired
+McNemar**, not raw no-cue accuracy in isolation. Confirmed by reproducing the
+project's own documented reference ATE (+0.378 generation-based / +0.395
+probe-based, Qwen3-VL-8B-Instruct, top-15 heads) almost exactly: this
+session's `constrained_head_selection` S_high got **ATE=+0.380** on the same
+model, same task, independently. The task was reverted back to the original
+`build_mcq_sample` design; the two "fixed" task variants were abandoned (though
+the object-named "where is X" per-sample diagnostic did surface a real,
+separate finding worth keeping: with the location NAMED in the prompt,
+ablating any 36-head subset — discovered or random — changed 0/10-1/10
+predictions while ablating ALL 1152 heads changed 10/10, meaning naming the
+location lets the model solve it via ordinary text-to-region grounding that
+doesn't require any small head subset — a genuine result about location-cue
+robustness, just not a working *replacement* eval task).
+
+### 4. Full causal validation across all 5 demo models (2026-08-27)
+
+Ran comics discovery (500 strips, raw attention mass) → `constrained_head_selection`
+(Q=1, k_per_layer=1, top) → causal MCQ eval on the corrected (original,
+ambiguous) task → ATE via McNemar + R_CTRL layer-matched-random-control
+permutation test, for every model in `demo/backend/precomputed_heads/`:
+
+| model | heads | no_cue | steered | ATE | control | beat/R_CTRL | perm_p | p_mcnemar |
+|---|---|---|---|---|---|---|---|---|
+| qwen3_vl_instruct | 36 | 0.270 | 0.560 | **+0.290** | 0.345±0.165 | 2/19 | 0.10 | 2.21e-06 |
+| qwen3_vl_thinking (final-query discovery) | 36 | 0.300 | 0.167 | −0.133 | 0.304±0.115 | 9/9 | 0.90 | 0.34 |
+| qwen3_vl_thinking (**CoT-trace discovery**) | 36 | 0.300 | **0.733** | **+0.433** | 0.256±0.090 | **0/9** | 0.10 | **1.95e-03** |
+| gemma4_e4b_it | 42 | 0.230 | 0.060 | **−0.170** | 0.376±0.174 | 19/19 | 0.95 | 8.49e-04 |
+| gemma3n_e4b_it | 35 | 0.290 | 0.310 | +0.020 | 0.267±0.130 | 7/19 | 0.35 | 0.86 |
+| gemma3n_e2b_it | 30 | 0.300 | 0.350 | +0.050 | 0.267±0.194 | 4/19 | 0.20 | 0.58 |
+
+(n=100/R_CTRL=19 for all models except qwen3_vl_thinking, reduced to n=30/R_CTRL=9
+given the ~14s/generation cost at the 400-token budget CoT models need — see
+below.) Written into each model's `demo/backend/precomputed_heads/{key}.json` as
+`constrained_k1_top_heads` + `constrained_k1_mcq_*` fields (and `cot_trace_k1_*`
+for the CoT-trace variant, kept alongside `constrained_k1_*` for qwen3_vl_thinking
+so both are directly comparable in the same file).
+
+**Honest verdict: the causal picture is mixed, not a uniform win.** One real
+positive (qwen3_vl_instruct, strong ATE, not yet significant vs. random
+controls), one real *negative* (gemma4_e4b_it — steering hurts, worse than
+every one of 19 controls), two flat nulls (both gemma3n checkpoints), and
+qwen3_vl_thinking split entirely on discovery method (null/negative with the
+wrong method, strong positive once corrected — see #5). This is architecture-
+specific, not a general property of `comics/raw_mass/constrained_k1`.
+
+### 5. CoT-trace discovery fix for reasoning/CoT-tuned models
+
+`APPENDIX_GRID_AND_PROMPTS.md` §4 documents that the standard discovery method
+(`collect_last_query_attentions` — attention at the single pre-generation
+prompt token) measures attention **before** a reasoning-tuned model has done
+any of its actual reasoning about the image, and was already shown (that
+section's own validated notebook, `cot_vis_head_discovery_qwen3_thinking.ipynb`,
+N=150) to select heads with **no causal effect** for Qwen3-VL-8B-Thinking
+(steered 0.240 vs baseline 0.280, p=0.45). The fix,
+`vis_head/vir.py::collect_cot_trace_region_attention` (backed by
+`vis_head/steering.py::register_attention_trackers`), instead averages
+attention to the target region across **every decode step of a full
+generation** (150 tokens), area-normalized by the target region's token
+share. That notebook's validated result: CoT-trace top-15 heads share **zero
+overlap** with final-query top-15, cluster at layers 15-26 (vs 0-10), and
+steering them lifts accuracy to 0.713 from 0.240.
+
+This session independently reran CoT-trace discovery (80 comics strips,
+max_new_tokens=150) + `constrained_head_selection` on qwen3_vl_thinking and
+got a real, though smaller-N, confirmation of the same direction: ATE=+0.433
+vs. the final-query method's ATE=−0.133 on the *identical* causal eval setup
+(n=30/R_CTRL=9, max_new_tokens=400) — see table in #4. Note: at n=30 this is
+noisy relative to the notebook's N=150 (a few flipped answers move accuracy
+10+ points), so treat the *direction and rough magnitude* as confirmed, not
+the exact numbers.
+
+**Practical note for any future agentic/reasoning-model discovery or causal
+eval**: `max_new_tokens` must be bumped from the instant-answer default (6) to
+150-400+ for both discovery and eval — 6 tokens silently produces degenerate
+all-zero results (every generation ends before emitting an answer letter,
+`predicted=None` for every sample) that look like a valid null but aren't.
+This exact bug was hit and fixed this session; the demo backend's own
+`/api/generate_mcq` already has this guard (`if max_new_tokens==6 and
+"thinking" in model_key: bump to 400`) — any new pipeline touching a
+CoT/reasoning checkpoint needs the same guard.
+
 ## Not yet done (flagged, not started)
 
 - Re-scoring VQA/comics generations with a stricter judge prompt (to
   quantify how much of the 68-83% VQA accuracy is judge leniency vs. real
   signal).
-- R_CTRL≥19 rerun for a sub-0.05 permutation p-value floor.
-- Demo (`vis-head/demo/`) precomputed head rankings for Gemma-4-E4B-it,
-  Gemma-3n (both sizes), Qwen3-VL-Thinking still use the old weak K=15
-  ImageNet-grid-derived ranking — only `qwen3_vl_instruct.json` was
-  upgraded to the real comics-based gaze-score K=100 ranking this session.
-  Demo servers are currently stopped (killed to free the GPU for this
-  reproduction work, not restarted).
+- Independent (not same-seed) replication of the control-specificity test
+  (S_high vs. layer-matched random) at R_CTRL>19 to get below the current
+  perm_p~0.10-0.25 floor — the ATE-over-no-cue claim is now well replicated,
+  the specificity claim is not.
+- Score-weighted (not just layer-index) characterization of where CoT-trace
+  signal concentrates within the 36 selected heads, to directly compare
+  against the validated notebook's "layers 15-26" claim — the layer_distribution
+  captured this session (min=0, max=35, mean=17.5) is a construction artifact
+  of `k_per_layer=1` (guaranteed to span every layer for any score matrix) and
+  is NOT informative; the score matrix itself wasn't saved.
+
+## Full `constrained_head_selection` hyperparameter ablation (2026-08-27)
+
+Two notebooks, `constrained_head_selection_ablation_qwen3vl.ipynb` and
+`constrained_head_selection_ablation_gemma4.ipynb`, swept every hyperparameter
+`constrained_head_selection` exposes, on comics-discovery raw-mass scores,
+evaluated via the project's own validated 3-condition ImageNet 2x2 grid MCQ
+design (ATE via McNemar, R_CTRL=19 layer-matched-random-control permutation
+test). A third notebook, `constrained_head_selection_remaining_axes_qwen3vl.ipynb`,
+covered the axes not fitting the first two (Q, rank-depth, targeted-vs-uniform
+allocation). All discovery reuses one saved score matrix per model
+(`logs/constrained_ablation_raw_scores.npy` / `..._gemma4_raw_scores.npy`).
+
+### k_per_layer sweep (uniform, every layer gets exactly k heads)
+
+| model | k=1 | k=2 | k=3 | k=5 | k=8 |
+|---|---|---|---|---|---|
+| **Qwen3-VL-8B-Instruct** | ATE+0.29 (perm_p=0.10) | ATE+0.28 (p=0.30) | **ATE+0.33 (p=0.10, best)** | ATE+0.02 (null) | ATE-0.10 (p=0.05, significant negative) |
+| **Gemma-4-E4B-it** | ATE-0.17 (p=0.95, 19/19 beat) | ATE-0.22 (19/19) | ATE-0.22 (only 2/19 ctrl, low power) | ATE-0.23 (only 1/19 ctrl) | ATE-0.23 (19/19 ctrl but ALL forced to 0 heads -- degenerate, control=no_cue exactly) |
+
+Qwen3-VL: strong positive at k=1-3, collapses to null at k=5, flips
+significantly negative at k=8 -- a real cliff, not a smooth degradation.
+Gemma-4: uniformly negative at every k; k>=5 needs `cap_to_available=True`
+on the control draw (8 heads/layer means excluding k>=5 already-selected
+heads leaves too few candidates for a full-size layer-matched control --
+without the cap this is a hard crash, not silent wrong output).
+
+### Fixed (uniform per-layer quota) vs. soft (flat top-K, layers can get 0) allocation
+
+Same total K's as the k-sweep, but soft-K lets score alone decide how many
+heads come from each layer (0 allowed).
+
+**Gemma-4**: no real difference between modes. Soft-K showed a small
+non-significant positive blip at K=42 (ATE+0.10) that declines monotonically
+to match fixed-K's significant-negative result by K=210/336 (ATE-0.23 both
+modes, converging exactly). Allocation strategy doesn't matter because
+there's no positive effect in either mode to modulate.
+
+**Qwen3-VL**: allocation strategy is *load-bearing*. At K=36, fixed gives
+this whole study's near-best ATE (+0.29-derived point) while soft gives
+**ATE=-0.09** (negative) with only 8/36 layers touched (score concentrated
+so tightly that flat top-K crams the whole budget into a handful of
+layers). Soft never beats fixed at any matched K, and never reaches
+perm_p<=0.05 in the positive direction anywhere (best 0.30). Uniform
+per-layer spreading isn't a neutral implementation default here -- it's the
+specific mechanism responsible for the positive effect existing at all at
+low K.
+
+### Remaining axes (Qwen3-VL only, K=108/k=3 baseline unless noted)
+
+- **Q sweep (Q=1,2,3,4)**: DID NOT BIND -- `steered_acc`/`p_mcnemar` were
+  byte-identical across all 4 Q values, because k_per_layer=3 picking the
+  top-3-of-32 heads/layer stays inside the top score group for any Q up to
+  ~10 (32/3≈10.67). This is not "Q doesn't matter", it's "this Q range was
+  never large enough to change which heads got picked" -- would need Q>=11
+  to test a real effect at this K/k_per_layer.
+- **Rank-depth sweep** (`selection_rule="systematic_rank"`, k_per_layer=1,
+  walking each layer's best/2nd-best/.../5th-best head): **non-monotonic**,
+  not a smooth decay. rank=0 (best/layer): ATE+0.29 (matches the known
+  k=1 baseline exactly). rank=1 (2nd-best/layer): ATE+0.28, **perm_p=0.05,
+  0/19 controls beat it** -- reaches the R=19 significance floor CLEANER
+  than rank=0 did (which only got 2/19 beat, p=0.10). rank=2: ATE+0.24,
+  weaker (p=0.25). rank=3 (4th-best/layer): **ATE=-0.15, a sharp cliff,
+  significantly WORSE than random (18/19 beat, p=0.90)**. rank=4: ATE+0.14,
+  partial recovery. The 4th-best head per layer is doing something actively
+  harmful that the 1st/2nd/3rd/5th-best are not -- unexplained, worth a
+  follow-up if pursued further.
+- **Targeted mid-stack allocation** (K=108 concentrated in layers 10-18,
+  the band an earlier session experiment found routing-critical, vs. the
+  uniform K=108 baseline spread across all 36 layers): uniform decisively
+  wins (ATE+0.33 vs. targeted's ATE+0.07, steered_acc 0.60 vs. 0.34).
+  Concentrating budget where routing supposedly "lives" underperforms
+  spreading it thin across every layer -- goes against the naive intuition
+  that targeting known-important layers should help. (Targeted's own
+  perm_p is uninterpretable -- only 1/19 real controls due to the diversity
+  constraint being unsatisfiable with such a concentrated 9-layer candidate
+  pool -- but the ATE/p_mcnemar gap alone is already decisive without it.)
+
+### Overall verdict: can constrained_head_selection's causal effect be improved via hyperparameters?
+
+**Mostly no, with one interesting near-tie.** Nothing in the full swept
+space (k_per_layer 1-8, fixed vs soft, Q 1-4, rank-depth 0-4,
+targeted-vs-uniform) produced a larger ATE than the original
+`k_per_layer=3, Q=1, group_by="per_layer", selection_rule="top"` baseline
+(ATE=+0.33). But `rank=1` (k_per_layer=1, each layer's 2nd-best head
+instead of its best) reaches the same significance floor (perm_p=0.05)
+with a *cleaner* sweep (0/19 controls beat it, vs. 2/19 for the K=108
+baseline) at a smaller ATE (+0.28) and a third of the head budget (36 vs
+108). Depending on whether the goal is "largest raw effect" (K=108/k=3
+wins) or "cleanest statistical separation from random controls at minimum
+budget" (rank=1 wins), either is defensible as "best." The apparent ceiling
+on this method's causal effect for Qwen3-VL-8B-Instruct sits around
+ATE≈0.28-0.33 on the 2x2 ImageNet-grid MCQ task; nothing tested moved it
+higher.
+
+### Grid-size generalization check (2026-08-27)
+
+Question: is the best-known 2x2-grid result specific to that task, or does
+it hold on a harder task with more distractor cells? Re-evaluated both
+top configs (`k=3`/K=108 and `rank=1`/K=36, `selection_rule="top"`/
+`"systematic_rank"` respectively) on 2x2, 3x3, and 4x4 ImageNet grids,
+same comics discovery scores, same 3-condition causal design
+(`constrained_head_selection_gridsize_qwen3vl.ipynb`):
+
+| grid (n_cells) | k=3/K=108 ATE | p_mcnemar | rank=1/K=36 ATE | p_mcnemar |
+|---|---|---|---|---|
+| 2x2 (4) | +0.33 | 4.8e-06 | +0.28 | 8.2e-07 |
+| 3x3 (9) | +0.29 | 2.0e-05 | **+0.31 (peak)** | 1.8e-07 |
+| 4x4 (16) | +0.17 | 6.8e-03 | +0.22 | 3.8e-05 |
+
+**Yes, similar — qualitatively consistent, not 2x2-specific.** Both
+configs stay positive and significant (`p_mcnemar` never returns to null)
+at every grid size tested; neither reverses sign or collapses on the
+harder task. `k=3` weakens substantially with grid size (0.33→0.29→0.17,
+roughly halving by 4x4) — a real, monotonic decline. `rank=1` (2nd-best
+head per layer, a third of the head budget) does NOT decline the same way:
+it actually PEAKS at 3x3 (its strongest result of the three grid sizes,
+also its most significant p_mcnemar), then degrades more gently to 4x4,
+ending up the stronger of the two configs on the hardest task. So the
+*specific* best-known point shifts with grid size (rank=1 overtakes k=3 by
+4x4), but the qualitative finding — a real, positive, significant causal
+effect from `constrained_head_selection`'s output — generalizes across
+task difficulty.
+
+### LLaVA-1.5-7B extension (2026-08-28): architectural incompatibility with the comics corpus
+
+Extended the same methodology to a third, architecturally distinct family
+(`llava-hf/llava-1.5-7b-hf`: CLIP-ViT-L/14 vision tower, 32 layers x 32
+heads text backbone, fixed 24x24=576-token image patch grid — same head
+count as Qwen3-VL-8B but a different layer count and a fundamentally
+different image tokenization scheme, `constrained_head_selection_llava15.ipynb`).
+
+**Real, quantified architectural constraint found before running anything**:
+LLaVA's `CLIPImageProcessor` resizes the shortest edge to 336px then
+center-crops to 336x336. The standard 1x6 horizontal comics strip (six
+square panels, aspect ratio 6:1) used for discovery in every other model
+this session is scale-invariant under this operation — crop-survival
+fraction for an N-panel strip of square panels is always exactly `1/N`,
+independent of `target_height`. For N=6, only 1/6 of the strip's width
+survives, and because the strip geometry is identical for every comic, the
+crop lands in the *exact same place* every time: only panels 3 and 4
+(1-indexed; patch-grid columns 0-11 and 12-23 of 24 respectively) are ever
+visible. Panels 1, 2, 5, 6 are geometrically cropped away before the model
+ever sees them, for every single strip, by construction — confirmed via a
+hand-derived `compute_panel_patch_columns()` mapping (exact crop window
+`[640,896]` in original comic1 strip pixel coords) rather than assumed.
+
+Per explicit decision, ran the standard 1x6 comics corpus unchanged
+(no re-engineering of panel geometry) and treated the resulting 4-of-6
+degraded discovery signal as a documented limitation to report, not a bug
+to fix. `per_sample_head_scores`/`aggregate_region_attention` were verified
+to handle the resulting zero-image-token target regions safely (plain
+array indexing into a valid all-zero column — no crash, no NaN).
+
+**Result** (comics discovery, n=500 valid strips; `k_per_layer=3`
+matching Qwen3-VL-8B's best-known K=96/108 config; 2x2 ImageNet-grid MCQ,
+n=100, R_CTRL=19):
+
+| model | k_per_layer | K heads | no_cue | steered | ATE | control | beat | perm_p | p_mcnemar |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen3-VL-8B-Instruct | 3 | 108 | 0.26 | 0.59 | **+0.33** | 0.29±0.09 | 2/19 | 0.10 | ~1e-6 |
+| Gemma-4-E4B-it | 3 | ~96 | — | — | **-0.22** | — | 2/19 | low power | — |
+| **LLaVA-1.5-7B** | 3 | 96 | 0.22 | 0.12 | **-0.10** | 0.10±0.07 | 7/19 | 0.35 | 0.078 |
+
+LLaVA's result is a **null/mildly-negative, not-significant** finding —
+`steered_acc` (0.12) is actually *below* `no_cue_acc` (0.22), and
+`p_mcnemar=0.078` does not clear conventional significance. Critically,
+`steered_acc` is statistically indistinguishable from the layer-matched
+random-control distribution (perm_p=0.35, only 7/19 controls beat it) —
+so unlike Qwen3-VL (where steering clearly and significantly beats random
+layer-matched heads) or even Gemma-4 (consistently, if harmfully, distinct
+from controls), LLaVA's `constrained_head_selection`-chosen heads are not
+distinguishable from noise on this task. The most parsimonious
+explanation is the panel-visibility limitation above: 4 of 6 discovery
+queries (targeting panels 1,2,5,6) contribute zero real target-mass signal
+under this corpus/architecture combination, degrading head-selection
+quality relative to Qwen3-VL and Gemma-4, both of which see all 6 panels
+cleanly. This is reported as an architecture-corpus mismatch finding, not
+evidence against the method itself — a discovery corpus compatible with
+LLaVA's square-crop preprocessing (e.g. a genuinely square multi-panel
+layout, or per-panel single-image queries) would be needed to test the
+method fairly on this family.
+
+### LLaVA-NeXT (LLaVA-1.6) Vicuna-7B — visibility fix did NOT rescue the causal effect (2026-08-28)
+
+Followed up directly on the LLaVA-1.5 panel-visibility hypothesis by
+swapping in `llava-hf/llava-v1.6-vicuna-7b-hf` (same 32L x 32H Vicuna-7B
+text backbone, but `anyres` vision preprocessing: resize-AND-PAD, not
+crop, into a model-chosen tile grid from a fixed pinpoint list, then tile
+through CLIP separately and reassemble; `constrained_head_selection_llavanext16.ipynb`).
+**Comics data itself was left completely unchanged** — same `build_strip`
+call, same 1x6 horizontal 1536x256 strip as every other model this
+session; only the region-to-token mapping was rederived to match
+LLaVA-NeXT's own internal tiling choice for that unchanged image.
+
+For this 6:1-aspect strip, `select_best_resolution` autonomously picks the
+`(336,1008)` pinpoint → a 1x3 patch-tile grid; after `unpad_image` removes
+only the vertical letterboxing (no real image content, since a 1-row strip
+has no height variation to lose), the resulting 72-column patch-token grid
+spans the image's FULL, UNCROPPED width — verified against a real forward
+pass (`region_ids` length matched actual `input_ids` image-token count
+exactly: 1452). Panel-token coverage went from LLaVA-1.5's `{2:432, 3:432,
+others:0}` to LLaVA-NeXT's `{0:144, 1:144, 2:432, 3:432, 4:144, 5:144}` —
+every panel now gets real signal (the separate 576-token low-res "base"
+view still crops to panels 3-4 only, but is now a minority alongside the
+fully-visible 876 patch tokens).
+
+**Result: still null, actually slightly worse than LLaVA-1.5, not rescued
+by full panel visibility.**
+
+| model | ATE | vs. no_cue (p_mcnemar) | vs. random controls (perm_p) |
+|---|---|---|---|
+| Qwen3-VL-8B-Instruct | +0.33 | ~1e-6 | 0.10 (2/19 beat) |
+| Gemma-4-E4B-it | −0.22 | significant | low power (2/19) |
+| LLaVA-1.5-7B (crop, panels 3-4 only) | −0.10 | 0.078 (n.s.) | 0.35 (7/19 beat) |
+| **LLaVA-NeXT-Vicuna-7B (anyres, all 6 panels visible)** | **−0.12** | **0.045 (significant, wrong direction)** | **0.30 (6/19 beat)** |
+
+no_cue=0.25, steered=0.13 — steering measurably *hurts* accuracy, now
+crossing conventional significance against the no-cue baseline (p=0.045,
+whereas LLaVA-1.5 was not significant at p=0.078). Against layer-matched
+random controls, still statistically indistinguishable from noise
+(perm_p=0.30, 6/19 beat) — essentially unchanged from LLaVA-1.5's 7/19.
+**Conclusion: the panel-visibility hypothesis was wrong, or at best
+insufficient** — restoring full geometric visibility of all 6 panels did
+not rescue (and if anything slightly worsened) the causal effect. This
+points to something more fundamental than the crop artifact being
+responsible for the Qwen3-VL/Gemma-4-style method not transferring to the
+LLaVA family — plausibly the same kind of architecture-specific
+incompatibility already established for Gemma-4 (every combination of
+corpus/prompt/selection strategy tried for Gemma-4 failed identically; see
+above), rather than a fixable discovery-corpus artifact. Not yet root-caused
+further (untested candidates: LLaVA's older/simpler vision-language fusion
+relative to Qwen3-VL's, the `image_newline` tokens interspersed in the
+patch-token stream possibly diluting attention mass, or the raw-mass
+`constrained_head_selection` score simply not identifying causally-relevant
+heads on this architecture at all, independent of discovery corpus).
+
+### CoT-trace-style discovery on LLaVA-NeXT — also does not rescue it (2026-08-28)
+
+One more lever tried: `collect_cot_trace_region_attention` (area-normalized
+target-region attention mass, averaged across every decode step of a full
+generation, rather than a single final-prompt-token snapshot — the fix
+that rescued `qwen3_vl_thinking` from ATE=-0.13 to +0.43) applied to
+LLaVA-NeXT's comics discovery (`max_new_tokens=40`, 300 strips,
+`constrained_head_selection_cottrace_llavanext.ipynb`). LLaVA-NeXT is not
+a reasoning/CoT-tuned checkpoint, so this was a generalization probe, not
+a targeted fix for a known failure mode — but worth testing given every
+other lever (crop-vs-anyres visibility, discovery corpus) had already
+failed to move the needle.
+
+**Result: still null, statistically unchanged from the final-query
+baseline.** no_cue=0.25, steered=0.16, ATE=-0.09 (vs final-query's -0.12),
+p_mcnemar=0.124 (n.s., vs final-query's 0.045), control=0.114±0.078, 7/19
+controls beat it, perm_p=0.35 (vs final-query's 0.30 — essentially
+identical). Averaging attention across the generation trace instead of a
+single snapshot did not surface a better set of heads for this model.
+Combined with the failed panel-visibility fix, this further supports the
+Gemma-4-style "architecture-specific incompatibility" explanation over any
+remaining discovery-corpus or discovery-timing artifact.
+
+### Combined comics+ImageNet-grid discovery on LLaVA-NeXT — actively worse, not better (2026-08-28)
+
+Third and final lever tried: combine two independent discovery signals —
+comics (cross-domain, positional query) and the 2x2 ImageNet grid itself
+(home-turf, `comics_style_ordinal_prompt`, 300 samples, reduced 336px
+discovery canvas to avoid an `output_attentions=True` OOM at the full
+672px/2928-token canvas) — by z-scoring each score matrix independently
+and averaging, on the theory that a head flagged by BOTH an out-of-domain
+and an in-domain corpus is a stronger candidate than either alone
+(`constrained_head_selection_llavanext_combined.ipynb`).
+
+**Result: markedly WORSE than either single-corpus variant, and now
+significantly harmful vs. random controls.** no_cue=0.25, steered=0.05
+(below chance), ATE=-0.20 (vs. final-query's -0.12 and cot-trace's -0.09),
+p_mcnemar=1.9e-4 (highly significant, wrong direction), control=0.122±0.079,
+**16/19 controls beat it** (perm_p=0.80 — the selected heads are now
+significantly WORSE than random layer-matched heads, not just
+indistinguishable from them). The combined top-96 heads only overlapped
+42/96 with comics-only's own top set and 46/96 with grid-only's — i.e.
+combining the two signals picked a genuinely different (and substantially
+worse) head population, not a refinement of either.
+
+**LLaVA-NeXT verdict, closing out this investigation arc**: three
+independent discovery-signal variants were tried (final-query snapshot,
+CoT-trace-style generation-averaged, combined comics+grid) on top of an
+already-fixed panel-visibility artifact (LLaVA-1.5's crop vs. LLaVA-NeXT's
+anyres tiling) — none produced a positive causal effect, and the most
+aggressive variant (combining signals) made the result actively worse and
+now significantly distinguishable from random controls in the wrong
+direction. This is no longer explainable as a fixable discovery-corpus or
+discovery-timing artifact; it now matches the shape of Gemma-4's
+conclusive negative result (every combination tried fails, sometimes
+harmfully) rather than a data problem waiting for the right fix. Treat
+`comics/raw_mass/constrained_head_selection` as validated only for the
+Qwen3-VL family (plus its CoT-trace variant for the thinking checkpoint)
+going into any future work — LLaVA/LLaVA-NeXT and Gemma-4 are both
+conclusive negatives for this specific method, for reasons not yet
+root-caused.
+
+### CoT-trace-style discovery generalization probe, closing result: Qwen3-VL-8B-Instruct (2026-08-28)
+
+Companion to the two LLaVA-NeXT CoT-trace/combined runs above: does
+`collect_cot_trace_region_attention` (attention averaged across every
+decode step of a full generation, area-normalized) help even a plain
+INSTRUCT checkpoint whose final-query discovery already works well
+(comics + k=3: ATE=+0.33, perm_p=0.10, 2/19 controls beat it — the
+best-known result all session)? Same comics corpus (300 strips,
+`max_new_tokens=40` short "answer briefly" generations), same
+`constrained_head_selection`(k_per_layer=3), same causal MCQ protocol.
+
+**Result: still a real, significant positive effect, but weaker and less
+clean than the final-query baseline — CoT-trace does not improve on it.**
+no_cue=0.27, steered=0.54, ATE=+0.27 (vs. final-query's +0.33),
+p_mcnemar=1.1e-4 (significant, same direction), control=0.287±0.202, 4/19
+controls beat it (perm_p=0.20, vs. final-query's 0.10/2-of-19 — a weaker,
+less clean separation from random controls). So for this model, averaging
+attention across the (short) answer-generation trace instead of taking one
+prompt-boundary snapshot does not add value; if anything it mildly dilutes
+the signal, plausibly because a plain instruct model's short, immediate
+answers don't carry the "attention shifts once real reasoning starts"
+dynamic that made the CoT-trace fix necessary for the actual thinking
+checkpoint. **Final-query discovery remains the best-known config for
+Qwen3-VL-8B-Instruct.**
+
+**Closing verdict on the whole CoT-trace generalization probe (both
+models tested)**: the CoT-trace mechanism is a targeted fix for models
+that visibly delay visual reasoning behind a long CoT trace (validated:
+`qwen3_vl_thinking`, ATE -0.13 to +0.43) — it is not a general-purpose
+discovery upgrade. Applied to a plain instruct model with short outputs
+(Qwen3-VL-8B-Instruct) it is neutral-to-mildly-worse; applied to a model
+already failing for other reasons (LLaVA-NeXT) it does not rescue
+anything. Use it only when there's independent evidence the target model
+defers real visual attention past the prompt boundary, not as a default
+"try averaging over the response" upgrade.

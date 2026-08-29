@@ -47,9 +47,13 @@ DEVICE = "cuda:0"
 MODELS = {
     "qwen3_vl_instruct": {"label": "Qwen3-VL-8B-Instruct", "model_id": "Qwen/Qwen3-VL-8B-Instruct"},
     "qwen3_vl_thinking": {"label": "Qwen3-VL-8B-Thinking", "model_id": "Qwen/Qwen3-VL-8B-Thinking"},
-    "gemma4_e4b_it": {"label": "Gemma-4-E4B-it", "model_id": "google/gemma-4-E4B-it"},
-    "gemma3n_e4b_it": {"label": "Gemma-3n-E4B-it", "model_id": "google/gemma-3n-E4B-it"},
-    "gemma3n_e2b_it": {"label": "Gemma-3n-E2B-it", "model_id": "google/gemma-3n-E2B-it"},
+    # Gemma-4-E4B-it, Gemma-3n-E4B-it, Gemma-3n-E2B-it removed from the demo
+    # (2026-08-27): constrained_k1 steering is causally harmful on Gemma-4
+    # (ATE=-0.170, significantly worse than every layer-matched random
+    # control) and a flat null on both Gemma-3n checkpoints -- see
+    # GAZE_HEAD_REPRODUCTION_NOTES.md. Their precomputed_heads JSON files
+    # are left on disk (not deleted), so re-adding them here is a one-line
+    # revert if a working steering config is found later.
 }
 
 PRECOMPUTED_HEADS_DIR = REPO_ROOT / "demo" / "backend" / "precomputed_heads"
