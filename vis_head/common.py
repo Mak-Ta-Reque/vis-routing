@@ -20,6 +20,16 @@ DEFAULT_MODEL_ID = "Qwen/Qwen3-VL-8B-Instruct"
 # CLI flag on each script.
 DEFAULT_COMICS_ROOT = Path(os.environ.get("VIR_COMICS_ROOT", str(REPO_ROOT / "data" / "comics")))
 
+# Root folder of the raw COMICS corpus (Iyyer et al. 2017) -- one folder per
+# comic book with page-indexed panel files (<comic_id>/<page>_<panel>.jpg),
+# from which `vis_head.data.build_random_raw_strip` samples N consecutive
+# panels of a random interior page. ~1.2M panels across ~4000 books, vs. the
+# 500-strip curated `DEFAULT_COMICS_ROOT` set -- use this when a discovery
+# or eval run needs many more distinct strips than 500.
+DEFAULT_RAW_COMICS_ROOT = Path(
+    os.environ.get("VIR_RAW_COMICS_ROOT", str(REPO_ROOT / "data" / "comics_raw" / "raw_panel_images"))
+)
+
 DEFAULT_SEED = 42
 DEFAULT_N_PANELS = 6
 DEFAULT_TARGET_HEIGHT = 256

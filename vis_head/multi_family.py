@@ -28,6 +28,7 @@ MODEL_REGISTRY: dict[str, dict[str, str]] = {
     "gemma3n_e2b_it": {"model_id": "google/gemma-3n-E2B-it", "family": "gemma3n"},
     "llava_1_5_7b": {"model_id": "llava-hf/llava-1.5-7b-hf", "family": "llava"},
     "llava_next_vicuna_7b": {"model_id": "llava-hf/llava-v1.6-vicuna-7b-hf", "family": "llava_next"},
+    "qwen3_5_9b": {"model_id": "Qwen/Qwen3.5-9B", "family": "qwen3_5"},
 }
 
 _UNSUPPORTED_REGION_FAMILIES = {"gemma4", "gemma3n"}
@@ -41,6 +42,43 @@ def _qwen_spatial_merge(model) -> int:
     from vis_head.modeling import model_dims
     _n_layers, _n_heads, spatial_merge = model_dims(model)
     return spatial_merge
+
+
+def full_attention_layer_indices(model) -> list[int]:
+    """Qwen3.5 ('qwen3_5' family) is a hybrid linear-attention / full-attention
+    text backbone (same family as Qwen3-Next -- most layers are a
+    Gated-DeltaNet-style linear/recurrent mixer with no softmax attention
+    weights at all; only a minority of layers, marked "full_attention" in
+    `config.text_config.layer_types`, have conventional multi-head softmax
+    attention). This project's discovery (`collect_last_query_attentions`,
+    `register_attention_trackers`) and steering (`register_mask_hooks`,
+    which reads `.self_attn`) machinery only has something to act on for
+    those full-attention layers -- linear-attention layers have a
+    `.linear_attn` submodule instead, no `.self_attn`, and no attention
+    matrix to extract or bias.
+
+    Returns the REAL model layer indices (e.g. [3, 7, 11, ..., 31] for
+    Qwen3.5-9B's 32-layer/8-full-attention-layer stack), in order. For
+    Qwen3.5, `model_dims`'s `n_layers` is set to `len(this list)` (the
+    LOGICAL layer count used by `constrained_head_selection` etc.) -- heads
+    selected as (logical_layer, head) must be translated back to real model
+    layer indices via this list before registering any hook."""
+    layer_types = model.config.text_config.layer_types
+    return [i for i, t in enumerate(layer_types) if t == "full_attention"]
+
+
+def remap_heads_to_real_layers(family: str, model, heads: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Translate (logical_layer, head) pairs -- as produced by
+    `constrained_head_selection` etc., where "layer" indexes only the
+    layers this family's discovery/steering machinery can see -- into REAL
+    model layer indices, for passing to `group_heads_by_layer` immediately
+    before `register_mask_hooks`/`register_attention_trackers`. Identity
+    for every family except 'qwen3_5', where logical layer i means real
+    layer `full_attention_layer_indices(model)[i]`."""
+    if family != "qwen3_5":
+        return list(heads)
+    real_idx = full_attention_layer_indices(model)
+    return [(real_idx[l], h) for (l, h) in heads]
 
 
 def resolve(model_key: str) -> dict[str, str]:
@@ -88,13 +126,45 @@ def load_model(model_key: str, device: str = "cuda:0"):
         n_heads = model.config.text_config.num_attention_heads
         return model, processor, family, n_layers, n_heads
 
+    if family == "qwen3_5":
+        from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
+        processor = AutoProcessor.from_pretrained(model_id)
+        model = Qwen3_5ForConditionalGeneration.from_pretrained(
+            model_id, torch_dtype=torch.bfloat16, attn_implementation="eager"
+        ).to(device)
+        model.eval()
+        # n_layers is the LOGICAL count (full-attention layers only) -- see
+        # full_attention_layer_indices()'s docstring. Confirmed empirically:
+        # a forward pass with output_attentions=True returns exactly this
+        # many entries (HF only appends attention for full_attention layers,
+        # not None placeholders for the linear-attention ones).
+        n_layers = len(full_attention_layer_indices(model))
+        n_heads = model.config.text_config.num_attention_heads
+        return model, processor, family, n_layers, n_heads
+
     raise ValueError(f"Unsupported family {family!r}.")
 
 
-def prepare_inputs(family: str, processor, image, prompt: str, device: str):
+def prepare_inputs(family: str, processor, image, prompt: str, device: str, enable_thinking: bool | None = None):
+    """`enable_thinking` only matters for family=='qwen3_5' (its chat
+    template supports the toggle; confirmed empirically it reasons before
+    answering by default). Leave it None (family default = thinking ON,
+    matching real usage) for causal-eval generation; pass False explicitly
+    for DISCOVERY, where only a single forward pass happens (no real
+    generation) and disabling thinking just keeps the prompt structure
+    clean for reading last-token attention, rather than positioned to
+    start a reasoning block."""
     if family == "qwen":
         from vis_head.modeling import prepare_inputs as _qwen_prepare
         return _qwen_prepare(processor, image, prompt, device)
+    if family == "qwen3_5":
+        messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
+        kwargs = {} if enable_thinking is None else {"enable_thinking": enable_thinking}
+        inputs = processor.apply_chat_template(
+            [messages], tokenize=True, add_generation_prompt=True, return_dict=True,
+            return_tensors="pt", **kwargs,
+        )
+        return inputs.to(device)
     if family in ("gemma4", "gemma3n"):
         from vis_head.demo_adapters import prepare_inputs as _demo_prepare
         return _demo_prepare(family, processor, image, prompt, device)
@@ -108,7 +178,9 @@ def prepare_inputs(family: str, processor, image, prompt: str, device: str):
 
 
 def find_image_token_range(family: str, inputs, processor=None) -> tuple[int, int]:
-    if family == "qwen":
+    if family in ("qwen", "qwen3_5"):
+        # Confirmed empirically: Qwen3.5's <|image_pad|> resolves to the
+        # same token id (248056) via the same tokenizer-vocab lookup.
         from vis_head.modeling import find_image_token_range as _qwen_range
         return _qwen_range(inputs, processor)
     if family in ("gemma4", "gemma3n"):
@@ -163,7 +235,7 @@ def region_ids_for_comics_strip(family: str, model, strip_h: int, strip_w: int, 
       `unpad_image` removes only letterboxing) proportionally cover the
       FULL uncropped width, so all panels get real signal there.
     """
-    if family == "qwen":
+    if family in ("qwen", "qwen3_5"):
         from vis_head.regions import assign_panels_to_tokens
         region_ids, _grid_shape, _panel_ranges = assign_panels_to_tokens(
             image_grid_thw=inputs["image_grid_thw"], panel_widths=panel_widths, spatial_merge=_qwen_spatial_merge(model)
@@ -221,7 +293,7 @@ def region_ids_for_square_grid(family: str, model, canvas_size: int, rows: int, 
     input image (e.g. the ImageNet-grid MCQ task) -- always full visibility
     since a square input needs no cropping under any of these families'
     preprocessing (shortest-edge resize of a square image is a no-op)."""
-    if family == "qwen":
+    if family in ("qwen", "qwen3_5"):
         from vis_head.regions import assign_grid_cells_to_tokens
         region_ids, _grid_shape = assign_grid_cells_to_tokens(
             image_grid_thw=inputs["image_grid_thw"], rows=rows, cols=cols, spatial_merge=_qwen_spatial_merge(model)

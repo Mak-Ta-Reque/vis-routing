@@ -81,6 +81,82 @@ def list_comic_dirs(root: Path, n_panels: int = DEFAULT_N_PANELS) -> list[Path]:
     return valid
 
 
+COMICS_HF_DATASET_ID = "baulab/openai-comic-strips"
+
+
+def ensure_comics_downloaded(
+    root: Path,
+    n_panels: int = DEFAULT_N_PANELS,
+    dataset_id: str = COMICS_HF_DATASET_ID,
+    min_count: int = 1,
+) -> list[Path]:
+    """Return `list_comic_dirs(root, n_panels)`, auto-downloading the
+    `baulab/openai-comic-strips` dataset from Hugging Face into `root` first
+    if fewer than `min_count` complete panel-folders are found there.
+
+    This is the one piece of this project's data that's small (500 strips)
+    and freely redistributable, so it's safe to fetch automatically on a
+    fresh machine -- unlike ImageNet (see `vis_head.imagenet_grid`), which
+    is licensed and must be obtained separately by the user.
+    """
+    root = Path(root)
+    existing = list_comic_dirs(root, n_panels=n_panels)
+    if len(existing) >= min_count:
+        return existing
+
+    # A sync marker records that a full download+export was already
+    # attempted once and this is the entire dataset's yield -- without it,
+    # every call with min_count above the dataset's real size (e.g. 500 for
+    # baulab/openai-comic-strips) would re-trigger a multi-minute
+    # download+re-export on every single notebook run, even though nothing
+    # new could ever be found.
+    marker = root / f".{dataset_id.replace('/', '__')}.synced"
+    if marker.exists():
+        print(f"NOTE: {root} was already fully synced with '{dataset_id}' ({len(existing)} strip(s), "
+              f"recorded in {marker.name}) -- not re-downloading just because min_count={min_count} exceeds "
+              "that. Sample with replacement if you need more than this dataset actually has.")
+        return existing
+
+    print(f"Found only {len(existing)} comic strip(s) under {root} (need >= {min_count}) -- "
+          f"downloading '{dataset_id}' from Hugging Face ...")
+    from datasets import load_dataset
+
+    root.mkdir(parents=True, exist_ok=True)
+    ds = load_dataset(dataset_id, split="train")
+    for row in ds:
+        comic_dir = root / f"comic{row['comic_id']}"
+        comic_dir.mkdir(parents=True, exist_ok=True)
+        for k in range(1, n_panels + 1):
+            panel_key = f"panel_{k}"
+            if panel_key in row:
+                row[panel_key].save(comic_dir / f"p{k}.png")
+    print(f"Exported {len(ds)} comics to {root}")
+
+    downloaded = list_comic_dirs(root, n_panels=n_panels)
+    if not downloaded:
+        # A real failure -- the download produced nothing usable at all
+        # (wrong n_panels, broken folder layout, etc.), as opposed to
+        # legitimately having fewer strips than requested.
+        raise RuntimeError(
+            f"Downloaded '{dataset_id}' to {root} but found ZERO complete {n_panels}-panel strips. "
+            "Check n_panels matches the dataset's panel count, or inspect the downloaded folder layout."
+        )
+    marker.write_text(str(len(downloaded)))
+    if len(downloaded) < min_count:
+        # Not a bug -- `dataset_id` genuinely only has this many strips
+        # total (e.g. 500 for baulab/openai-comic-strips). Callers that
+        # need more than the full corpus (e.g. N_TRAIN+N_TEST > 500) are
+        # expected to sample with replacement from what's available, not
+        # to hard-fail here. The marker written above prevents any future
+        # call from re-attempting this same multi-minute download+export
+        # just because min_count exceeds the dataset's real size.
+        print(f"NOTE: '{dataset_id}' only has {len(downloaded)} strip(s) total under {root}, fewer than the "
+              f"{min_count} requested -- this is the full dataset, not a partial/failed download. The caller "
+              "should sample with replacement if it needs more than this. (Recorded in "
+              f"{marker.name} so this won't re-download on future runs.)")
+    return downloaded
+
+
 def load_panels(panel_dir: Path, n_panels: int = DEFAULT_N_PANELS) -> list[tuple[Path, Image.Image]]:
     items: list[tuple[Path, Image.Image]] = []
     for panel_index in range(1, n_panels + 1):

@@ -1019,3 +1019,66 @@ def weak_random_head_selection(
     all_pairs = [(l, h) for l in range(n_layers) for h in range(n_heads)]
     idx = rng.choice(len(all_pairs), size=k_total, replace=False)
     return [all_pairs[i] for i in idx]
+
+
+def adaptive_k_per_layer(
+    scores: np.ndarray,
+    method: str = "zscore",
+    threshold: float = 1.0,
+    min_k: int = 0,
+    max_k: int | None = None,
+) -> list[int]:
+    """Data-driven per-layer head budget, for use as `constrained_head_selection`'s
+    `k_per_layer` argument -- lets layer L keep as many heads as clear a
+    within-layer threshold, instead of a hand-picked fixed k for every
+    layer. A layer with no heads standing out from its own noise floor can
+    legitimately get k=0; a layer with several genuinely strong heads can
+    get more than the global average.
+
+    `method`:
+      - "zscore" (default): keep heads with z = (score - layer_mean) / layer_std
+        above `threshold` (in within-layer standard deviations). A flat
+        layer (std ~= 0, e.g. every head near-identical) contributes 0 --
+        there is nothing for a head to "stand out" from.
+      - "elbow": sort each layer's scores descending and cut at the single
+        largest gap between consecutive (sorted) scores, keeping everything
+        above the gap. `threshold` is unused for this method. Always keeps
+        at least 1 head per layer (a layer with one dominant head still
+        contributes it), unless `min_k=0` and the top score itself is 0.
+
+    Both methods respect `min_k` (floor, applied after the rule) and
+    `max_k` (ceiling per layer; None = n_heads, i.e. no cap beyond the
+    layer's own head count).
+
+    Returns a list of length n_layers -- pass straight through, e.g.:
+        k_vec = adaptive_k_per_layer(raw_scores, method="zscore", threshold=1.5)
+        populations, diag = constrained_head_selection(raw_scores, Q=1, R=1, k_per_layer=k_vec)
+    """
+    n_layers, n_heads = scores.shape
+    layer_max_k = n_heads if max_k is None else min(int(max_k), n_heads)
+    k_per_layer: list[int] = []
+
+    for layer_idx in range(n_layers):
+        row = scores[layer_idx].astype(np.float64)
+        if method == "zscore":
+            std = row.std()
+            if std <= 1e-12:
+                k_l = 0
+            else:
+                z = (row - row.mean()) / std
+                k_l = int(np.sum(z > threshold))
+        elif method == "elbow":
+            sorted_row = np.sort(row)[::-1]
+            if len(sorted_row) <= 1 or sorted_row[0] <= 0:
+                k_l = 0
+            else:
+                gaps = sorted_row[:-1] - sorted_row[1:]
+                cut = int(np.argmax(gaps)) + 1 if len(gaps) else len(sorted_row)
+                k_l = cut
+        else:
+            raise ValueError(f"Unknown method {method!r}; expected 'zscore' or 'elbow'.")
+
+        k_l = max(min_k, min(k_l, layer_max_k))
+        k_per_layer.append(k_l)
+
+    return k_per_layer

@@ -6,7 +6,7 @@
   "n_heads": 32,
   "n_discovery": 300,
   "discovery_prompt_template": "What shows the {name}?",
-  "recommended_method": "constrained_k1",
+  "recommended_method": "constrained_k3",
   "raw_top_heads": [
     [
       21,
@@ -702,15 +702,15 @@
   "constrained_k3_top_heads": [
     [
       0,
+      27
+    ],
+    [
+      0,
       5
     ],
     [
       0,
       8
-    ],
-    [
-      0,
-      27
     ],
     [
       1,
@@ -722,7 +722,11 @@
     ],
     [
       1,
-      11
+      24
+    ],
+    [
+      2,
+      17
     ],
     [
       2,
@@ -731,42 +735,38 @@
     [
       2,
       15
-    ],
-    [
-      2,
-      17
-    ],
-    [
-      3,
-      0
-    ],
-    [
-      3,
-      16
     ],
     [
       3,
       20
     ],
     [
-      4,
-      21
+      3,
+      16
+    ],
+    [
+      3,
+      11
     ],
     [
       4,
-      22
+      21
     ],
     [
       4,
       23
     ],
     [
-      5,
-      2
+      4,
+      3
     ],
     [
       5,
       29
+    ],
+    [
+      5,
+      2
     ],
     [
       5,
@@ -778,11 +778,15 @@
     ],
     [
       6,
-      12
+      16
     ],
     [
       6,
-      16
+      12
+    ],
+    [
+      7,
+      12
     ],
     [
       7,
@@ -790,15 +794,7 @@
     ],
     [
       7,
-      12
-    ],
-    [
-      7,
-      21
-    ],
-    [
-      8,
-      6
+      10
     ],
     [
       8,
@@ -806,11 +802,11 @@
     ],
     [
       8,
-      29
+      9
     ],
     [
-      9,
-      13
+      8,
+      29
     ],
     [
       9,
@@ -821,8 +817,8 @@
       27
     ],
     [
-      10,
-      9
+      9,
+      24
     ],
     [
       10,
@@ -833,8 +829,8 @@
       29
     ],
     [
-      11,
-      11
+      10,
+      9
     ],
     [
       11,
@@ -845,8 +841,12 @@
       31
     ],
     [
+      11,
+      11
+    ],
+    [
       12,
-      9
+      18
     ],
     [
       12,
@@ -854,11 +854,7 @@
     ],
     [
       12,
-      18
-    ],
-    [
-      13,
-      1
+      9
     ],
     [
       13,
@@ -866,7 +862,11 @@
     ],
     [
       13,
-      22
+      1
+    ],
+    [
+      13,
+      13
     ],
     [
       14,
@@ -874,7 +874,7 @@
     ],
     [
       14,
-      15
+      14
     ],
     [
       14,
@@ -882,7 +882,7 @@
     ],
     [
       15,
-      0
+      8
     ],
     [
       15,
@@ -890,11 +890,11 @@
     ],
     [
       15,
-      8
+      19
     ],
     [
       16,
-      0
+      29
     ],
     [
       16,
@@ -902,7 +902,7 @@
     ],
     [
       16,
-      29
+      0
     ],
     [
       17,
@@ -918,15 +918,19 @@
     ],
     [
       18,
-      14
-    ],
-    [
-      18,
       15
     ],
     [
       18,
       30
+    ],
+    [
+      18,
+      14
+    ],
+    [
+      19,
+      14
     ],
     [
       19,
@@ -937,24 +941,20 @@
       13
     ],
     [
-      19,
-      14
-    ],
-    [
       20,
       15
-    ],
-    [
-      20,
-      29
     ],
     [
       20,
       30
     ],
     [
+      20,
+      4
+    ],
+    [
       21,
-      10
+      18
     ],
     [
       21,
@@ -962,11 +962,7 @@
     ],
     [
       21,
-      18
-    ],
-    [
-      22,
-      0
+      10
     ],
     [
       22,
@@ -977,20 +973,20 @@
       5
     ],
     [
-      23,
-      10
-    ],
-    [
-      23,
-      28
+      22,
+      2
     ],
     [
       23,
       30
     ],
     [
-      24,
-      8
+      23,
+      10
+    ],
+    [
+      23,
+      28
     ],
     [
       24,
@@ -1001,8 +997,8 @@
       29
     ],
     [
-      25,
-      10
+      24,
+      23
     ],
     [
       25,
@@ -1010,7 +1006,15 @@
     ],
     [
       25,
+      10
+    ],
+    [
+      25,
       30
+    ],
+    [
+      26,
+      26
     ],
     [
       26,
@@ -1018,11 +1022,7 @@
     ],
     [
       26,
-      24
-    ],
-    [
-      26,
-      26
+      31
     ],
     [
       27,
@@ -1038,7 +1038,7 @@
     ],
     [
       28,
-      0
+      16
     ],
     [
       28,
@@ -1046,11 +1046,11 @@
     ],
     [
       28,
-      9
+      3
     ],
     [
       29,
-      0
+      27
     ],
     [
       29,
@@ -1058,19 +1058,19 @@
     ],
     [
       29,
+      11
+    ],
+    [
+      30,
       27
     ],
     [
       30,
-      9
+      6
     ],
     [
       30,
       25
-    ],
-    [
-      30,
-      27
     ],
     [
       31,
@@ -1078,15 +1078,15 @@
     ],
     [
       31,
-      6
+      30
     ],
     [
       31,
-      15
+      28
     ],
     [
       32,
-      0
+      8
     ],
     [
       32,
@@ -1094,7 +1094,7 @@
     ],
     [
       32,
-      8
+      0
     ],
     [
       33,
@@ -1102,27 +1102,23 @@
     ],
     [
       33,
-      13
+      6
     ],
     [
       33,
-      23
-    ],
-    [
-      34,
-      19
-    ],
-    [
-      34,
-      21
+      29
     ],
     [
       34,
       28
     ],
     [
-      35,
-      19
+      34,
+      7
+    ],
+    [
+      34,
+      1
     ],
     [
       35,
@@ -1130,23 +1126,27 @@
     ],
     [
       35,
+      19
+    ],
+    [
+      35,
       25
     ]
   ],
-  "constrained_k3_n_discovery": 500,
-  "constrained_k3_discovery_dataset": "comics (OpenAI-generated strips, baulab/openai-comic-strips)",
-  "constrained_k3_discovery_prompt_template": "Look carefully at this six-panel comic strip. What is happening in the {ordinal} panel from the left? Answer briefly.",
-  "constrained_k3_scoring_method": "raw_mass",
-  "constrained_k3_note": "constrained_head_selection(Q=1, k_per_layer=3, selection_rule=\"top\") on the same comics discovery as constrained_k1 -- three heads per layer instead of one (K=108 vs K=36). From the k_per_layer hyperparameter ablation (constrained_head_selection_ablation_qwen3vl.ipynb): ATE=+0.330 (p=4.84e-06), the best point on the whole k=1..8 sweep, though statistically indistinguishable from k=1 (ATE=+0.290, p=2.21e-06) -- both are in the same strong-effect regime; k=5 collapses to near-zero and k=8 flips significantly harmful (see the ablation notebook for the full curve).",
-  "constrained_k3_mcq_task": "ImageNet 2x2 grid, ambiguous MCQ (project 3-condition causal design)",
-  "constrained_k3_mcq_n_causal": 100,
+  "constrained_k3_n_discovery": 2000,
+  "constrained_k3_discovery_dataset": "comics (baulab/openai-comic-strips, curated 500-strip set, sampled with replacement for N_TRAIN=2000)",
+  "constrained_k3_discovery_prompt_template": "panel_query_prompt (positional, e.g. what is happening in the Nth panel from the left)",
+  "constrained_k3_scoring_method": "raw_target_mass (per_sample_head_scores), constrained_head_selection(Q=1, k_per_layer=3, selection_rule=top)",
+  "constrained_k3_note": "2026-08-29 rerun via general_headfinding_eval.ipynb at proper statistical power (N_TRAIN=2000, N_TEST=600, R_CTRL=19): ATE=+0.443, p_mcnemar=1.4e-50, 0/19 layer-matched random controls beat it (perm_p=0.05, the significance floor). Strongest, most rigorously validated result for this model to date -- supersedes the earlier smaller-N constrained_k3 numbers.",
+  "constrained_k3_mcq_task": "imagenet_grid_2x2_mcq",
+  "constrained_k3_mcq_n_causal": 600,
   "constrained_k3_mcq_r_ctrl": 19,
-  "constrained_k3_mcq_no_cue_acc": 0.27,
-  "constrained_k3_mcq_steered_acc": 0.6,
-  "constrained_k3_mcq_ate": 0.33,
-  "constrained_k3_mcq_control_mean": 0.28263157894736846,
-  "constrained_k3_mcq_control_std": 0.19056266009851644,
-  "constrained_k3_mcq_n_controls_beating_steered": 2,
-  "constrained_k3_mcq_permutation_p": 0.1,
-  "constrained_k3_mcq_p_mcnemar_vs_nocue": 4.844104126359068e-06
+  "constrained_k3_mcq_no_cue_acc": 0.24833333333333332,
+  "constrained_k3_mcq_steered_acc": 0.6916666666666667,
+  "constrained_k3_mcq_ate": 0.44333333333333336,
+  "constrained_k3_mcq_control_mean": 0.3139473684210527,
+  "constrained_k3_mcq_control_std": 0.18344431292184335,
+  "constrained_k3_mcq_n_controls_beating_steered": 0,
+  "constrained_k3_mcq_permutation_p": 0.05,
+  "constrained_k3_mcq_p_mcnemar_vs_nocue": 1.448834047601832e-50
 }
