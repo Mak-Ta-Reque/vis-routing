@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-05 17:30)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-06 01:00)
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
@@ -89,6 +89,9 @@ Status script for these jobs: icml2027/code/status2.sh (read-only). 4-hourly rep
         GIT: committed draft/ + icml2027/ on NEW branch icml2027-do-all (0ed7059; repo checkout now on that branch; other uncommitted
         changes untouched; not pushed; raw out/E0, out/E2, out/e8 excluded). Last: E12g 3951799 (co-ord-qsp 2 chunks) + E6b 3951800
         (co-ref-qsp DeltaNet-only, 3 units) queued -> rerun collect_eval.py / e12 collect, update the two numbers, commit.
+  12-06 01:00 E12g COMPLETE (co-ord-qsp final: RKC 0.29, RSC 0.73; paper range 0.29-0.48; commit 87250c4). E6b rerun 3951800 OOMed
+        (my WORKERS=3 on a 44 GB GPU) -> resubmitted with WORKERS=1 as 3958073 (3 units: coco_referring_qspan delta S + rand00, hybrid rand19).
+        After it: rerun code/e6b/collect_eval.py (local copy logs/e6b needs re-sync of eval/), update co-ref-qsp DeltaNet-only number, commit.
   Still to do: only the two final reruns above.
 
 Start Claude in `/mnt/abka03/Projects/vis-head`. Read this file first, then `icml2027/LIMITATIONS_PLAN.md`, `icml2027/CHANGELOG.md`
