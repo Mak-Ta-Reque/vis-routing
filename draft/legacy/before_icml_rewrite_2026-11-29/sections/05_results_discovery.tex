@@ -1,0 +1,73 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{The attention source decides which heads are found}
+\label{sec:mechanism-main}
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/fig_12cell_overlap_heatmap_main.pdf}
+\vspace{-2mm}
+\caption{Top-100 head overlap between all 12 discovery settings, Qwen3-VL-8B. Settings with the
+same question and the same attention source agree across corpora (for example, cm-ref-qsp and
+co-ref-qsp share 85 of 100). A change of attention source moves most of the set (cm-ord-last and
+cm-ref-qsp share 38 of 100; the minimum is 26 of 100).}
+\label{fig:overlap-12cell}
+\end{figure}
+
+
+Two random halves of the same discovery data share 96--99 of the top-100 heads. At the same
+sample size, a change of corpus keeps a median of 84 heads (78--91). A change of question type keeps
+55 (35--79), and a change of attention source keeps 49 (36--79)
+(Table~\ref{tab:noise-main}, Figure~\ref{fig:overlap-12cell}). To isolate the attention source, we
+keep the corpus and the layout fixed (200 COCO strips) and cross the question type with the source
+(Table~\ref{tab:crossover-main}). Take the question of Gaze Heads and read it from the query span
+instead of the last token. The head-set then overlaps more with the retrieval-style sets ($10/20$,
+$14/20$) than with ord-last ($7/20$). Now keep the source at the last token and change the question.
+The overlap with ord-last falls from 19 to 5. The two choices have a similar effect, and the corpus
+has the smallest effect. On this model the published sets are almost disjoint at the top 20 (2/20).
+On seven other models they overlap by $25$--$86$ of 100 at the top 100
+(Appendix~\ref{app:visual-verification}).
+The attention source and the question type, more than the corpus, therefore decide which heads a
+score finds.
+
+\begin{table}[h]
+\centering
+\begin{minipage}[t]{0.485\linewidth}
+\centering\vspace{0pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+What changes & Pairs & Shared (of 100) & Of ceiling \\
+\midrule
+nothing (two random halves) & 10 & $96$--$99$ & $1.00$ \\
+corpus & 5 & $84$ [$78$--$91$] & $0.86$ \\
+query type & 4 & $55$ [$35$--$79$] & $0.56$ \\
+attention source & 8 & $49$ [$36$--$79$] & $0.50$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Change of the top-100 set for each discovery choice: median [range] over pairs of
+settings, with 200 strips per half. ``Of ceiling'' is the overlap divided by the split-half overlap
+(Appendix~\ref{app:noise-ceiling}).}
+\label{tab:noise-main}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\centering\vspace{0pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+& \multicolumn{3}{c}{overlap with published set} \\
+\cmidrule(lr){2-4}
+Query + attention source & ord-last & ref-qspan & ref-out \\
+\midrule
+ordinal + last (\vir) & $\mathbf{19}$ & $2$ & $5$ \\
+ordinal + query span & $7$ & $10$ & $14$ \\
+referring + query span (\virrq) & $2$ & $\mathbf{13}$ & $5$ \\
+referring + last & $5$ & $5$ & $7$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Top-20 overlap (of 20) between each crossover head-set and each published head-set,
+on the same 200 COCO strips. Bold: the published score of that row (Appendix~\ref{app:d17}).}
+\label{tab:crossover-main}
+\end{minipage}
+\end{table}

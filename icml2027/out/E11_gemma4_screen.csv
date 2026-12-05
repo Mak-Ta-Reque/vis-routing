@@ -1,0 +1,9 @@
+benchmark,grids,screened,clean,test
+imagenet,400,400,317,50
+vaw,400,400,150,50
+countbench,300,300,40,40
+cvbench,400,400,118,50
+mathvista,206,206,7,7
+mmstar,400,400,49,49
+spatial457,400,400,15,15
+spatialrgpt,400,0,0,0

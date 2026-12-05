@@ -1,0 +1,518 @@
+\section{The 12 settings and the screened grid}
+\label{app:twelvecell-full}
+
+\subsection{Settings}
+\label{app:twelvecell-method}
+
+A discovery score (Eq.~\ref{eq:discovery}) has three choices. We cross all of them ($2\times3\times2=12$
+settings). We do not compare only the two published native settings. We take every level from Gaze
+Heads \citep{gazeheads2026} or visual retrieval heads \citep{vrh2026}. We did not choose any level
+ourselves:
+
+\begin{itemize}
+\item \textbf{Query type} (2 levels): \emph{ordinal} (\textsc{ord}, ``What is happening in the
+$N$-th panel from the left?'') or \emph{referring} (\textsc{ref}, ``Find the truck.''). Ordinal
+queries address a position in a known layout. Referring queries address an object by description,
+with no cue for position. Gaze Heads use the ordinal query. Visual retrieval heads use the referring
+query.
+\item \textbf{Attention source} $Q_x$ (3 levels): the last prompt token (\textsc{last}), the query span
+(\textsc{qsp}), or the output tokens (\textsc{out}). This level sets which token positions we use
+to average the attention to the target region in $M_{\ell,h}$. Gaze Heads use the last prompt token.
+Visual retrieval heads use the query span or the output tokens.
+\item \textbf{Discovery corpus} (2 levels): $1\times6$ horizontal strips of comic panels
+(\textsc{cm}) or COCO photos (\textsc{co}). Each strip has one uniquely identified target panel. So
+both query types are well posed on both corpora. Comics is the discovery corpus of Gaze Heads. COCO
+photos with object boxes are the grounding data of our visual retrieval head reproduction.
+\end{itemize}
+
+The released Gaze Heads code uses the steering strength $\beta{=}10^4$ and the boost/suppress form
+of Eq.~\ref{eq:steer} as defaults. We name settings \texttt{<corpus>-<query>-<source>}. For example,
+\texttt{cm-ref-qsp} is the comics corpus, the referring query, and the query-span source. The Gaze
+Heads setting is \texttt{*-ord-last} (\vir). The visual retrieval head settings are
+\texttt{*-ref-qsp} (\virrq) and \texttt{*-ref-out} (\virro). Unless we state otherwise, results use
+Qwen3-VL-8B-Instruct and the flat top-100 heads of the 600-strip discovery.
+Our implementation of the \vir\ score returns the same top-100 heads as the released Gaze Heads
+code on the same corpus (100 of 100 heads).
+
+\subsection{Screened grid: item construction, screening, and results}
+\label{app:clean-grid}
+
+\textbf{Items.} We built a separate set of $248$ ImageNet $2\times2$ grids. We removed classes whose
+name is shared with another ImageNet class. We split the other classes into disjoint groups of four,
+so no class or photo appears twice. We put each photo in its own $224$-pixel cell of a $448\times448$
+canvas. So every cell maps to its own $7\times7$ block of image tokens.
+
+\textbf{Leak screen.} A grid can be answered without the target cell in two ways. First, the model can
+guess an absent-class option from the text alone, even with a blank image (a \emph{text prior}).
+Second, the three absent-class options can differ much in kind from the visible cells. Then the
+model can infer the target without seeing it (\emph{grid-context elimination}). We test every grid
+under $4$ option-letter rotations $\times$ $4$ target-cell positions ($16$ variants). We average over
+the $16$ variants and require three things. The model names the target when it is visible
+($P{\ge}0.9$). The model does not name the target with that cell grayed ($P{\le}0.4$). The model does
+not name the target on an all-gray image ($P{\le}0.4$).
+
+We draw the absent options either uniformly at random or from the WordNet category of the target. We
+exclude near-synonyms and shared head nouns. A grid stays if either option set passes. $\mathbf{199}$
+\textbf{of the 248 grids pass} (random-option pass rate $165/248$, same-category $159/248$, union
+$199/248$). The two option sets fail on different items. So the screen, not the option recipe alone,
+removes the answers that the model can find without the target cell.
+
+\textbf{Preferred class in steering.} On the unlocated \rsc\ question all four options are correct.
+The model has a strong preference for one class in each item (mean top-option probability $0.69$
+across items). Image content causes this preference, not the option words. The preference of a class
+on the real grid does not correlate with its preference on an all-gray image with the same prompt
+($r{=}{-}0.05$). The text prior alone explains $1.3\%$ of its variance. $\mathrm{RSC}_{\mathrm{grid}}$
+(Eq.~\ref{eq:cers-grid}) compares the probability of each class under $\mathrm{do}(S,j)$ with that
+under $\mathrm{do}(S,i{\ne}j)$. So an unsteered preferred class affects both terms equally. The
+strength of the preference does not predict the steering effect for each class (Spearman
+$|\rho|\le0.13$ across the sweep of Appendix~\ref{app:beta}).
+
+\textbf{Ceilings.} For both scores we also measure a ceiling for each item. For the ceiling we edit
+the image and leave the heads unchanged: only cell $j$ is visible for $\mathrm{RSC}_{\mathrm{grid}}$,
+and cell $i$ is grayed for $\mathrm{RKC}_{\mathrm{grid}}$. The mean ceiling is $0.99$ (\rsc) and
+$0.90$ (RKC) over the $199$ items. All \rsc/RKC values below are the raw probability-scale score
+divided by the own ceiling of the item.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{$\mathrm{RSC}_{\mathrm{grid}}$ at $\beta{=}3$ and $\mathrm{RKC}_{\mathrm{grid}}$ (attention
+masking), Qwen3-VL-8B, flat top-100, $N{=}199$ screened items, $250$ layer-matched random
+sets, letters counterbalanced over $4$ rotations. Scores are a fraction of the own ceiling of each item.
+$p$: rank $p$ (floor $0.004$). Last column: RKC in log-odds, $S$ / random mean (clipped at $\pm13.8$).}
+\label{tab:clean-grid}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{3}{c}{$\mathrm{RSC}_{\mathrm{grid}}$, $\beta{=}3$} & \multicolumn{3}{c}{$\mathrm{RKC}_{\mathrm{grid}}$} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Setting & $S$ & random [min, max] & $p$ & $S$ & random & $p$ & RKC log-odds \\
+\midrule
+cm-ord-last & .31 & $-$.11 [$-$.27, .14] & .004 & .01 & .00 & .004 & 1.9 / .0 \\
+cm-ord-out & .75 & $-$.12 [$-$.30, .30] & .004 & .30 & .00 & .004 & 9.6 / .2 \\
+cm-ord-qsp & .50 & .05 [$-$.24, .47] & .004 & .21 & .00 & .004 & 8.3 / .3 \\
+cm-ref-last & .07 & .04 [$-$.28, .54] & .43 & .02 & .00 & .008 & 1.1 / .4 \\
+cm-ref-out & .59 & .09 [$-$.25, .58] & .004 & .26 & .00 & .004 & 8.9 / .3 \\
+cm-ref-qsp & .88 & $-$.16 [$-$.30, .34] & .004 & .47 & .00 & .004 & 11.5 / .1 \\
+co-ord-last & .02 & .03 [$-$.25, .41] & .51 & .00 & .00 & .004 & .3 / .0 \\
+co-ord-out & .78 & $-$.13 [$-$.31, .30] & .004 & .37 & .00 & .004 & 10.4 / .1 \\
+co-ord-qsp & .65 & $-$.07 [$-$.29, .35] & .004 & .27 & .00 & .004 & 9.2 / .3 \\
+co-ref-last & .11 & .06 [$-$.26, .46] & .37 & .02 & .00 & .004 & 2.6 / .5 \\
+co-ref-out & .51 & .15 [$-$.21, .63] & .012 & .18 & .00 & .004 & 7.8 / .2 \\
+co-ref-qsp & .73 & .08 [$-$.25, .51] & .004 & .27 & .00 & .004 & 9.0 / .3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Seven of the eight query-span and output-token sets score higher than all $250$ random sets on
+$\mathrm{RSC}_{\mathrm{grid}}$ ($p{=}0.004$). The eighth set, \texttt{co-ref-out}, scores higher than
+$248$ of $250$ ($p{=}0.012$). All nine sets with $p\le0.012$ pass Holm correction over the 12
+settings (adjusted $p\le0.048$). Three of the four last-token sets do not separate from the random
+sets ($p\ge0.37$). The set \texttt{cm-ord-last} (the Gaze Heads setting) does separate ($0.31$,
+$p{=}0.004$), although it is not necessary.
+
+On $\mathrm{RKC}_{\mathrm{grid}}$ every query-span and output-token set scores higher than all $250$
+random sets. These sets remove $18$--$47\%$ of the attainable effect. The random sets are at almost
+exactly $0$ (means $0.000$--$0.005$, maxima $\le0.036$). So the four last-token sets also rank above
+all of the random sets (\texttt{cm-ref-last}: all but one). They remove at most $2.4\%$. The
+log-odds show the size of the effect better. The last-token sets score $0.3$--$2.6$, and the
+query-span and output-token sets score $7.8$--$11.5$. Appendix~\ref{app:beta} explains why
+$\mathrm{RKC}_{\mathrm{grid}}$ needs the log-odds scale near its ceiling.
+
+\subsection{Data filtering: the leak screen in detail}
+\label{app:leak-screen}
+
+We do not correct scores for leaks. We remove the grids in which the model can find the answer
+without the content of the target cell. This section gives the procedure, the thresholds and the
+numbers.
+
+\textbf{What the screen finds.} A grid leaks in three ways. (i) \emph{Text prior}: the model picks the
+right option from the option words alone. (ii) \emph{Grid-context elimination}: the three absent
+options do not fit the three other cells, so the model finds the target by elimination. (iii)
+\emph{Letter or position bias}: the model prefers one letter or one cell. The screen tests all three.
+
+\textbf{Procedure for one grid.}
+\begin{enumerate}
+\item Put the target class in each of the 4 cells in turn (4 positions).
+\item For each position, ask the located question with the target at each of the 4 letters (4 rotations).
+This gives 16 variants.
+\item Repeat with the two sets of absent options (see below).
+\item Read each variant under three conditions: the full grid, the grid with the target cell replaced by
+a flat gray tile, and an all-gray image.
+\item Average $P(\text{correct})$ over the 16 variants for each condition.
+\item Keep the grid if the three averages meet the thresholds of Table~\ref{tab:leak-thresholds}.
+\end{enumerate}
+One grid needs $16\times2\times3=96$ forward passes.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Pass criteria of the leak screen, with $P(\text{correct})$ averaged over the 16 variants. We
+use the same thresholds for the main pool, the held-out pool and Qwen3-VL-4B.}
+\label{tab:leak-thresholds}
+\begin{tabular}{lcl}
+\toprule
+Condition & Threshold & What it excludes \\
+\midrule
+Full grid & $\ge0.9$ & Grids in which the model cannot read the target \\
+Target cell grayed & $\le0.4$ & Grid-context elimination and cues in the options \\
+All-gray image & $\le0.4$ & Text prior \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Two sets of absent options.} The first set (v2) is three random classes that are not in the
+grid. The second set (v3) is three classes from the ten classes most similar to the target
+(WordNet Wu-Palmer similarity). We exclude classes with the same head noun as the target and classes
+with a similarity above $0.9$. The v3 options look like the target, so they cannot be removed by
+comparison with the other cells. A grid passes if it passes with v2 or with v3. We use v2 when both
+pass.
+
+\textbf{Letter bias cancels.} The rotations put the target at each letter once. A model that always
+answers the same letter scores $0.25$ on the average of the four rotations. On the all-gray image,
+Qwen3-VL-8B scores $0.397$ at the fourth letter with v2 options and $0.22$ at the first three. Its
+mean over the four rotations is $0.266$.
+
+\textbf{Results for the main pool (Qwen3-VL-8B).} With v2 options, 59 grids fail the grayed-target
+test and 56 fail the gray-image test. With v3 options, 48 grids fail the first test and 43 fail the
+second. Of the 59 grids that leak with v2 options, 24 still leak with v3. Another 24 grids are clean
+with v2 and leak with v3. So the two option sets fail on different grids, and the union keeps more
+grids than each set alone (Table~\ref{tab:leak-counts}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Data used. A dash means that we did not store the count for this option set. The screen is
+model-specific: Qwen3-VL-4B screens the pool again.}
+\label{tab:leak-counts}
+\begin{tabular}{llrrrrr}
+\toprule
+Item set & Model & Grids & Pass v2 & Pass v3 & Pass either (used) & Rate \\
+\midrule
+Main pool & Qwen3-VL-8B & 248 & 165 & 159 & 199 & 0.80 \\
+Held-out pool & Qwen3-VL-8B & 231 & -- & -- & 187 & 0.81 \\
+Main pool & Qwen3-VL-4B & 248 & -- & -- & 211 & 0.85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What the screen does not do.} The screen uses the model that we test. Each model therefore keeps
+a different set of grids. The first threshold keeps grids that the model reads well, so the results
+are about such grids. A passed grid can still hold a small leak. Both terms of $\mathrm{RKC}_{\mathrm{grid}}$
+use the same grid and the same heads, so a leak that does not depend on the hidden cell cancels in
+the contrast. For $\mathrm{RSC}_{\mathrm{grid}}$ every option is correct, so the screen does not apply.
+Appendix~\ref{app:clean-grid} describes the preferred class and why it cancels.
+
+\subsection{Held-out confirmation}
+\label{app:heldout}
+
+We chose the steering strength $\beta{=}3$ from a sweep (Appendix~\ref{app:beta}) on 80 of the 199
+items. The main table also uses these items. So the main steering result could depend on this choice.
+Before we had any held-out result, we fixed the items, head-sets, random sets, scores, and
+predictions in writing. Then we ran them once.
+
+\textbf{Items.} We made 231 new $2\times2$ grids from ImageNet validation photos with a new seed. No
+photo is in the 248-grid main pool, and the classes are recombined. Each grid went through the same
+16-variant leak screen with the same thresholds. We use all 187 grids that pass. We dropped none later.
+\textbf{Head-sets and controls.} We copied the same 12 flat top-100 head-sets and the same 250
+layer-matched random sets for each setting from the main table, with no change. \textbf{Scores.} We
+use $\mathrm{RSC}_{\mathrm{grid}}$ at $\beta{=}3$ and $\mathrm{RKC}_{\mathrm{grid}}$ with masking, as
+a fraction of the item ceiling, with four letter rotations and Holm correction over the 12 settings.
+
+\textbf{Predictions.} (1) On $\mathrm{RSC}_{\mathrm{grid}}$ the eight query-span and output-token
+sets score higher than at least $95\%$ of their random sets. They score within $\pm0.15$ of their
+main-table score. The last-token sets do not separate ($p>0.05$), except possibly
+\texttt{cm-ord-last}. (2) On $\mathrm{RKC}_{\mathrm{grid}}$ the same eight sets score higher than all
+250 random sets and remove at least $15\%$ of the ceiling. (3) We count the result as not replicated
+if fewer than six of the eight sets satisfy (1).
+
+\textbf{Outcome.} All predictions held (Table~\ref{tab:heldout}). On steering, the eight sets score
+higher than $\ge99\%$ of their random sets ($p\le0.012$) and within $0.018$ of the main score. Three
+last-token sets do not separate ($p\ge0.36$). The set \texttt{cm-ord-last} does separate ($0.29$,
+$p{=}0.004$), as on the main items. The same nine sets pass Holm correction.
+
+On necessity, the eight sets score higher than all 250 random sets and remove $19$--$45\%$ of the
+ceiling. The last-token sets remove at most $2.5\%$. Across the 12 sets the held-out scores correlate
+with the main scores at $r{=}0.999$ (\rsc) and $0.998$ (RKC). Per item, the query-span sets score
+higher than the last-token sets by $0.56$ on steering and $0.29$ on necessity (both $p<10^{-20}$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Held-out grids ($N{=}187$, Qwen3-VL-8B, $R{=}250$ layer-matched random sets; fraction of
+each item's ceiling). Random: mean over the 250 sets. $p$: rank $p$ (floor $0.004$).}
+\label{tab:heldout}
+\input{appendix/tab_heldout}
+\end{table}
+
+\subsection{Second model: Qwen3-VL-4B}
+\label{app:grid-4b}
+
+We repeated the whole grid pipeline on Qwen3-VL-4B-Instruct (36 layers $\times$ 32 heads). We ran
+discovery of all 12 settings on 600 strips per corpus with this model, and the model itself named the
+comic targets. We made flat top-100 head-sets and 100 layer-matched random sets for each setting. We
+screened the 248-grid pool again with this model, and 211 grids pass. Table~\ref{tab:grid-4b} gives
+the scores.
+
+The eight query-span and output-token sets score higher than all 100 random sets on both scores
+(steering $0.56$--$0.86$ of the ceiling, necessity $0.18$--$0.46$). The four last-token sets score at
+most $0.11$ on steering (\texttt{cm-ord-last}, $p{=}0.04$) and $0.007$ on necessity. Per item, the
+query-span sets score higher than the last-token sets by $0.71$ on steering and $0.29$ on necessity.
+The output-token sets score higher by $0.67$ and $0.28$ (all $p<10^{-20}$). With $R{=}100$ the smallest rank
+$p$ is $0.0099$. Holm correction over 12 settings cannot pass this value. The evidence for each
+setting is the rank (above all 100 random sets) and the tests between attention sources.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Qwen3-VL-4B with its own discovery ($N{=}211$ grids that pass the screen for this model,
+$R{=}100$ layer-matched random sets; fraction of each item's ceiling). $p$: rank $p$ (floor
+$0.0099$).}
+\label{tab:grid-4b}
+\input{appendix/tab_4b}
+\end{table}
+
+\subsection{Generic-damage head-sets on the grid}
+\label{app:damage-grid}
+
+We built five head-sets to cause generic damage. The first is the 100 heads with the most attention on the
+first prompt token (attention sinks). The second is the 100 heads with the most attention on text tokens.
+The third is all heads of layers 14 to 16 (96 heads). The last two are random sets of 200 and 400
+heads. We scored them on the 199 grid items. We
+also scored the 100 most image-attending heads. To show that each set can damage the model, we masked
+its attention to all text tokens. We measured the drop in $P(c)$ on the located question (last column
+of Table~\ref{tab:damage-grid}).
+
+No damage set comes near the discovered sets on necessity. $\mathrm{RKC}_{\mathrm{grid}}$ is
+$0.000$--$0.028$ of the ceiling for the damage sets, against $0.18$--$0.47$ for the discovered sets.
+This holds although the random sets of 200 and 400 heads lower $P(c)$ by $0.46$ and $0.74$ when we mask
+their text attention.
+On steering the damage sets score $-0.13$ to $0.24$. This is inside the range of the layer-matched
+random sets.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Generic-damage head-sets on the screened grid ($N{=}199$, Qwen3-VL-8B; fraction of
+each item's ceiling). Last column: drop in $P(c)$ when we mask the attention of the set to all text
+tokens. This shows that the set can damage the model.}
+\label{tab:damage-grid}
+\input{appendix/tab_damage_grid}
+\end{table}
+
+\subsection{Steering strength, and why RKC needs the log-odds scale}
+\label{app:beta}
+
+Table~\ref{tab:clean-grid} reports $\mathrm{RSC}_{\mathrm{grid}}$ at $\beta{=}3$ and
+$\mathrm{RKC}_{\mathrm{grid}}$ at the attention-masking strength. It uses the $199$-item screened
+grid with $250$ layer-matched random sets. This appendix sweeps both strengths more finely, on $80$ of
+the $199$ items with $5$ random sets for each setting. The sweep shows why we report these strengths.
+
+\textbf{Steering strength $\beta$.} We swept $\beta\in\{1,3,10,30,100,10^3,10^4\}$ on all 12
+settings (Figure~\ref{fig:strength-sweep}, left; heatmap in
+Figure~\ref{fig:strength-sweep-heatmap}, left). Every query-span and output-token set separates
+from its random sets only in a narrow window around $\beta{=}1$--$3$. The peak is at $\beta{=}3$
+(Table~\ref{tab:betasweep-cers}). Above $\beta{=}10$ the scores of the discovered sets fall back
+toward the random range. At $\beta{=}10^4$ the discovered sets and the random sets are not
+distinguishable. On all 199 items with $R{=}20$ random sets, the rank $p$ of the 12 sets is
+$0.095$--$0.95$, and no set scores higher than all 20 random sets. The $\mathrm{RSC}_{\mathrm{grid}}$
+of single random sets ranges from $-0.32$ to $+0.76$, and that of the discovered sets from $-0.16$ to
+$0.21$.
+
+At the same time, the forced-choice format breaks down. From $\beta{=}10$ the four letter tokens hold
+under $90\%$ of the next-token probability on $22$--$38\%$ of steering readouts (for $S$ and for
+random sets). At $\beta{=}10^4$ this share is $4$--$11\%$. We measured the attention of the steered heads on 20 grid items (last query row; mean over
+the heads of the set). Without steering, a head of the \texttt{co-ref-qsp} set puts $0.84$ of its
+attention on text. At $\beta{=}3$ it puts $0.67$ on text and $0.33$ on the chosen cell. At
+$\beta{=}10^4$ it puts $0.000$ on text, $0.000$ on the other cells and $0.999$ on the chosen cell. A
+random head-set has the same values at $\beta{=}10^4$. We did not test why the format breaks. The
+rounding of $10^4$ in bfloat16 is one possible cause. So $\beta{=}3$ is not an
+arbitrary choice. At this strength, steering tests the selectivity of the discovered heads. It does
+not test a saturated override that breaks the format.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{$\mathrm{RSC}_{\mathrm{grid}}$ (fraction of ceiling) against steering strength $\beta$,
+four representative settings ($N{=}80$ items, $5$ layer-matched random sets): $S$ / random mean.}
+\label{tab:betasweep-cers}
+\begin{tabular}{rcccccccc}
+\toprule
+& \multicolumn{2}{c}{\texttt{cm-ref-qsp}} & \multicolumn{2}{c}{\texttt{co-ref-qsp}} & \multicolumn{2}{c}{\texttt{cm-ord-last}} & \multicolumn{2}{c}{\texttt{co-ord-last}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$\beta$ & $S$ & random & $S$ & random & $S$ & random & $S$ & random \\
+\midrule
+1 & .35 & $-$.05 & .19 & .03 & .14 & $-$.03 & .03 & .01 \\
+3 & .88 & $-$.14 & .76 & .14 & .31 & $-$.10 & .02 & .05 \\
+10 & .25 & .00 & .37 & .11 & .04 & $-$.01 & .13 & .21 \\
+30 & .21 & .01 & .27 & .10 & .02 & $-$.03 & .19 & .20 \\
+100 & .21 & .01 & .27 & .10 & .01 & $-$.03 & .19 & .20 \\
+$10^{3}$ & .17 & .00 & .24 & .08 & .01 & $-$.02 & .17 & .20 \\
+$10^{4}$ & .18 & $-$.06 & .20 & .08 & .01 & .00 & .15 & .22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Masking strength.} We swept the masking strength $m\in\{1,3,10,30,100,10^4\}$ in the same
+way (Figure~\ref{fig:strength-sweep}, right; Table~\ref{tab:betasweep-ncs}). Unlike steering,
+necessity is a step function. It is near zero for $m\le3$ and jumps to its final level at $m{=}10$.
+It is the same from $m{=}10$ to the full masking ($10^4$). Masking the attention of a head to one
+cell has almost no effect, or it removes almost all access of that head to the cell. There is almost
+no case between the two.
+
+The effect saturates at a probability close to the ceiling of the item. So the probability-scale
+score is compressed there. The query-span and output-token sets remove only $18$--$47\%$ of the
+ceiling in Table~\ref{tab:clean-grid}. This understates how much the confidence of the answer drops.
+The log-odds scale is not compressed at this end. It is the better statistic for $m\ge10$ (last
+column of Table~\ref{tab:clean-grid}). Random-set masking never separates from $0$ at any strength.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{$\mathrm{RKC}_{\mathrm{grid}}$ (fraction of ceiling) against masking strength $m$, same
+settings and protocol as Table~\ref{tab:betasweep-cers}: $S$ / random mean.}
+\label{tab:betasweep-ncs}
+\begin{tabular}{rcccccccc}
+\toprule
+& \multicolumn{2}{c}{\texttt{cm-ref-qsp}} & \multicolumn{2}{c}{\texttt{co-ref-qsp}} & \multicolumn{2}{c}{\texttt{cm-ord-last}} & \multicolumn{2}{c}{\texttt{co-ord-last}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$m$ & $S$ & random & $S$ & random & $S$ & random & $S$ & random \\
+\midrule
+1 & .00 & .00 & .00 & .00 & .00 & .00 & .00 & .00 \\
+3 & .01 & .00 & .00 & .00 & .00 & .00 & .00 & .00 \\
+10 & .45 & .00 & .26 & .00 & .00 & .00 & .00 & .00 \\
+30 & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+100 & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+$10^{4}$ & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_strength_sweep_heatmap.pdf}
+\caption{Discovered minus random mean (fraction of ceiling), every setting and strength.
+Steering (left) separates only near $\beta{=}3$. Necessity (right) separates for every
+query-span and output-token setting from $m{=}10$ on, and it does not change with strength after
+that.}
+\label{fig:strength-sweep-heatmap}
+\end{figure}
+
+
+\subsection{What necessity depends on: head-set size, shared heads, and the test}
+\label{app:mechanism}
+
+These checks use the 12 head-sets of the main grid. They ask how large a set must be. They ask which
+heads in the set cause the effect. They also ask if the result depends on the masking test.
+
+\paragraph{Head-set size.}
+We scored every set again at $k{=}1$ to $512$ heads (log-spaced). We used the top-$k$ heads of the
+discovery ranking, the first 50 grid items, and 60 layer-matched random sets for each $k$
+(Figure~\ref{fig:ksweep-grid}, Table~\ref{tab:mech-ksweep}). Steering needs few heads. From $k{=}2$
+the query-span and output-token sets are above the upper limit of the random band. They stay near
+$0.6$ from $k{\approx}80$, with no gain up to 512.
+
+Necessity needs many heads. It is zero up to $k{=}5$. The query-span sets score $0.04$ at $k{=}13$,
+$0.13$ at 32 and $0.26$ at 80. The output-token sets score $0.01$, $0.04$ and $0.23$. Both score
+$0.54$--$0.55$ at 512. The last-token sets stay at or below $0.02$ on average (single settings at
+most $0.04$) up to 200 heads, but they score $0.23$--$0.28$ at 512. At that size the top-$k$ heads of
+the last-token and query-span settings share $76$--$80\%$ of their heads, against $37$--$53\%$ at
+$k{=}100$.
+
+At $k{=}320$ and $512$ the random sets contain fewer than $k$ heads (about $85\%$ and $70\%$ of $k$).
+So the random band there is not comparable with the band at smaller $k$. The curve has a small dip.
+On all 199 items, RKC of all four query-span sets is lower at $k{=}50$ than at $k{=}40$ and $k{=}62$.
+For example, \texttt{cm-ref-qsp} scores $0.28$, $0.16$, $0.26$, and \texttt{co-ref-qsp} scores
+$0.22$, $0.14$, $0.21$. We do not know the cause of this dip.
+
+
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{The same sweep at selected sizes. Mean over the four settings of each source, as a
+fraction of the ceiling, and the upper limit of the random band (mean over all 12 settings).}
+\label{tab:mech-ksweep}
+\input{appendix/tab_mech_ksweep}
+\end{table}
+
+\paragraph{Shared heads and heads that are specific to one set.}
+The \texttt{cm-ref-qsp} set has 100 heads. Of these, 44 are also in all eight query-span and
+output-token sets. We call these the shared heads. Also, 63 are in at least one last-token set, and 37
+are in none. We scored the shared heads and the other heads separately for three base sets (all 199
+items).
+
+To separate the identity of the heads from their number, we made two more sets. In the first set we
+added random heads to the shared heads, up to 100 heads. These random heads have the layer counts of
+the heads that are specific to one set. In the second set we added random heads to the specific
+heads. These random heads have the layer counts of the shared heads. We made 20 draws each. No drawn
+head is in the base set (Table~\ref{tab:mech-fill}).
+
+The shared heads alone remove $0.16$ of the ceiling. The specific heads alone remove $0.00$--$0.02$.
+The shared heads with random fill remove $0.15$--$0.18$, that is $35\%$, $64\%$ and $40\%$ of the full
+set. So the full effect needs the shared heads together with the specific heads. A set of the same
+size with random fill does not reach it. Steering comes mostly from the shared heads ($0.64$ against
+$0.73$--$0.88$ for the full sets). The specific heads add to it only in their own combination
+($+0.09$ to $+0.24$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Shared heads and heads that are specific to one set (199 items). For the fill rows: mean and
+range over 20 random fills. The random sets for the single parts score $-0.08$ to $0.07$ (\rsc) and
+$0.00$ (RKC).}
+\label{tab:mech-fill}
+\input{appendix/tab_mech_fill}
+\end{table}
+
+\paragraph{Masking against patching.}
+Masking removes the attention of a head to the cell. So a head can fail this test and still send the
+content of the cell to the answer. We therefore repeated the necessity test with activation patching.
+For the heads in a set, at every position after the image block, we took the outputs from a second
+run. In that run the cell is grayed (a flat mean-colour patch). All other heads and the image are
+unchanged.
+
+We scored $\mathrm{RKC}$ as for masking (Table~\ref{tab:mech-patch}, column ``output patch''; 199
+items, 30 random sets; random sets $0.004$--$0.024$ on average, at most $0.109$). All eight
+query-span and output-token sets score $0.96$--$1.00$. The two ordinal last-token sets, which masking
+leaves at $0.007$ and $0.001$, score $0.97$ and $0.90$. The two referring last-token sets score
+$0.20$ and $0.45$ ($0.02$ and $0.024$ under masking). So whether last-token sets are necessary depends
+on the test. The model does not need them for its attention to the cell. But their outputs send the
+content of the cell to the answer.
+
+\paragraph{Where in the head: attention weights or values.}
+We split the patch into the two parts of the output $W V$ of a head ($W$: attention weights, $V$:
+values). We recomputed the output of every head in the set at the text positions. \emph{Values}: the
+head keeps its own attention weights and reads the values of the grayed run at the image positions.
+\emph{Attention weights}: the head uses the attention weights of the grayed run and its own values.
+\emph{Both} uses both parts of the grayed run. It is close to output patching, but not the same,
+because the head keeps its own values at the text positions. On the same 100 items, both and output
+patching differ by at most $0.05$ for the eight query-span and output-token sets. They differ by
+$0.04$--$0.16$ for the last-token sets. Both is lower throughout.
+
+We required two checks before we used the decomposition. We ran them on one item (the first). Passing
+the original weights and values must reproduce the unpatched answer exactly. Patching both for all
+heads of the model must remove the effect of the cell. A first version patched only the values at the
+cell itself. It failed the second check, and we discarded it, because later image tokens had already
+copied the content of the cell. The version that we used patches the values at all image positions.
+
+We used 100 items and 20 random sets (random means $\le0.004$, maxima $\le0.019$). The attention
+weights alone remove $0.55$--$0.86$ of the ceiling for the eight query-span and output-token sets, and
+the values alone remove $0.16$--$0.29$. The two together give $0.92$--$0.99$
+(Table~\ref{tab:mech-patch}). The parts do not add up (\texttt{cm-ref-qsp}: $0.86 + 0.29 > 0.99$). For
+the ordinal last-token sets, the attention weights alone remove $0.88$ and $0.62$, and the values
+alone remove $0.01$ and $0.00$. The referring last-token sets stay low in every mode ($\le0.25$).
+
+The patched weights and outputs come from a run in which the cell is gray in every layer. So they
+also reflect changes made by earlier layers. The split shows which part of the output of a head
+differs. It does not show which head first read the cell. The result is narrow. Under patching,
+removing the attention weights of the heads at the text positions removes more of the influence of
+the cell. Removing the values that the heads read removes less. We do not claim that the attention weights are
+the mechanism of the other test results.
+
+

@@ -1,0 +1,114 @@
+\section{Method details}
+\label{app:method-details}
+
+\subsection{CERS and NCS illustrated}
+\label{app:cers-ncs-diagram}
+
+Figure~\ref{fig:cers-ncs-diagram} illustrates both tests on real images. \cers\ (left) steers
+the same $S$ once toward the correct cell and once toward a distractor cell (Eq.~\ref{eq:cers})
+and subtracts the two forced-choice probabilities. NCS (right) applies the same whole-image
+attention mask to a matched image (answer visible) and a mismatched image (answer absent) and
+subtracts the two probability drops (Eq.~\ref{eq:ncs}). Masking adds $-10^4$ to the pre-softmax
+attention logits of the heads in $S$ at the image positions; every other head and the image
+tokens themselves are unchanged.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_cers_ncs_diagram.pdf}
+\caption{\cers\ vs.\ NCS on real example images. Left: the $2\times2$ MCQ grid with the correct
+cell (A, green) and a distractor cell (B, orange), steered via $\mathrm{do}(S,c)$ and
+$\mathrm{do}(S,d)$. Right: the matched (target class visible, green) and mismatched (excluded
+class, orange) images used for NCS, with the attention mask indicated below each head-set box.}
+\label{fig:cers-ncs-diagram}
+\end{figure}
+
+\subsection{Per-layer head selection}
+\label{app:algorithm}
+
+Flat top-$k$ selection ranks all heads of $M$ jointly, so a few layers can dominate. The
+per-layer alternative used in Table~\ref{tab:selection-position} (right) takes a fixed number of
+heads from every layer (Algorithm~\ref{alg:select}); its random controls keep the same per-layer
+counts.
+
+\begin{algorithm}[h]
+\caption{Per-layer head selection with layer-matched random controls}
+\label{alg:select}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} score matrix $M \in \mathbb{R}^{L\times H}$, per-layer quota
+$k_{\text{per\_layer}}$, number of controls $R$
+\FOR{each layer $\ell = 1, \dots, L$}
+  \STATE add the $k_{\text{per\_layer}}$ heads with the highest $M_{\ell,h}$ to $S$
+\ENDFOR
+\FOR{$r = 1, \dots, R$}
+  \STATE for each layer, draw as many heads as $S$ holds there, uniformly from that layer's
+  heads not in $S$; call the result $S_r$
+\ENDFOR
+\STATE \textbf{Return:} $S$, $\{S_r\}_{r=1}^R$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Evaluation protocol for every reported result}
+\label{app:protocol}
+
+Table~\ref{tab:protocol} lists the settings behind each result. All interventions use
+$\beta=10^4$ (Eq.~\ref{eq:steer}) except in the strength pilot; masking means $-\beta$ on the image tokens for the heads in
+$S$ in a single forward pass; all readouts are forced-choice letter probabilities.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Protocol per result, Qwen3-VL-8B-Instruct unless stated. $R$: random head-sets per
+discovered set.}
+\label{tab:protocol}
+\begin{tabular}{@{}p{3.6cm}p{2.4cm}p{4.1cm}p{1.1cm}p{0.9cm}@{}}
+\toprule
+Result & Head-set & Evaluation data & $N$ & $R$ \\
+\midrule
+Tables~\ref{tab:noise-main}, \ref{tab:noise-ceiling} (noise ceiling) & flat top-100 & discovery strips, 200 half-splits & 400 & -- \\
+Tables~\ref{tab:crossover-main}, \ref{tab:crossover-discovery}; Fig.~\ref{fig:overlap-allmodels} & top-20; top-100 & 200 COCO strips (discovery only) & 200 & -- \\
+Table~\ref{tab:ncs-vs-cers}, Fig.~\ref{fig:ncs-vs-cers}, Tables~\ref{tab:e1-random-control}, \ref{tab:ncs-arm-audit} & flat top-100 & ImageNet $2\times2$ grid (\cers); ImageNet MCQ (NCS) & 400 & 20 (250) \\
+Table~\ref{tab:necessity-checks}, \ref{tab:ksweep}, Fig.~\ref{fig:ksweep-main} & flat top-$k$, $k\in\{20..160\}$ & ImageNet MCQ & 400 & 20 (250) \\
+Table~\ref{tab:e2-stress} & 6 head-sets & ImageNet MCQ + text-solvable arm & 400 & -- \\
+Tables~\ref{tab:selection-position}, \ref{tab:position-full} & flat top-100; $k_{\mathrm{per\_layer}}{=}3$ & ImageNet MCQ (\cers: grid) & 400 & 20 \\
+Table~\ref{tab:shared-unique} & shared / specific parts of top-100 & ImageNet MCQ & 400 & 20 \\
+Table~\ref{tab:clean-grid-main}, \ref{tab:clean-grid} & flat top-100, $\beta{=}3$ (\cers) / knockout (NCS) & leak-screened ImageNet $2\times2$ grid & 199 & 250 \\
+Tables~\ref{tab:betasweep-cers}, \ref{tab:betasweep-ncs}; Fig.~\ref{fig:strength-sweep}, \ref{fig:strength-sweep-heatmap} & flat top-100, $\beta/m\in[1,10^4]$ & leak-screened ImageNet $2\times2$ grid & 80 & 5 \\
+Fig.~\ref{fig:mass-scores} & flat top-100 & ImageNet $2\times2$ grid & 400 & 20 \\
+Table~\ref{tab:second-model} & flat top-100 & ImageNet MCQ & 400 & 20 \\
+Tables~\ref{tab:ood-main}, \ref{tab:d20-cers}, \ref{tab:crossmodel-main}, \ref{tab:crossmodel-full} & flat top-100 & 8 benchmarks & 1280 / 563 & 1 \\
+Tables~\ref{tab:generalcausal}, \ref{tab:necsuff-allmodels} & flat top-20 & 14-task pointing suite & 1120 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Benchmark conversion}
+\label{app:datasets}
+
+Table~\ref{tab:dataset-detail} gives the recipe used for each converted benchmark.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Source and conversion recipe of the seven converted benchmarks.}
+\label{tab:dataset-detail}
+\begin{tabular}{@{}p{3.2cm}p{4.0cm}p{5.0cm}@{}}
+\toprule
+Benchmark & Source content & Recipe \\
+\midrule
+CountBenchQA & counting VQA & same-image overlay (near-miss count distractors) \\
+CV-Bench & single-image MCQ perception & same-image overlay \\
+MathVista & MCQ diagram reasoning & same-image overlay (overlaid answer-choice text) \\
+MMStar & single-image MCQ perception & same-image overlay \\
+Spatial457 & spatial-relation VQA & image retrieval \\
+SpatialRGPT-Bench & spatial-relation VQA & image retrieval \\
+Attribute identification & VAW attributes + Visual Genome images & same-image overlay (cropped instance, overlaid candidate attribute) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two recipes are used, chosen per benchmark by the leak audit
+(\S\ref{sec:benchmark-conversion}). \textbf{Image retrieval}: the distractor cells show different
+photographs, domain-matched where a domain key is available; used where the baseline without the
+target cell is near chance. \textbf{Same-image overlay}: all cells share one base image and differ
+only in overlaid answer text; used for benchmarks that stay above chance under image retrieval,
+where distractor images would reveal the answer through style rather than content.

@@ -1,0 +1,89 @@
+\section{Discovery Scores and Causal Tests}
+\label{sec:method}
+
+\subsection{Discovery scores and the attention source}
+\label{sec:discovery}
+
+A discovery score ranks heads by the attention that they send to the image tokens of a known
+target region $T$ while the model reads a query. For head $(\ell,h)$,
+\begin{equation}
+\label{eq:discovery}
+M_{\ell,h} \;=\; \mathbb{E}_{x}\Big[\tfrac{1}{|Q_x|}\textstyle\sum_{i\in Q_x}\sum_{j\in T_x} A^{(\ell,h)}_{ij}(x)\Big].
+\end{equation}
+Here $A^{(\ell,h)}(x)$ is the attention matrix of the head on example $x$. $Q_x$ is the set of
+\emph{source} positions, which are the attending rows of $A$ that we average. The score has three
+choices.
+\begin{itemize}
+\item The \textbf{query} is \emph{ordinal} (``What is happening in the $N$-th panel from the
+left?'', asked once for each panel of each strip) or \emph{referring} (``Find the truck.'', asked
+once for each strip).
+\item The \textbf{attention source} $Q_x$ is the last prompt token (\textsc{last}), the tokens of
+the query (\textsc{qspan}), or the generated answer tokens (\textsc{out}).
+\item The \textbf{corpus} gives the images and the target regions. We use $1\times6$ strips of
+comic panels or of COCO photos.
+\end{itemize}
+We take the levels of each choice from two published scores. Ordinal + last token
+(\vir) is the score of \citet{gazeheads2026}. Referring + query span (\virrq) and referring +
+output token (\virro) are the scores of \citet{vrh2026}. Comics are the discovery data of the first
+study. COCO photos with object boxes are the grounding data of the second study. The full crossing
+makes each published setting one of the 12. A head-set is the top $k$ heads of $M$. We rank
+the heads over the whole matrix (Appendix~\ref{app:algorithm}). Appendix~\ref{app:protocol} gives the
+size and the settings for each table. Appendix~\ref{app:twelvecell-method} defines all 12 settings. The
+figures label the three published settings ``ord-last'', ``ref-qspan'' and ``ref-out''.
+
+\subsection{Steerability: the Region-Steering Contrast (\rsc)}
+\label{sec:steerability}
+
+Each test image is a $2\times2$ grid of four photos. Each cell shows one region $r$. The model
+answers a four-option question with a letter. We read the probabilities of the four letter tokens
+from one forward pass and scale them to sum to one. We write this as $P(\cdot)$. The model does not
+generate text, and we do not use a judge. We average each score over four rotations of the option
+letters, so no letter position has an advantage. To steer head-set $S$ to region $r$, we write
+$\mathrm{do}(S,r)$. This adds a bias to the attention logits of each head in $S$ at each attention
+row:
+\begin{equation}
+\label{eq:steer}
+\tilde{z}^{(\ell,h)}_{ij} = z^{(\ell,h)}_{ij} + \beta\,\big(\mathbf{1}[j\in I_r] - \mathbf{1}[j\in I\setminus I_r]\big),\qquad (\ell,h)\in S.
+\end{equation}
+$I$ is the set of image-token positions and $I_r$ is the set for region $r$. The form (add to one
+region, subtract from the rest) and the strength $\beta{=}10^4$ are the defaults of the Gaze Heads
+code \citep{gazeheads2026}. At this strength a steered head attends equally to the chosen cell and
+no longer attends to the prompt. We therefore report steering at $\beta{=}3$. A strength sweep
+gives this value (Appendix~\ref{app:beta}), and held-out items that we fixed before the run confirm
+it (\S\ref{sec:ncs-main-result}).
+
+On the grid, the question is ``Which of the following is shown in this image?'' The four options
+are the four classes in the grid. Every option is correct, so where the model looks decides the
+answer. We steer $S$ to each cell $j$ in turn. We compare each class only with itself, so the
+preference of the model for that class cancels. This is the \textbf{Region-Steering Contrast}:
+\begin{equation}
+\label{eq:cers-grid}
+\mathrm{RSC}_{\mathrm{grid}}(S)=\mathbb{E}\Big[\tfrac{1}{4}\textstyle\sum_j\big(P(\mathrm{class}_j\mid\mathrm{do}(S,j))-\tfrac{1}{3}\sum_{i\neq j}P(\mathrm{class}_j\mid\mathrm{do}(S,i))\big)\Big].
+\end{equation}
+In this score, the compared terms use the same image, prompt, letter order and intervention. A side
+effect that does not depend on direction therefore cancels. \rsc\ measures steerability. It does
+not measure sufficiency, because all other heads still see the whole image. Random heads can also
+steer. We therefore always read \rsc\ against random head-sets.
+
+\subsection{Necessity: the Region-Knockout Contrast (\rkc)}
+\label{sec:necessity-method}
+
+A head-set that we can steer is not always necessary. The model can work without it. To mask, we
+write $\mathrm{hide}(S,r)$. This adds $-10^4$ to the attention logits of the heads in $S$ toward the
+image tokens of cell $r$ only (attention knockout). We do not change the other heads, the attention
+to text, the weights or the inputs. The question names the target cell $t$ (``Which of the following
+is shown in the top-left cell of this image?''). The options are the class $c$ of the target and
+three classes that are not in the grid. The model cannot find the answer by elimination from the
+other cells. The \textbf{Region-Knockout Contrast} compares two cases. In the first, we hide the
+target cell from the heads. In the second, we hide another cell from the same heads:
+\begin{equation}
+\label{eq:ncs-grid}
+\mathrm{RKC}_{\mathrm{grid}}(S)=\mathbb{E}\Big[\tfrac{1}{3}\textstyle\sum_{i\neq t}P\big(c\mid\mathrm{hide}(S,i)\big)-P\big(c\mid\mathrm{hide}(S,t)\big)\Big].
+\end{equation}
+Both terms use the same intervention on the same heads. Damage that does not depend on the hidden
+cell therefore cancels. A positive score means that the model needs the view that $S$ has of the
+target cell.
+
+We report \rsc\ and RKC as fractions of a ceiling for each item. The ceiling is the same contrast
+with an edit of the image instead of the heads (only cell $j$ visible, or cell $i$ gray). A score of
+$0$ means no effect. A score of $1$ means the same effect as an edit of the image.

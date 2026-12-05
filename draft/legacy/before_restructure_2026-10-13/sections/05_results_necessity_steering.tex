@@ -1,0 +1,206 @@
+\subsection{The $2\times3\times2$ design: necessity and steerability}
+\label{sec:ncs-main-result}
+
+All 12 head-sets (flat top-100) are scored at $N{=}400$ against 20 layer-matched random
+head-sets each (Table~\ref{tab:ncs-vs-cers}, Figure~\ref{fig:ncs-vs-cers}). \cers\ uses a $2\times2$ grid of ImageNet photos
+and NCS the ImageNet MCQ; ImageNet is never used for discovery.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{4}{c}{\cers\ (steerability)} & \multicolumn{3}{c}{NCS (necessity)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+& $S$ & layer-matched random & & any-layer random & $S$ & layer-matched random & \\
+Setting & [95\% CI] & mean [95\% CI] & $p$ & mean [95\% CI] & [95\% CI] & mean [95\% CI] & $p$ \\
+\midrule
+cm-ord-last & $-$.003 [$-$.033, .027] & $-$.039 [$-$.147, .069] & .43 & .268 [.171, .364] & $-$.009 [$-$.021, .003] & $-$.002 [$-$.003, .000] & 1.0 \\
+cm-ord-out & .033 [.002, .064] & $-$.079 [$-$.170, .011] & .24 & $-$.028 [$-$.140, .084] & .017 [$-$.010, .044] & .000 [$-$.002, .002] & .048 \\
+cm-ord-qsp & .139 [.111, .167] & .061 [$-$.023, .146] & .33 & .158 [.018, .297] & .043 [.011, .075] & $-$.004 [$-$.006, $-$.001] & .048 \\
+cm-ref-last & $-$.303 [$-$.341, $-$.264] & .303 [.186, .420] & 1.0 & .136 [.005, .267] & .002 [$-$.029, .033] & .001 [$-$.001, .003] & .38 \\
+cm-ref-out & .078 [.053, .103] & .173 [.057, .290] & .62 & .149 [.019, .279] & .030 [$-$.001, .061] & .000 [$-$.002, .002] & .048 \\
+cm-ref-qsp & .173 [.130, .216] & $-$.086 [$-$.176, .003] & .14 & .060 [$-$.082, .203] & \textbf{.116} [.078, .155] & .002 [.001, .003] & .004$^\ast$ \\
+co-ord-last & .159 [.128, .191] & .092 [$-$.004, .189] & .38 & .182 [.089, .275] & $-$.002 [$-$.008, .004] & .000 [$-$.001, .001] & .86 \\
+co-ord-out & .073 [.037, .108] & .025 [$-$.127, .176] & .43 & $-$.006 [$-$.129, .117] & .038 [.005, .071] & .000 [$-$.002, .002] & .048 \\
+co-ord-qsp & .169 [.138, .201] & $-$.056 [$-$.154, .041] & .24 & .104 [.002, .207] & .036 [.002, .070] & $-$.003 [$-$.005, $-$.001] & .048 \\
+co-ref-last & $-$.132 [$-$.154, $-$.109] & .257 [.098, .415] & .81 & .189 [.042, .336] & $-$.002 [$-$.035, .032] & .001 [$-$.001, .004] & .76 \\
+co-ref-out & .102 [.079, .125] & .084 [$-$.018, .185] & .43 & .331 [.203, .459] & .010 [$-$.018, .039] & .001 [$-$.001, .003] & .095 \\
+co-ref-qsp & .148 [.114, .183] & .147 [.024, .271] & .43 & .132 [$-$.006, .270] & \textbf{.126} [.086, .165] & $-$.001 [$-$.002, $-$.001] & .004$^\ast$ \\
+\bottomrule
+\end{tabular}}
+\caption{All 12 settings, Qwen3-VL-8B, flat top-100 heads, $N{=}400$ (cm/co = comics/COCO corpus;
+ord/ref = query; last/qsp/out = attention source). $S$: the discovered head-set, with a 95\%
+$t$-interval over the 400 items. Random: mean over 20 random head-sets, either layer-matched or
+drawn from any layer, with a 95\% $t$-interval of that mean over the draws.
+$p$ = rank $p$ of $S$ among the individual layer-matched sets, whose spread is wider than the
+interval of their mean. $^\ast$250 layer-matched random sets (Holm-adjusted $p{=}0.048$).}
+\label{tab:ncs-vs-cers}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_main_12setting_controls.pdf}
+\vspace{-5mm}
+\caption{Table~\ref{tab:ncs-vs-cers} at a glance: each discovered head-set (dot) against the mean
+$\pm$ SD of its 20 layer-matched random sets (bar). On NCS the query-span and output-token sets
+lie outside their random bands, which sit at zero; on \cers\ every set falls inside or below a wide
+random band.}
+\label{fig:ncs-vs-cers}
+\vspace{-2mm}
+\end{figure}
+
+\begin{table}[t]
+\begin{minipage}[t]{0.40\linewidth}
+\centering\vspace{0pt}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+NCS check, referring + query span & cm & co \\
+\midrule
+discovered set (top-100) & $.116$ & $.126$ \\
+\quad 250 random sets: mean & $.002$ & $-.001$ \\
+\quad effect in control SDs & $17.5$ & $19.2$ \\
+top-20 heads (above all 20 random) & $.036$ & $.015$ \\
+top-160 heads (above all 20 random) & $.160$ & $.145$ \\
+generic-damage sets (App.~\ref{app:e2-stress}) & -- & $\le.025$ \\
+top-100 image-attention heads & -- & $-.002$ \\
+Qwen3-VL-4B / Qwen2-VL-7B & -- & $.054$ / $.029$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Necessity checks on the referring + query-span sets (cm/co = comics/COCO
+discovery): the discovered set against 250 layer-matched random sets (rows 1--3), at 20 and 160
+heads (4--5), generic-damage and image-heavy head-sets (6--7), and two further models (8).
+The discovered sets beat every random set in rows 1--5 and 8; the damage-control sets in rows 6--7
+stay near zero (Appendix~\ref{app:twelvecell-e1}, \ref{app:e3-ksweep}, \ref{app:e2-stress}, \ref{app:second-model}).}
+\label{tab:necessity-checks}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}
+\centering\vspace{0pt}
+\includegraphics{figures/fig_mass_vs_scores.pdf}
+\captionof{figure}{Image-attention mass does not explain steerability or necessity. $x$: mean
+fraction of the heads' attention on image tokens; $y$: \cers\ (left) or NCS (right). Grey: 1{,}200
+layer-matched random sets (Appendix~\ref{app:mass-cers}); diamonds: discovered sets. Random \cers\
+varies widely at the same mass, and random NCS overlaps at ${\approx}0$. Discovered sets carry
+3--6$\times$ the mass yet steer within the random range; last-token sets are as image-heavy as
+query-span sets but not necessary.}
+\label{fig:mass-scores}
+\end{minipage}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{3}{c}{flat top-100: NCS when masked at} & \multicolumn{2}{c}{top-3 heads per layer (108)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Setting & all rows & question/option rows & last row & NCS & \cers\ / random ($p$) \\
+\midrule
+co-ref-qsp & $\mathbf{.126}$ [.086, .165] & $\mathbf{.140}$ [.100, .181] & .000 [$-$.003, .003] & $\mathbf{.046}$ [.013, .078] & .229 / .103 (.38) \\
+co-ord-qsp & $\mathbf{.036}$ [.002, .070] & $\mathbf{.049}$ [.015, .083] & $-$.001 [$-$.005, .002] & $\mathbf{.031}$ [$-$.004, .066] & .207 / $-$.091 (.29) \\
+co-ref-last & $-$.002 [$-$.035, .032] & $-$.001 [$-$.031, .028] & $-$.003 [$-$.007, .001] & $\mathbf{.012}$ [$-$.020, .045] & .190 / .071 (.33) \\
+co-ord-last & $-$.002 [$-$.008, .004] & .002 [$-$.003, .006] & $-$.001 [$-$.004, .002] & .005 [$-$.028, .038] & .458 / .195 (.24) \\
+\bottomrule
+\end{tabular}
+\caption{Where and with which heads necessity acts (COCO, $N{=}400$; 95\% CIs; bold: above all
+20 layer-matched random sets, whose means lie within $0.003$ of zero). Left: the flat top-100 set
+masked from the image at every row, only at the question and option rows, or only at the last
+row. Right: the top-3 heads of every layer instead of the flat top-100 (Appendix~\ref{app:position}).}
+\label{tab:selection-position}
+\end{table}
+
+\begin{table}[t]
+\begin{minipage}[c]{0.56\linewidth}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{$\mathrm{CERS}_{\mathrm{grid}}$, $\beta{=}3$} & \multicolumn{2}{c}{$\mathrm{NCS}_{\mathrm{grid}}$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Setting & $S$ / random & $p$ & $S$ / random & $p$ \\
+\midrule
+cm-ord-last & .31 / $-$.11 & .004 & .01 / .00 & .004 \\
+cm-ord-out & .75 / $-$.12 & .004 & .30 / .00 & .004 \\
+cm-ord-qsp & .50 / .05 & .004 & .21 / .00 & .004 \\
+cm-ref-last & .07 / .04 & .43 & .02 / .00 & .008 \\
+cm-ref-out & .59 / .09 & .004 & .26 / .00 & .004 \\
+cm-ref-qsp & .88 / $-$.16 & .004 & .47 / .00 & .004 \\
+co-ord-last & .02 / .03 & .51 & .00 / .00 & .004 \\
+co-ord-out & .78 / $-$.13 & .004 & .37 / .00 & .004 \\
+co-ord-qsp & .65 / $-$.07 & .004 & .27 / .00 & .004 \\
+co-ref-last & .11 / .06 & .37 & .02 / .00 & .004 \\
+co-ref-out & .51 / .15 & .012 & .18 / .00 & .004 \\
+co-ref-qsp & .73 / .08 & .004 & .27 / .00 & .004 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.41\linewidth}
+\captionof{table}{$\mathrm{CERS}_{\mathrm{grid}}$ (Eq.~\ref{eq:cers-grid}, $\beta{=}3$, the
+strength that maximises specificity) and $\mathrm{NCS}_{\mathrm{grid}}$ (Eq.~\ref{eq:ncs-grid},
+knockout) on the leak-screened grid ($N{=}199$; fraction of each item's ceiling). Random: mean
+of 250 layer-matched sets; $p$: rank $p$ (floor $0.004$; Appendix~\ref{app:clean-grid}).}
+\label{tab:clean-grid-main}
+\end{minipage}
+\end{table}
+
+\textbf{Necessity.} All four query-span head-sets have NCS intervals above zero on both
+corpora and beat all 20 random sets; no last-token set does, and Gaze Heads' own setting
+(ord-last) is null on both corpora. As a factor, with the 400 items as the unit, query-span
+sets exceed last-token sets by $0.083$ ($p{=}6{\times}10^{-10}$; ordinal $0.045$, $p{=}0.003$;
+referring $0.121$, $p{=}4{\times}10^{-10}$). Per setting, only the two referring + query-span
+sets survive Holm correction: they beat all 250 random sets by 17--19 control SDs
+(Table~\ref{tab:necessity-checks}), head-sets built to cause generic damage score at most
+$0.025$, and the 100 heads with the most image attention score $-0.002$ ($p{=}0.71$ against
+layer-matched random sets; Table~\ref{tab:necessity-checks}, Appendix~\ref{app:e2-stress}), so the effect is neither generic damage
+from masking 9\% of the heads nor a property of image-heavy heads. The discovered query-span
+sets share only 38--48 of their 100 heads with this image-heavy set. The effect is present from 20 heads and larger for bigger sets ($0.015$--$0.045$ at 20--60
+heads, $0.09$--$0.20$ at 100--160; Figure~\ref{fig:ksweep-main}), and it is carried by heads that two
+settings share:
+shared heads are necessary only when discovered from the query span (Appendix~\ref{app:shared-unique};
+$+0.035$ averaged per item, $p{=}0.01$),
+while the smaller setting-specific remainders (9--65 heads) do not reach significance.
+The referring + query-span effect replicates on Qwen3-VL-4B ($0.054$) and Qwen2-VL-7B
+($0.029$), both above all 20 random sets; on Qwen2-VL-7B a referring + last-token set is also
+weakly necessary ($0.024$), so ``no last-token
+set'' holds on the Qwen3-VL models only (Appendix~\ref{app:second-model}). The effect comes from the
+question: masking the referring + query-span set only at the question and option rows gives
+$0.140$, as much as masking it everywhere, while masking it only at the last row gives $0.000$
+(Table~\ref{tab:selection-position}). Selecting the top-3 heads of every layer instead of the flat
+top-100 keeps the query-span sets above all random sets at a smaller size ($0.031$--$0.046$).
+On a separate, leak-screened grid ($\mathrm{NCS}_{\mathrm{grid}}$, Eq.~\ref{eq:ncs-grid},
+$N{=}199$, letters counterbalanced), all eight query-span/output-token sets beat all 250 random
+sets, removing $18$--$47\%$ of the attainable effect; the four last-token sets also rank above
+(nearly) all 250 random sets, whose means sit at $0.000$--$0.003$, but remove at most $2.4\%$
+(Table~\ref{tab:clean-grid-main}, Appendix~\ref{app:clean-grid}).
+
+\textbf{Steerability.} At the default strength ($\beta{=}10^4$, as in prior work), steering is not
+specific to the discovered heads. Random head-sets drawn from the same layers, or from any layer,
+span the discovered sets' scores (Table~\ref{tab:ncs-vs-cers}), and no discovered head-set steers
+better than its layer-matched random sets (rank $p$ $0.14$--$1.0$). Single random draws range from
+$-0.34$ to $+0.84$ (layer-matched) and $-0.36$ to $+0.77$ (any layer). The most necessary set
+(co-ref-qsp) steers as its random sets do ($0.148$ vs.\ $0.147$); both referring + last-token sets
+push the model \emph{away} from the steered cell ($-0.30$, $-0.13$) while their random sets do
+not. The 20 layer-matched random sets of a setting occupy identical layers, yet their scores span
+up to $1.1$; image-attention mass does not predict the score (pooled over settings,
+$|\rho|\le0.09$, all $p>0.15$; jointly $R^2{=}0.03$, 240 sets; Figure~\ref{fig:mass-scores},
+Appendix~\ref{app:mass-cers}), and discovered sets, whose heads carry 3--6$\times$ the image
+attention of any random set, steer within the same range. Necessity separates the discovery
+settings; steering at this strength does not.
+
+\textbf{Weak steering.} At $\beta{=}3$, the strength that maximises specificity
+(Appendix~\ref{app:beta}), on the leak-screened grid seven of eight query-span/output-token sets
+beat all 250 random sets, reaching $50$--$88\%$ of the attainable effect against random means of
+$-0.16$ to $0.15$ (Table~\ref{tab:clean-grid-main}); the eighth (\texttt{co-ref-out}) beats 248
+of 250 ($p{=}0.012$), and all nine of these sets survive Holm correction over the 12 settings.
+Three of four last-token sets do not ($p\ge0.37$); the exception, \texttt{cm-ord-last}
+($0.31$), is not necessary. Above $\beta{=}3$ specificity collapses and up to $31\%$ of steering readouts lose the
+letter-answer format (Appendix~\ref{app:beta}).

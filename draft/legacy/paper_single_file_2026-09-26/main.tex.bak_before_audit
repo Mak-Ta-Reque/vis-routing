@@ -1,0 +1,590 @@
+\documentclass{article} % submission format
+\usepackage{iclr2026_conference,times}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{caption}
+
+\title{What Do Visual-Head Discovery Scores Actually Find? Attention Source, Necessity, and Random-Control Pitfalls in Vision-Language Models}
+
+\author{Anonymous authors\\Paper under double-blind review}
+
+\newcommand{\vir}{\textsc{ord-last}}
+\newcommand{\virrq}{\textsc{ref-qspan}}
+\newcommand{\virro}{\textsc{ref-out}}
+\newcommand{\cers}{\textsc{CERS}}
+\newcommand{\ate}{\textsc{ATE}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Two recent papers report small sets of attention heads in vision-language models (VLMs) --
+\emph{Gaze Heads} and \emph{visual retrieval heads} -- that route visual evidence to the
+answer. Both find heads with an attention-pattern discovery score and support them with
+steering or masking interventions. We ask what such discovery scores actually find, and how
+much of the causal evidence survives stricter controls. On Qwen3-VL-8B we cross the choices
+a discovery score bundles together -- query type, the token position attention is read
+\emph{from} (the \emph{attention source}), and discovery corpus -- in a $2\times3\times2$
+design, and evaluate every resulting head-set on two intervention axes: steerability
+(\cers, steering a head-set toward the correct vs.\ a distractor region) and necessity
+(masking its attention to the image). Three findings. \textbf{(1)} Holding corpus and
+layout fixed, the attention source largely determines which heads a score recovers:
+swapping only the source, with the query unchanged, moves a head-set from one published
+population to the other. \textbf{(2)} Only referring-query heads read from the query span
+show a masking-necessity effect on both discovery corpora ($0.113$ and $0.125$, top-100
+heads); Gaze-style heads are steerable but not necessary. This effect beats $250$
+layer-matched and $250$ image-attention-matched random head-sets ($p{=}0.004$, surviving Holm
+correction) but is absent at 20 heads. \textbf{(3)} Random
+controls are the weak point of this evaluation style: layer-matched random head-sets reach
+\cers$=0.10$ in-domain (vs.\ $0.14$ for Gaze-style heads) and $-0.10$ to $-0.14$
+out-of-domain, and the default steering strength saturates a linear probe even for random
+heads. We also show that a matched-vs.-mismatched image contrast does not cancel generic
+masking damage when the mismatched arm sits at chance, and document benchmark-conversion
+leaks (a text-only MathVista shortcut, duplicate answer options). As a discovery-time
+answer to the same depth confound, we introduce \texttt{constrained\_head\_selection}, a
+per-layer-quota selection method: at $k_{\mathrm{per\_layer}}{=}3$ it is the single most
+robustly control-beating head-set in this paper ($0/19$ layer-matched controls beat it,
+$p{<}10^{-50}$ at $N{=}2000$ on Qwen3-VL-8B), though the strategy does not transfer to
+Gemma-4, reinforcing that discovery-design choices are model-specific, not universal. We
+distil these into concrete protocol recommendations for head-discovery work.
+\end{abstract}
+
+\section{Introduction}
+
+A vision-language model (VLM) reads an image and a text prompt together and writes a text
+answer. Inside the model, each layer has several \emph{attention heads}; each decides how
+much every token should ``look at'' every other token. Recent work has found that in some
+VLMs a small handful of heads reliably look at the image region a question is about --
+almost as if the model had grown a built-in pointer. Claims of this kind are increasingly
+used to choose heads for steering, grounding and hallucination mitigation
+\citep{kang2025localization}, so it matters what the head-finding procedures actually find.
+
+Two ways of testing a head recur throughout this paper. \emph{Steering} a head overrides,
+for one forward pass, how strongly it attends to a chosen image region (turned up for that
+region, turned down for the others). \emph{Masking} a head forces it to ignore the image
+entirely. Both ask ``what changes if I control this part of the network myself?'' rather
+than only watching what the head does on its own.
+
+Two concurrent 2026 papers identify such heads. \emph{Gaze Heads} \citep{gazeheads2026} are
+found with an attention-mass score on a comic-panel tracking task and validated by steering
+the top-100 heads with an attention mask (answers follow the steered panel far more often
+than for random heads). \emph{Visual retrieval heads} \citep{vrh2026} are found with a
+region-attention score on bounding-box grounding data and validated by masking; that paper
+compares reading attention from the input query tokens versus the output tokens and reports
+the output-token variant as the more reliable one. Both papers therefore already use causal
+interventions. What neither does is test the other's heads, vary the design choices hidden
+inside its own discovery score, or check how much its causal evidence depends on the random
+baseline it is compared against.
+
+This paper does those three things. Its main results are:
+\begin{enumerate}
+\item \textbf{The attention source decides which heads are found} (\S\ref{sec:mechanism-main}).
+In a controlled crossover on a fixed corpus and layout, changing only the token position
+attention is read from -- query unchanged -- moves the recovered top-20 head-set from one
+published population to the other. Query content matters less but not zero. The two
+published head families are near-disjoint at top-20 and overlap substantially at top-100.
+\item \textbf{Steerability and necessity pick out different head-sets, within limits}
+(\S\ref{sec:ncs-main-result}, \S\ref{sec:main-result}). Across the $2\times3\times2$ design,
+only referring+query-span heads show masking necessity on both corpora; Gaze-style
+last-token heads are steerable but not necessary. The necessity effect beats $250$
+size- and layer-matched random head-sets, but needs ${\gtrsim}40$ heads to appear.
+\item \textbf{An audit of the controls and benchmarks this evaluation style relies on}
+(\S\ref{sec:sanity-check}, \S\ref{sec:necessity-method}, \S\ref{sec:benchmark-conversion}).
+Layer-matched random head-sets are not a null; a matched-vs.-mismatched image contrast
+does not cancel generic damage when its control arm sits at chance; and converted
+benchmarks leak through text-only shortcuts and duplicate options. We turn these into
+recommendations (\S\ref{sec:discussion}).
+\item \textbf{A discovery-time control for the depth confound}
+(Appendix~\ref{app:algorithm}, \ref{app:d3}). We introduce
+\texttt{constrained\_head\_selection}, a per-layer-quota discovery method with
+histogram-matched random controls built in by construction. At $k_{\mathrm{per\_layer}}{=}3$
+it is the single most robustly control-beating head-set in this paper: $0/19$ layer-matched
+controls beat it ($p{<}10^{-50}$, $N{=}2000$, Qwen3-VL-8B), reproducing cleanly across
+independent runs and across grid sizes. The strategy does not transfer to Gemma-4-E4B-it,
+which is itself informative: the depth confound's fix, like the discovery scores it fixes
+for, is model-specific rather than universal.
+\end{enumerate}
+Throughout, three confounds recur. \textbf{Depth}: heads in generically important layers can
+look important next to unmatched random heads whatever the score measures.
+\textbf{Shortcut}: a converted benchmark can often be solved from surface cues or text alone.
+\textbf{Format}: a discovery method tuned on one task shape can look strong simply because
+the test shares that shape.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Functional attention heads.} A minority of heads in a transformer often perform
+specific, reusable functions: induction heads \citep{olsson2022induction}, retrieval heads
+that copy from long contexts \citep{wu2024retrieval}, and heads whose removal barely matters
+versus those that do the heavy lifting \citep{michel2019sixteen,voita2019analyzing}. In VLMs,
+\citet{gazeheads2026} (Gaze Heads) and \citet{vrh2026} (visual retrieval heads) report heads
+that route visual evidence, and \citet{kang2025localization} find ``localization heads''
+with an attention-sum criterion and use them for training-free grounding. Visual attention
+sinks \citep{kang2025sink} are a known class of heads that attend heavily to image tokens
+without carrying task-relevant content -- exactly the kind of generically image-reading head
+a necessity test must not mistake for a routing head.
+
+\textbf{Causal localization.} Our interventions are instances of standard tools rather than a
+new class of method. Causal mediation analysis \citep{vig2020causal}, causal tracing
+\citep{meng2022locating}, activation and path patching with clean vs.\ counterfactual inputs
+\citep{wang2023ioi,goldowskydill2023path,heimersheim2024activation,zhang2023best},
+interchange interventions \citep{geiger2021causal} and causal scrubbing
+\citep{chan2022scrubbing} all contrast a component's effect across a factual and a
+counterfactual input; attribution patching \citep{syed2023attribution,kramar2024atp} and
+automated circuit discovery \citep{conmy2023acdc} scale this up, and MIB
+\citep{mueller2025mib} benchmarks such localization methods. Faithfulness scores are known to
+depend on ablation type and metric details \citep{miller2024faithfulness,zhang2023best}, and
+localization need not predict where an edit works \citep{hase2023localization}. Our masking
+test is attention knockout \citep{geva2023dissecting} restricted to a head-set's image
+attention, as used to trace image-to-text information flow in VLMs
+\citep{neo2024towards,zhang2025crossmodal,basu2024understanding}; our matched/mismatched
+image contrast is close in spirit to semantic image corruption for VLM patching
+\citep{golovanevsky2025notice}. Our steering intervention is an attention-bias edit on a
+selected head subset, the mechanism of PASTA \citep{zhang2024pasta}. What we add is not a
+new intervention but a controlled comparison of \emph{discovery scores} under matched
+interventions and controls, and an audit of where those controls fail.
+
+\textbf{Benchmarks.} We convert CV-Bench \citep{tong2024cambrian}, MMStar
+\citep{chen2024mmstar}, MathVista \citep{lu2024mathvista}, CountBenchQA (from CountBench,
+\citealp{paiss2023teaching}), SpatialRGPT-Bench \citep{cheng2024spatialrgpt}, Spatial457
+\citep{wang2025spatial457} and VAW attributes \citep{pham2021vaw} into a pointing-game format
+(\S\ref{sec:benchmark-conversion}); none was designed for head-level causal testing, which is
+why each conversion is leak-audited.
+
+\section{Discovery Scores and Causal Tests}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/fig_method_overview.pdf}
+\caption{Overview. \textbf{Top:} the $2\times3\times2$ discovery design -- 2 query types
+(ordinal, referring) $\times$ 3 attention sources (last prompt token, query-span tokens,
+generated-answer tokens) $\times$ 2 corpora (comics, COCO) -- gives 12 score matrices
+$M^{(s)}_{\ell,h}$, from which a head-set $S$ and layer-matched random controls $S_r$ are
+drawn. \textbf{Bottom:} each $S$ is tested for steerability (\cers, Eq.~\ref{eq:cers}) and
+necessity (masking, Eqs.~\ref{eq:necessity}--\ref{eq:ncs}). Neither contrast cancels generic
+effects by itself (\S\ref{sec:necessity-method}, \S\ref{sec:sanity-check}); random
+controls are required for both.}
+\label{fig:method-overview}
+\end{figure}
+
+\subsection{Discovery scores and the attention source}
+\label{sec:discovery}
+
+A discovery score ranks heads by how much attention they send to the image tokens of a
+known target region $T$ while the model processes a query. For head $(\ell,h)$,
+\begin{equation}
+\label{eq:discovery}
+M_{\ell,h} \;=\; \mathbb{E}_{x}\Big[\tfrac{1}{|Q_x|}\textstyle\sum_{i\in Q_x}\sum_{j\in T_x} A^{(\ell,h)}_{ij}(x)\Big],
+\end{equation}
+where $A^{(\ell,h)}(x)$ is the head's attention matrix on example $x$ and $Q_x$ is the set of
+\emph{source} positions whose attention is read. The score bundles three choices. The
+\textbf{query} is either \emph{ordinal} (``What is shown in panel $N$?'') or \emph{referring}
+(``Find the truck.''). The \textbf{attention source} $Q_x$ is the last prompt token
+(\textsc{last}), the query-span tokens (\textsc{qspan}), or the generated answer tokens
+(\textsc{out}). The \textbf{corpus} supplies images and target regions; our corpora are
+$1\times6$ horizontal strips of comic panels or COCO photos (``hstrip''). Gaze Heads use
+ordinal + last-token, which we call \vir; we re-derived their score and match their released
+ranking exactly (top-100 overlap $1.00$). The visual-retrieval-head score uses referring +
+query-span (\virrq) or referring + output-token (\virro); \citet{vrh2026} report the
+output-token variant as their best. Head-sets are the
+top-$K$ heads of $M$, either flat over the whole matrix or with a fixed per-layer quota
+$k_{\mathrm{per\_layer}}$ (Appendix~\ref{app:algorithm}); the size and rule used for every
+table are listed in Appendix~\ref{app:protocol}. Figures use the axis labels
+``ord-last'', ``ref-qspan'', and ``ref-out'' for \vir, \virrq, and \virro\ respectively.
+
+\subsection{Steerability: the \cers\ contrast}
+
+Each test image is split into $n{=}4$ non-overlapping regions ($2\times2$), exactly one of
+which holds the answer, labelled by letter $c$. We read the model's forced probability over
+the four letters, $P(\cdot)$, from a single forward pass; no text is generated and no judge
+model is used. Steering head-set $S$ toward region $r$, written $\mathrm{do}(S,r)$, adds a
+bias to the pre-softmax attention logits of every head in $S$ at every query position:
+\begin{equation}
+\label{eq:steer}
+\tilde{z}^{(\ell,h)}_{ij} = z^{(\ell,h)}_{ij} + \beta\,\big(\mathbb{1}[j\in I_r] - \mathbb{1}[j\in I\setminus I_r]\big),\qquad (\ell,h)\in S,
+\end{equation}
+where $I$ is the set of image-token positions, $I_r$ those of region $r$, and $\beta=10^4$ by
+default (\texttt{boost\_suppress}; the variant \texttt{ablate\_target} applies only
+$-\beta$ on $I_r$). All other heads and all text positions are untouched. With a random
+distractor letter $d\neq c$, the \textbf{Causal Evidence Routing Score} is
+\begin{equation}
+\label{eq:cers}
+\mathrm{CERS}(S) \;=\; \mathbb{E}\Big[\, P\big(c \mid \mathrm{do}(S, c)\big) \;-\; P\big(c \mid \mathrm{do}(S, d)\big) \,\Big].
+\end{equation}
+\cers\ measures \emph{steerability}: whether forcing $S$'s attention onto a region moves the
+answer toward that region. It is sufficiency only in this weak sense, not in the circuit
+sense of $S$ alone reproducing the behaviour (that isolation test is null for every
+head-set, Appendix~\ref{app:d14-isolation}). The two terms share $S$ and differ only in the
+target, which motivates the hope that generic effects cancel. In practice they do not cancel
+fully: layer-matched random head-sets get clearly non-zero \cers\
+(\S\ref{sec:sanity-check}), and at $\beta{=}10^4$ a linear probe decodes the steered cell
+from the residual stream even for random heads (Appendix~\ref{app:d5}). Every \cers\ value
+must therefore be read against a random control measured under the same condition.
+
+\subsection{Necessity: masking, and why a mismatched-image contrast does not cancel depth}
+\label{sec:necessity-method}
+
+Masking head-set $S$ adds $-\beta$ to its attention logits toward all image tokens $I$ (every
+other head untouched). On a pointing suite we report the accuracy drop
+\begin{equation}
+\label{eq:necessity}
+\Delta_{\mathrm{nec}}(S) \;=\; \mathrm{Acc}(\text{baseline}) \;-\; \mathrm{Acc}\big(\text{mask } S\big).
+\end{equation}
+A single masked-vs.-unmasked comparison cannot separate a head-set that routes visual
+evidence from one that merely sits in generically important layers. Motivated by
+counterfactual-input designs (\S\ref{sec:related}), we also computed a
+\textbf{Necessity Contrast Score} on a 4-way ImageNet MCQ (``Which of the following is shown
+in this image?'', candidates from the 1000 classes, letter order randomised per item):
+\begin{multline}
+\label{eq:ncs}
+\mathrm{NCS}(S) = \big[P(\text{correct} \mid \text{matched}) - P(\text{correct} \mid \text{matched}, \mathrm{mask}\,S)\big] \\
+ - \big[P(\text{correct} \mid \text{mismatched}) - P(\text{correct} \mid \text{mismatched}, \mathrm{mask}\,S)\big],
+\end{multline}
+where \emph{matched} shows a photo of the target class and \emph{mismatched} shows a photo of
+a class excluded from all four options. The intent was that generic capacity loss would hit
+both arms equally and cancel. \textbf{It does not.} In the mismatched arm the correct option
+is exchangeable with the three distractors with respect to the image, so
+$\mathbb{E}[P(\text{correct}\mid\text{mismatched})]$ is the same (chance, $1/4$ of the letter
+mass; $P$ is renormalised over the four letters) with or without masking, for \emph{any} $S$;
+the second bracket is zero in expectation and NCS reduces to the matched-arm drop. Empirically
+(Appendix~\ref{app:d19}) the mismatched arm averages $0.22$ and its mean masking drop lies
+within $\pm0.013$ of zero, with an interval including zero, in all 12 settings of
+\S\ref{sec:ncs-main-result}; it only widens the interval (median $2.2\times$). NCS is thus a
+probability-scale $\Delta_{\mathrm{nec}}$ on this task. Generic damage has headroom to lower
+the matched arm (baseline near $1$) but none to lower the mismatched arm (already at
+chance), so a generically important but non-visual head-set would also score positive. We
+therefore report NCS as a probability-scale necessity measure, not as a depth-confound
+control; the matched and mismatched drops are reported separately in
+Appendix~\ref{app:d19}. A valid contrast needs a control arm with headroom for generic damage
+-- e.g.\ a condition solvable from text at ceiling -- and a stress test on head-sets known to
+cause generic damage (attention-sink heads, whole layers); we have not yet run either, so
+depth must be controlled with random head-sets, as for \cers.
+
+\subsection{Leak-audited benchmark conversion}
+\label{sec:benchmark-conversion}
+
+We convert VQA-style benchmarks into the $2\times2$ format with one of two recipes.
+\textbf{Image-retrieval}: each cell shows a different photograph (the correct item plus three
+distractors). \textbf{Same-image overlay}: all cells show the same image and differ only in
+an overlaid candidate-answer banner, removing cross-image style cues. We audit every
+converted benchmark against chance. CV-Bench, MMStar, MathVista and CountBenchQA leaked under
+image-retrieval (baselines $0.50$--$0.97$ vs.\ chance $0.25$) and were moved to the overlay
+recipe; afterwards four of seven benchmarks lie within $2$ standard errors of chance at $N{\approx}84$,
+MMStar sits on the boundary, and Spatial457 and VAW remain above it
+(Table~\ref{tab:baselines}). A chance-level baseline rules out an obviously guessable answer,
+not every shortcut: a later comparison against random head-sets exposed distractor-similarity
+leaks, which led to a redesigned suite of four independent real examples per grid
+(\S\ref{sec:main-result}). We use $2\times2$ grids because they give a low chance rate while
+keeping regions large; the qualitative results carry over to $3\times3$ and $4\times4$
+(Appendix~\ref{app:d3}).
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Models.} Qwen3-VL-8B-Instruct for every main-text result. Cross-model checks
+(Appendix~\ref{app:crossarch}, \ref{app:d11}) cover Qwen3-VL-2B/4B/32B, Qwen2-VL-7B,
+Qwen2.5-VL-3B/7B, Gemma-4-E4B-it, Gemma3n-E2B/E4B-it, InternVL3.5-2B/4B/8B/14B,
+LLaVA-1.5-7B, LLaVA-NeXT-7B and Ovis1.5-Llama3-8B.
+
+\textbf{Discovery and selection.} Scores follow Eq.~\ref{eq:discovery}; the 12-setting design
+discovers each head-set fresh on $N{=}400$ strips per corpus. Head-set size is not uniform
+across experiments (top-20, top-100, or $k_{\mathrm{per\_layer}}\in\{1,2,3\}$); each table
+states it, and Appendix~\ref{app:protocol} lists model, size, rule, intervention mode,
+strength, dataset, $N$ and $R$ for every reported result.
+
+\textbf{Controls.} $R{=}19$ layer-matched random head-sets per head-set unless stated,
+matching $S$'s per-layer count histogram, excluding $S$'s own heads, with $\le 50\%$ pairwise
+overlap. Permutation $p=(b+1)/(R+1)$, where $b$ is the number of controls scoring at least as
+high as $S$; its floor is $0.05$ at $R{=}19$. Random controls match layer only, not a head's
+typical attention mass on image tokens.
+
+\textbf{Statistics.} $95\%$ intervals are $t$-intervals for \cers\ and $2{,}000$-resample
+bootstrap intervals for NCS, computed over examples for one fixed head-set; they do not
+include variance from discovery samples or from the random draw.
+
+\section{Results}
+\label{sec:results}
+
+We first establish how far the random baseline can be trusted (\S\ref{sec:sanity-check}),
+then report the $2\times3\times2$ design (\S\ref{sec:ncs-main-result}), the crossover that
+isolates the attention source (\S\ref{sec:mechanism-main}), and robustness and
+out-of-domain checks (\S\ref{sec:main-result}, \S\ref{sec:ood}).
+
+\subsection{Layer-matched random head-sets are not a null}
+\label{sec:sanity-check}
+
+On the corrected 11-task pointing suite ($N{=}880$, \S\ref{sec:main-result}) a layer-matched
+random head-set gets $\mathrm{CERS}=0.102$ ($95\%$ CI $[0.087,0.117]$) against \vir's
+$0.139$, and a necessity drop of $0.000$ ($[-0.007,0.007]$). The masking null is clean; the
+steering null is not: Random reaches $73\%$ of \vir's steerability. On all 14 tasks pooled,
+\vir\ still exceeds Random in a paired test ($0.142$ vs.\ $0.115$, difference $0.027$,
+$[0.016,0.038]$, $p=2\times10^{-6}$, $N{=}1120$); excluding three tasks flagged for
+construction leaks raises the gap to $0.037$ ($[0.025,0.049]$). That exclusion rule was not
+fixed in advance, and one retained task (general\_causal\_MathVista) shows a text-only
+shortcut and a gap of $0.000$ (Appendix~\ref{app:d12}--\ref{app:d13}), so we report both.
+Out-of-domain (\S\ref{sec:ood}), three of four random controls have strongly
+\emph{negative} \cers\ ($-0.10$ to $-0.14$), which we cannot yet explain and which widens
+every real-vs.-random gap there by that amount. Two mechanisms plausibly contribute: at
+$\beta{=}10^4$ the intervention alone writes the steered location into the residual stream
+(Appendix~\ref{app:d5}), and \texttt{boost\_suppress} at small per-layer quotas spread over
+all layers inflates random controls (Appendix~\ref{app:d7}) -- a regime that includes
+$k_{\mathrm{per\_layer}}\in\{1,2,3\}$ used in several of our experiments. The practical lesson
+is that a \cers\ comparison is only meaningful against a random control measured under the
+identical task, construction recipe, head-set size, mode and strength -- and ideally against
+a distribution of random draws rather than one.
+
+\subsection{The $2\times3\times2$ design: steerability and necessity}
+\label{sec:ncs-main-result}
+
+We evaluate all 12 settings at $N{=}400$ with a flat top-100 head-set per setting
+(Table~\ref{tab:ncs-vs-cers}, Figure~\ref{fig:ncs-vs-cers}). \cers\ is measured on a
+$2\times2$ grid of ImageNet images ($N{=}400$, \texttt{boost\_suppress}, $\beta{=}10^4$),
+whose target images also serve as the NCS matched images, and NCS on the ImageNet MCQ of \S\ref{sec:necessity-method}; ImageNet is never used for
+discovery.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[t]{0.56\linewidth}
+\centering
+\vspace{0pt}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{lcccc}
+\toprule
+Setting & \cers\ & $95\%$ CI & NCS & $95\%$ CI \\
+\midrule
+cm-ord-last & $0.132$ & $[.103,.162]$ & $-0.007$ & $[-.019,.004]$ \\
+cm-ord-out & $0.108$ & $[.077,.138]$ & $0.017$ & $[-.010,.045]$ \\
+cm-ord-qsp & $0.154$ & $[.126,.181]$ & $0.040$ & $[.009,.073]$ \\
+cm-ref-last & $0.023$ & $[-.026,.072]$ & $0.004$ & $[-.027,.033]$ \\
+cm-ref-out & $0.082$ & $[.058,.106]$ & $0.030$ & $[-.002,.061]$ \\
+cm-ref-qsp & $\mathbf{0.314}$ & $[.277,.351]$ & $0.113$ & $[.073,.151]$ \\
+co-ord-last & $0.095$ & $[.062,.127]$ & $-0.001$ & $[-.006,.005]$ \\
+co-ord-out & $0.114$ & $[.080,.148]$ & $0.039$ & $[.006,.070]$ \\
+co-ord-qsp & $0.195$ & $[.164,.226]$ & $0.036$ & $[.004,.070]$ \\
+co-ref-last & $0.059$ & $[.032,.085]$ & $-0.001$ & $[-.034,.033]$ \\
+co-ref-out & $0.092$ & $[.069,.115]$ & $0.010$ & $[-.017,.035]$ \\
+co-ref-qsp & $0.149$ & $[.116,.181]$ & $\mathbf{0.125}$ & $[.086,.165]$ \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\cers\ and NCS for all 12 discovery settings, Qwen3-VL-8B, top-100
+heads, $N{=}400$ (cm/co = comics/COCO hstrip corpus; ord/ref = query; last/qsp/out =
+attention source). Bold = column max. No random control was run for this table
+(\S\ref{sec:ncs-main-result}). This table is an independent $N{=}400$ replicate of
+Appendix~\ref{app:twelvecell-e1}'s Table~\ref{tab:e1-random-control} (same design, same
+head-sets, separate run, run-to-run seed and sampling differences only); the two tables'
+values differ by up to $\pm0.003$ per cell (e.g.\ \texttt{cm-ref-qsp}: $0.314$ here vs.\
+$0.317$ there), always within each other's own $95\%$ CI -- both are reported rather than
+silently reconciled.}
+\label{tab:ncs-vs-cers}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.4\linewidth}
+\centering
+\vspace{0pt}
+\includegraphics[width=\linewidth]{figures/fig_12cell_ncs_vs_cers_plotonly.pdf}
+\captionof{figure}{Table~\ref{tab:ncs-vs-cers}, plotted (colour = corpus; filled/open
+marker = referring/ordinal query; marker shape = attention source). The highest \cers\
+(comics) and highest NCS (COCO) are both the referring + query-span cell, \virrq.}
+\label{fig:ncs-vs-cers}
+\end{minipage}
+\end{figure}
+
+\textbf{Necessity.} Referring + query-span (\virrq) is the only setting whose NCS interval
+excludes zero on both corpora: comics $0.113$ ($[0.073,0.151]$), COCO $0.125$
+($[0.086,0.165]$). Three other settings (cm-ord-qsp $0.040$, co-ord-out $0.039$, co-ord-qsp
+$0.036$) exclude zero on one corpus each; with 24 tests and no correction we do not treat
+these as findings, whereas the two \virrq\ intervals lie far enough from zero to survive any
+standard correction. The Gaze-style cells (ord-last) are null on both corpora
+($-0.007$, $-0.001$). As \S\ref{sec:necessity-method} predicts, NCS is close to the naive
+matched-arm drop in every cell; the one cell where they differ (co-ref-last, $0.008$ vs.\
+$-0.001$) differs by less than the interval width, so NCS adds no depth control here.
+
+\textbf{Random controls and head-set size.} Table~\ref{tab:ncs-vs-cers} has no random
+control, so we test it separately. Against $250$ layer-matched and $250$ layer- and
+image-attention-matched random head-sets of the same size, both \virrq\ cells beat every
+control on NCS ($p{=}0.004$ each, surviving Holm correction across all $12$ settings;
+Appendix~\ref{app:twelvecell-e1}), so the effect is not generic damage from masking
+$\sim$9\% of heads. It does depend on size: at top-20 heads no setting's interval excludes
+zero (Appendix~\ref{app:d19}), and a sweep over $k\in\{20,\dots,160\}$ separates both cells
+from their controls only from $k{\approx}40$--$60$ (Appendix~\ref{app:e3-ksweep}).
+\textbf{What this does not show.} Our earlier reading that ``necessity is less
+corpus-dependent than steerability'' rests on one setting (\virrq: NCS $0.113$ vs.\ $0.125$,
+\cers\ $0.314$ vs.\ $0.149$) and was never tested as a corpus$\times$metric interaction; we
+report it only as an observation.
+
+\textbf{Steerability.} Every setting except cm-ref-last has \cers\ above zero, and
+steerability varies with corpus far more than necessity does for the same setting. Without a
+random control for this table these values indicate relative ordering only
+(\S\ref{sec:sanity-check}).
+
+\subsection{The attention source decides which heads are found}
+\label{sec:mechanism-main}
+
+Gaze-style and retrieval-style scores differ in corpus, layout, query and attention source at
+once. To isolate the attention source we hold corpus and layout fixed -- 200 COCO hstrips,
+each with one uniquely named object -- and cross query type with attention source,
+comparing each crossover head-set's top-20 with the top-20 of each native score
+(Table~\ref{tab:crossover-main}; the other three cells are in Appendix~\ref{app:d17}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-20 head overlap (out of 20) between crossover head-sets discovered on the same
+200 COCO hstrips and each native head-set, Qwen3-VL-8B. Bold = the cell's own native
+score. No split-half noise ceiling has been computed.}
+\label{tab:crossover-main}
+\begin{tabular}{lccc}
+\toprule
+Query + attention source & vs.\ \vir-native & vs.\ \virrq-native & vs.\ \virro-native \\
+\midrule
+ordinal + last-token (\vir) & $\mathbf{19}$ & $2$ & $5$ \\
+ordinal + query-span & $7$ & $10$ & $14$ \\
+referring + query-span (\virrq) & $2$ & $\mathbf{13}$ & $5$ \\
+referring + last-token & $5$ & $5$ & $7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The informative row is \textbf{ordinal + query-span}: Gaze Heads' own query, read from the
+query span instead of the last token. It overlaps the retrieval-style natives ($10$ and
+$14/20$) far more than native \vir\ ($7/20$). Changing only the attention source, with the
+query fixed, moves the head-set from one population toward the other. The query is not
+irrelevant: with the source fixed at the last token, switching from ordinal to referring
+query drops overlap with native \vir\ from $19$ to $5$. The attention source is therefore the
+larger lever, not the only one. Necessity follows the source: ordinal-query head-sets read
+from the query span or output tokens have $\Delta_{\mathrm{nec}}=0.055$ and $0.077$ on the
+11-task suite, vs.\ $0.013$ for native \vir\ and $0.097$ for native \virrq\
+(Appendix~\ref{app:d17}), though the random crossover control is itself $0.036$, so only the
+larger of these is clearly above it. \cers\ stays at $0.11$--$0.18$ for every crossover cell
+and tracks neither axis. Two limits: overlaps are top-20 counts from 200 discovery samples
+without a noise ceiling, and the cross-model replication (Qwen3-VL-4B, Qwen2-VL-7B, both Qwen
+models) covers the native cells, not the decisive ordinal + query-span cell.
+
+Beyond this crossover, the two published families are near-disjoint at top-20 on the primary
+model (2/20 shared; four independently discovered Gaze-style variants share 11--19/20) but
+overlap $25$--$86$/100 at top-100 across eight other models (Appendix~\ref{app:visual-verification}):
+the separation holds for the strongest heads, not for large sets.
+
+\subsection{Steerability vs.\ necessity on the corrected pointing suite, and robustness}
+\label{sec:main-result}
+\label{sec:general-causal-revision}
+
+The original seven-benchmark suite's manufactured distractors leaked surface cues
+(e.g.\ Spatial457's category-matched distractors). We replaced them with a \emph{general
+causal} construction needing no distractor engineering: four independent, already-solved
+real examples are composited into a $2\times2$ grid and scored on the target cell's own
+answer. On the resulting 14-task suite (7 legacy + 7 general-causal tasks, $N{=}80$ each),
+with top-20 heads, the 11-task subset gives \vir\ \cers$=0.139$, Random $0.102$
+(paired difference $0.037$, $[0.025,0.049]$), and \virrq\ $0.081$ -- below Random -- while
+necessity reverses: $\Delta_{\mathrm{nec}}=0.097$ for \virrq, $0.013$ for \vir, $0.000$ for
+Random (Appendix~\ref{app:d12}, \ref{app:d16}). Gaze-style heads are thus more steerable and
+retrieval-style heads more necessary; but retrieval-style steerability does not beat the
+random control, so this pattern is best read as ``\vir\ is steerable, \virrq\ is necessary'',
+not as two head-sets each winning a different axis against a clean baseline.
+Table~\ref{tab:robustness} summarises the robustness checks.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Robustness checks (primary model unless stated). ``+'' supports, ``$-$'' weakens,
+``$\circ$'' neutral for the claim that the two head families differ causally.}
+\label{tab:robustness}
+\begin{tabular}{@{}p{3.3cm}p{7.9cm}cp{1.1cm}@{}}
+\toprule
+Check & Result & & App. \\
+\midrule
+Isolation (blind all heads except $S$) & $-0.108$ / $-0.113$ / $-0.118$ for \virrq/\vir/Random: does not discriminate & $\circ$ & \ref{app:d14-isolation} \\
+Earlier cross-suite runs & masking on RefCOCO + 6 VQA favours \virrq; steering on pointing grid favours \vir\ & + & \ref{app:d14-crosssuite} \\
+Both intervention directions, Ovis1.5-8B & expected sign flip for \vir, \virrq; Random also non-null ($N{=}105$) & $\circ$ & \ref{app:d14-signconsistency} \\
+Discovery-corpus layout & any $1$-row strip yields a control-beating \vir; a 2D grid does not & + & \ref{app:d2} \\
+Per-layer budget & best at $k_{\mathrm{per\_layer}}{=}1$--$3$, null at $5$, harmful at $8$; holds on $3\times3$, $4\times4$ & $\circ$ & \ref{app:d3} \\
+Unified discovery corpus & \virrq\ strongest; \vir\ never significant once off its native corpus & $-$ & \ref{app:d3}, \ref{app:d18} \\
+Random-control specificity & best permutation $p=.098$ at $N{=}600$; $p=0.15$--$0.25$ after contamination fix & $-$ & \ref{app:d3}, \ref{app:d18} \\
+Other models, 14-task suite & \vir\ \cers\ $>0$ on 6 of 7 validly scored models; most necessity cells fail Holm correction & + & \ref{app:d11} \\
+Free generation, 12 checkpoints & 2 positive, 2 not head-specific, 3 null, 5 harmful & $-$ & \ref{app:crossarch} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-1mm}\subsection{Out-of-domain check}
+\label{sec:ood}
+We also evaluated the four query-span head-sets (cm/co $\times$ ord/ref) on eight further
+benchmarks sharing no images or prompts with discovery (Appendix~\ref{app:d20}): each has
+\cers\ $0.09$--$0.29$ and NCS $0.14$--$0.23$, above its random control. We treat this as
+supporting evidence only: each head-set is compared with a single random draw. Three of the four random controls have \cers\ of $-0.10$ to
+$-0.14$ (\S\ref{sec:sanity-check}); three have NCS significantly above zero ($0.017$--$0.023$);
+and our own audit shows the mismatched NCS arm is far above chance on MathVista ($0.73$),
+CVBench ($0.61$) and three other datasets, SpatialRGPT's oracle accuracy is only $0.28$, and
+some converted items contain duplicate options. The cleanest dataset, ImageNet, shows the
+largest real-vs.-random separation.
+
+\vspace{-1mm}\section{Discussion and Recommendations}
+\label{sec:discussion}
+\vspace{-1mm}
+
+The most robust result here concerns the discovery scores themselves: which token position
+attention is read from largely determines which heads a score returns, and head-sets built
+from different sources differ in whether masking them hurts. Claims that ``the'' visual
+routing heads of a model have been found should therefore name the attention source, query
+and corpus used, and ideally report more than one. The causal evidence is weaker than the
+original framing of this project suggested, and the reasons generalise. We recommend:
+\textbf{(i)} compare every head-set against an ensemble of random draws matched on layer
+\emph{and} image-attention mass, reporting the head-set's percentile; \textbf{(ii)} report
+steering at a non-saturating strength alongside the default; \textbf{(iii)} for necessity,
+use a control arm with headroom for generic damage, and validate it on head-sets known to
+cause generic damage; \textbf{(iv)} audit converted benchmarks with oracle, floor,
+blank-image and duplicate-option checks, fixing inclusion rules before comparing to random
+heads; \textbf{(v)} sweep head-set size rather than reporting one.
+
+\vspace{-2mm}\paragraph{Limitations.}
+\label{sec:limitations}
+All main-text results are on one model; cross-model checks are mostly within the Qwen
+family, and several architectures (Gemma, LLaVA, Qwen2.5-VL-7B) show null or harmful effects
+we do not explain. The necessity result needs ${\gtrsim}40$ heads, and its $250$-control
+test covers only the two headline settings. NCS does not control depth (\S\ref{sec:necessity-method}). Masking is
+zero-attention knockout, not mean or resample ablation, and may move heads off-distribution.
+\cers\ at the default strength partly measures the power of the intervention. The top-20
+overlaps lack noise ceilings, and the \vir/\virrq\ comparison is not depth-matched (their heads
+occupy layers $20$--$34$ and $0$--$27$). Qwen3.5-9B results are withheld: its chat template
+enables thinking by default, so our forced-letter readout scored the wrong position
+(Appendix~\ref{app:d11}).
+
+\vspace{-2mm}\paragraph{Conclusion.}
+We compared the discovery scores behind two published families of visual heads under
+matched interventions and controls. The attention source, more than corpus, layout or query,
+decides which heads are found; referring + query-span heads are necessary under masking on
+two corpora while Gaze-style heads are steerable but not necessary; and the random controls,
+necessity contrasts and converted benchmarks this evaluation style relies on need stricter
+construction than is common. We hope the recommendations above make future head-discovery
+claims easier to check.
+
+\vspace{-2mm}\paragraph{Reproducibility Statement.}
+Code, discovery scores, per-example outputs and the corrected benchmark conversions are
+provided at \textcolor{red}{[anonymous repository link to be inserted before submission]}.
+Appendix~\ref{app:protocol} lists the settings behind every table, and
+Appendix~\ref{app:algorithm} gives the selection algorithm.
+
+\vspace{-1mm}\paragraph{Ethics Statement.}
+This work analyzes internal attention mechanisms of publicly released VLMs using public
+benchmark data; no human-subjects data was collected. Identifying and ablating visual heads
+could in principle be used to suppress a model's grounding in specific image regions; we see
+no realistic misuse path beyond what open-weight attention access already permits.
+
+\bibliographystyle{iclr2026_conference}
+\bibliography{references,references_related}
+
+\input{appendix}
+
+\end{document}

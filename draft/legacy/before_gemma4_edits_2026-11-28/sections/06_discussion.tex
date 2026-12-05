@@ -1,0 +1,21 @@
+\vspace{-1mm}\section{Discussion and Recommendations}
+\label{sec:discussion}
+\vspace{-1mm}
+
+A discovery score is often treated as a way to find \emph{the} visual heads of a model. Our results
+suggest a different picture. Which heads a score returns depends mainly on where it reads attention
+from and on how it asks the question, and whether those heads matter depends on how we test them. Heads
+found from the query or the answer are needed under knockout and can be steered at a weak strength;
+heads found from the last token are barely needed under knockout, yet two of them carry the content of
+the cell when we patch their outputs. At the default strength of earlier work, steering cannot tell any
+of these head-sets from random ones, because the edit removes the attention of the heads to the prompt.
+
+These observations translate into five practices. \textbf{(i)} Report the attention source, the
+question type and the corpus of a score, since each changes the heads (\S\ref{sec:mechanism-main}).
+\textbf{(ii)} Compare a head-set with many random head-sets from the same layers, since one random set
+can fall anywhere in a wide spread (\S\ref{sec:steer-result}). \textbf{(iii)} Steer at more than one
+strength, or with an edit that only removes attention, since a large positive bias removes the prompt
+(\S\ref{sec:why-steer}). \textbf{(iv)} Apply each edit to the evidence region and to another region and
+take the difference, and screen the items for leaks, so that general damage and answers that do not
+use the image cancel (\S\ref{sec:method}). \textbf{(v)} Name the test, since knockout and patching can
+disagree (\S\ref{sec:needs}), and fix the analysis before scoring held-out items.

@@ -1,0 +1,25 @@
+\section*{Overview of the appendix}
+
+\textbf{Words used here.} A \emph{head group} $S$ is the top $k$ heads of one head-finding
+(``discovery'') score. The \emph{reading place} is where the score reads the attention: the last
+prompt token (\texttt{last}), the question words (\texttt{qsp}) or the answer (\texttt{out}).
+\emph{Random head groups} (``layer-matched'') have the same number of heads in each layer as $S$ and
+no head of $S$. The \emph{ceiling} of an item is the same contrast made with an edit of the image
+itself, so a score of 1 means the effect of editing the image. \emph{Necessity} is what the knockout
+score (\rkc) measures: whether the model needs the heads to see a cell. The \emph{leak screen} keeps
+only grids whose answer needs the asked cell.
+
+\begin{itemize}
+\item \textbf{Appendix~\ref{app:twelvecell-full}, the 12 settings and the screened grid:} how the
+grids are built and checked (details in Appendix~\ref{app:leak-screen}), the liking of the model for
+one option in the steering question, and the full results; the held-out check and its predictions;
+the repeat on Qwen3-VL-4B; head groups built to harm the model; the steering and knockout strength
+sweeps (why $\beta{=}3$), the four steering edits, the repeat run and the other models and datasets;
+and what knockout needs (Appendix~\ref{app:mechanism}): the number of heads, shared heads and heads
+specific to one group, and output swaps split into where heads look and what they pass on.
+\item \textbf{Appendix~\ref{app:discovery}, overlap of head groups:} the overlap of two random
+halves of the same data, the crossing of question type and reading place, and the top-100 overlap
+on other models.
+\item \textbf{Appendix~\ref{app:method-details}, method details:} how heads and random head groups
+are selected, and the settings behind each result.
+\end{itemize}

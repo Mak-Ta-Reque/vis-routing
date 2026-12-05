@@ -1,0 +1,27 @@
+\appendix
+
+\section*{Overview of the appendix}
+
+\begin{itemize}
+\item \textbf{Appendix~\ref{app:twelvecell-full}, the 12 settings and the screened grid:} the
+settings. The grid construction, the 16-variant screen, the preference of the model for one option in the steering question, and the full
+results. The held-out confirmation and its predictions. The replication on Qwen3-VL-4B. The
+steering and masking strength sweeps (why $\beta{=}3$ and why knockout). The subsection on what the
+necessity effect needs (Appendix~\ref{app:mechanism}): the size sweep, shared heads and heads that
+are specific to one set, and patching of attention weights and values.
+\item \textbf{Appendix~\ref{app:legacy400}, the earlier 400-item test:} why we replaced it. Its
+results at the default steering strength. Random head-sets, with attention-matched sets. The
+two arms of NCS. General-damage and image-heavy head-sets. Row-restricted
+masking. Per-layer selection. Head-set size. Shared heads and heads that are specific to one
+set. Image attention and steering. The Qwen2-VL-7B check. The test on leak-free items.
+\item \textbf{Appendix~\ref{app:discovery}, discovery overlap:} the noise ceiling, the crossover
+of query span and attention source, and top-100 overlap on other models.
+\item \textbf{Appendix~\ref{app:d20}, out of domain:} the baseline audit, \cers\ and NCS on eight
+benchmarks, and the same test on five further models (full values for
+Table~\ref{tab:crossmodel-main}).
+\item \textbf{Appendix~\ref{app:pointing}, the 14-task pointing suite:} its construction, the
+discovered set and a random head-set, and steering on eight models.
+\item \textbf{Appendix~\ref{app:method-details}, method details:} an illustration of \cers\ and
+NCS, the per-layer selection algorithm, the protocol for every result, and the benchmark
+conversion recipes.
+\end{itemize}

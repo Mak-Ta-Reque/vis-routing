@@ -1,0 +1,31 @@
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Heads with a job.} Some heads do one clear job, such as induction heads
+\citep{olsson2022induction} and retrieval heads for long text \citep{wu2024retrieval}, and a few
+important heads sit among many that can be removed \citep{michel2019sixteen,voita2019analyzing}. In
+VLMs, several kinds of heads are chosen by where they look: visual heads \citep{bi2025unveiling},
+localization heads \citep{kang2025localization}, CoRe heads \citep{sun2026core}, Gaze Heads
+\citep{gazeheads2026} and visual retrieval heads \citep{vrh2026}. Head attribution
+\citep{kim2025interpreting} instead scores how much each head passes from the image to the text.
+Some heads look hard at the image and carry nothing useful \citep{kang2025sink}, so looking does not
+show use.
+
+\textbf{Checking heads.} Gaze Heads \citep{gazeheads2026} check their heads by steering, and visual
+retrieval heads \citep{vrh2026} by masking. The released steering code compares with one random group,
+drawn once from the lowest-ranked heads. We give both tests to the same heads, with the same readout
+and many random groups.
+
+\textbf{Tools for cause and effect.} Our edits are standard. Related methods compare a part of the
+model on real and changed inputs: causal mediation \citep{vig2020causal}, causal tracing
+\citep{meng2022locating}, activation and path patching
+\citep{wang2023ioi,goldowskydill2023path,heimersheim2024activation,zhang2023best}, interchange
+interventions \citep{geiger2021causal} and causal scrubbing \citep{chan2022scrubbing}, with faster
+versions \citep{syed2023attribution,kramar2024atp,conmy2023acdc} and a benchmark
+\citep{mueller2025mib}. The kind of removal and the metric change the result
+\citep{miller2024faithfulness,zhang2023best}, and where a fact is found does not always tell where an
+edit works \citep{hase2023localization}. Our knockout is attention knockout
+\citep{geva2023dissecting} limited to the image, as in studies of how image information flows in VLMs
+\citep{neo2024towards,zhang2025crossmodal,basu2024understanding}. Hiding the target cell against
+hiding another cell is close to semantic image corruption \citep{golovanevsky2025notice}. Our
+steering is the attention-bias edit of PASTA \citep{zhang2024pasta}.

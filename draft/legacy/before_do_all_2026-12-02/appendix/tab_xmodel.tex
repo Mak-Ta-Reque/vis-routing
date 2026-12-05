@@ -1,0 +1,23 @@
+\begin{tabular}{llrccccc}
+\toprule
+ & & & \multicolumn{3}{c}{RKC (knockout)} & \multicolumn{2}{c}{\rsc\ ($\beta{=}3$)} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Model & Data & $N$ & qsp/out above all & qsp/out range & last-token max & qsp/out above all & qsp/out range \\
+\midrule
+Qwen3-VL-8B & COCO & 80 & 8/8 & .10--.38 & .01 & 7/8 & .58--.89 \\
+ & VAW & 80 & 8/8 & .35--.61 & .09 & 8/8 & .58--.86 \\
+ & CountBenchQA & 53 & 8/8 & .11--.35 & .01 & 7/8 & .61--.85 \\
+\midrule
+Qwen3-VL-4B & COCO & 80 & 8/8 & .07--.34 & .01 & 8/8 & .58--.88 \\
+ & VAW & 80 & 8/8 & .33--.63 & .06 & 8/8 & .58--.87 \\
+ & CountBenchQA & 52 & 8/8 & .14--.41 & .00 & 8/8 & .73--.87 \\
+\midrule
+Gemma-4-E4B & COCO & 80 & 8/8 & .29--.88 & .02 & 8/8 & .70--.97 \\
+ & VAW & 80 & 8/8 & .49--.92 & $-$.00 & 8/8 & .65--.93 \\
+ & CountBenchQA & 69 & 8/8 & .31--.77 & .00 & 8/8 & .76--.95 \\
+\midrule
+Gemma-3n-E4B & COCO & 80 & 8/8 & .24--.92 & .01 & 8/8 & .49--.91 \\
+ & VAW & 80 & 8/8 & .52--1.05 & .00 & 8/8 & .47--.93 \\
+ & CountBenchQA & 53 & 8/8 & .43--.92 & .01 & 8/8 & .58--.98 \\
+\bottomrule
+\end{tabular}

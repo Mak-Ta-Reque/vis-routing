@@ -1,0 +1,14 @@
+\begin{tabular}{lcccc}
+\toprule
+Head group & Heads & $\mathrm{RKC}_{\mathrm{grid}}$ & $\mathrm{RSC}_{\mathrm{grid}}$, $\beta{=}3$ & Drop, text masked \\
+\midrule
+Discovered, question words / output (8 sets) & 100 & $.178$--$.475$ & $.507$--$.879$ & -- \\
+\midrule
+Attention sinks & 100 & 0.000 & 0.072 & -0.000 \\
+Text-heavy heads & 100 & -0.000 & $-$0.032 & 0.074 \\
+Whole layers 14--16 & 96 & 0.028 & 0.229 & 0.016 \\
+Random, 200 heads & 200 & 0.005 & $-$0.132 & 0.459 \\
+Random, 400 heads & 400 & 0.008 & 0.168 & 0.742 \\
+Image-heavy heads & 100 & 0.022 & 0.236 & 0.097 \\
+\bottomrule
+\end{tabular}

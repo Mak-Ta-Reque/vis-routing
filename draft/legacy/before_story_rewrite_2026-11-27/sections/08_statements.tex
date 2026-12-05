@@ -1,0 +1,19 @@
+\subsection*{AI use statement}
+The discovery scores, the steering and masking interventions and the random controls are not
+AI-generated. They follow Gaze Heads \citep{gazeheads2026} and visual retrieval heads
+\citep{vrh2026}. The layer-matched random baseline is standard practice. An AI coding assistant
+(Claude, Anthropic) helped with these tasks. It helped to analyze results, to write and run experiment code, and to make figures. It searched the
+related literature and helped to draft and edit text. No generative AI made synthetic data, theory,
+mathematical claims, proofs or translations. The authors directed the study. They checked the code
+and each reported result against the experiment outputs. They edited and proofread the paper, and
+they take full responsibility for its content.
+
+\subsection*{Ethics statement}
+This work analyzes the internal attention of publicly released VLMs. It uses public ImageNet and COCO images,
+and it collects no human-subjects data. Someone could use the identification and ablation of visual
+heads to suppress the grounding of a model in specific image regions. We see no realistic misuse
+beyond what open-weight access to attention already permits.
+
+\subsection*{Reproducibility statement}
+We will release the code, the discovery scores and the outputs for each example with the camera-ready version. Appendix~\ref{app:protocol} lists the settings
+behind each table. Appendix~\ref{app:algorithm} gives the selection algorithm.

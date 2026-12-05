@@ -1,0 +1,68 @@
+\subsection{Random baselines and the pointing suite}
+\label{sec:sanity-check}
+\label{sec:main-result}
+\label{sec:general-causal-revision}
+
+On a 14-task pointing suite (seven converted benchmarks and seven grids of four independent real
+examples; $N{=}80$ per task, three tasks flagged for leaks; Appendix~\ref{app:pointing}), \vir\ steers more than \virrq\ ($0.139$ vs.\
+$0.081$), but a layer-matched random set reaches $73\%$ of \vir's \cers\ ($0.102$; paired
+difference $0.037$, $[0.025,0.049]$; $0.027$ with all 14 tasks). Out of domain, on eight benchmarks sharing no images or
+prompts with discovery, the four query-span sets exceed their random draws on both scores
+(Table~\ref{tab:ood-main}). On five further models, including three non-Qwen architectures
+(Table~\ref{tab:crossmodel-main}, Appendix~\ref{app:crossmodel}), each of the 25 query-span and output-token sets exceeds its
+random draw on NCS ($0.07$--$0.40$ against $0.00$--$0.10$), and last-token sets stay at or below
+$0.024$ except on Qwen3.5-9B ($0.223$); steering is model-dependent, near zero on Gemma-4, Ovis1.5
+and Qwen3.5-9B. On the 14-task pointing suite, \vir-style sets steer above zero on seven of eight
+models (Appendix~\ref{app:d11}).
+\label{sec:ood}
+
+\begin{table}[tb]
+\centering
+\begin{minipage}{0.62\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{\cers} & \multicolumn{2}{c}{NCS} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Head-set & $S$ & random & $S$ & random \\
+\midrule
+cm-ref-qsp & $\mathbf{0.288}$ & $-0.117$ & $\mathbf{0.225}$ & $0.020$ \\
+co-ref-qsp & $0.092$ & $0.009$ & $0.211$ & $0.023$ \\
+co-ord-qsp & $0.271$ & $-0.141$ & $0.161$ & $0.011$ \\
+cm-ord-qsp & $0.216$ & $-0.100$ & $0.143$ & $0.017$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Out of domain, Qwen3-VL-8B: eight benchmarks sharing no images or prompts
+with discovery ($N{=}1280$ \cers, $563$ NCS pairs); random: one layer-matched draw per head-set
+(Appendix~\ref{app:d20}).}
+\label{tab:ood-main}
+\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.8}
+\caption{Five further models, eight out-of-domain benchmarks (heads discovered anew per model,
+flat top-100; one layer-matched random draw per head-set). Ranges over the five query-span and
+output-token sets and over their random draws; last token: \texttt{cm-ord-last}
+(Appendix~\ref{app:crossmodel}).}
+\label{tab:crossmodel-main}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{4}{c}{NCS (necessity)} & \multicolumn{2}{c}{\cers\ (steerability)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+& \multicolumn{2}{c}{query span + output} & \multicolumn{2}{c}{last token} & \multicolumn{2}{c}{query span + output} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & $S$ & random & $S$ & random & $S$ & random \\
+\midrule
+Qwen3-VL-4B & $.140$--$.211$ & $.006$--$.032$ & $.010$ & $.002$ & $-.015$--$.154$ & $-.041$--$-.020$ \\
+Qwen3.5-9B & $.217$--$.231$ & $.025$--$.043$ & $.223$ & $.060$ & $-.034$--$-.003$ & $-.041$--$.040$ \\
+Gemma-4-E4B & $.366$--$.402$ & $.070$--$.097$ & $.022$ & $.035$ & $-.005$--$.007$ & $-.026$--$.038$ \\
+Ovis1.5-Llama3-8B & $.204$--$.254$ & $.005$--$.023$ & $.024$ & $.004$ & $.001$--$.014$ & $-.035$--$-.001$ \\
+InternVL3.5-14B (4-bit) & $.071$--$.133$ & $.004$--$.033$ & $.024$ & $.012$ & $.228$--$.379$ & $-.176$--$.135$ \\
+\bottomrule
+\end{tabular}
+\end{table}

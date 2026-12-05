@@ -1,0 +1,21 @@
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Seven benchmarks as grids (E11): steering \rsc{} ($\beta{=}3$) and knockout \rkc{}, mean over the four groups of each reading place (q = question words, a = answer, l = last token). $n$ = screened test items (Qwen3-VL-8B / Gemma-4-E4B).}
+\label{tab:e11}
+\begin{tabular}{lr ccc ccc r ccc ccc}
+\toprule
+ & \multicolumn{7}{c}{Qwen3-VL-8B (100 heads)} & \multicolumn{7}{c}{Gemma-4-E4B (29 heads)}\\
+\cmidrule(lr){2-8}\cmidrule(lr){9-15}
+Benchmark & $n$ & \multicolumn{3}{c}{\rsc{} q / a / l} & \multicolumn{3}{c}{\rkc{} q / a / l} & $n$ & \multicolumn{3}{c}{\rsc{} q / a / l} & \multicolumn{3}{c}{\rkc{} q / a / l}\\
+\midrule
+ImageNet & 50 & 0.58 & 0.56 & 0.07 & 0.30 & 0.26 & 0.00 & 50 & 0.81 & 0.71 & -0.01 & 0.55 & 0.78 & 0.00\\
+VAW & 50 & 0.66 & 0.67 & 0.09 & 0.43 & 0.37 & 0.02 & 50 & 0.82 & 0.73 & 0.02 & 0.73 & 0.78 & 0.01\\
+CountBenchQA & 50 & 0.53 & 0.61 & 0.01 & 0.81 & 0.79 & 0.17 & 40 & 0.79 & 0.81 & -0.01 & 0.97 & 1.00 & 0.05\\
+CV-Bench & 50 & 0.43 & 0.46 & 0.05 & 0.57 & 0.56 & 0.05 & 50 & 0.65 & 0.47 & -0.04 & 0.77 & 0.85 & 0.02\\
+MathVista & 19 & 0.39 & 0.41 & 0.07 & 0.38 & 0.36 & 0.01 & 7 & 0.38 & 0.45 & 0.05 & 0.55 & 0.61 & 0.01\\
+MMStar & 50 & 0.51 & 0.52 & 0.05 & 0.51 & 0.49 & 0.10 & 49 & 0.66 & 0.59 & 0.01 & 0.60 & 0.70 & 0.02\\
+Spatial457 & 50 & 0.61 & 0.62 & 0.11 & 0.60 & 0.62 & 0.12 & 15 & 0.36 & 0.20 & -0.04 & 0.84 & 0.91 & -0.01\\
+\bottomrule
+\end{tabular}
+\end{table}

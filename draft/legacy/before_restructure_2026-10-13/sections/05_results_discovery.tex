@@ -1,0 +1,69 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Discovery choices reshape which heads are found}
+\label{sec:mechanism-main}
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/fig_12cell_overlap_heatmap_main.pdf}
+\vspace{-2mm}
+\caption{Top-100 head overlap between all 12 discovery settings, Qwen3-VL-8B. The same
+query and attention source agree across corpora (e.g.\ cm-/co-ref-qsp share 85/100), while
+changing the attention source moves most of the set (cm-ord-last vs.\ cm-ref-qsp: 38/100;
+minimum 26/100).}
+\label{fig:overlap-12cell}
+\end{figure}
+
+
+Two random halves of the same discovery data share 96--99 of the top-100 heads, but changing
+the corpus keeps a median of 84 (78--91), the query type 55 (35--79) and the attention source
+49 (36--79) at the same sample size (Table~\ref{tab:noise-main}, Figure~\ref{fig:overlap-12cell}). To isolate the attention
+source we hold corpus and layout fixed (200 COCO strips) and cross query type with source
+(Table~\ref{tab:crossover-main}). Gaze Heads' own query read from the query span instead of
+the last token overlaps the retrieval-style native sets ($10/20$, $14/20$) more than native
+\vir\ ($7/20$); switching the query with the source fixed at the last token drops overlap with
+native \vir\ from 19 to 5. The two levers are of similar size, and the corpus matters least.
+The published families are near-disjoint at top-20 on this model (2/20) but overlap
+$25$--$86$/100 at top-100 on seven other models (Appendix~\ref{app:visual-verification}).
+
+\begin{table}[h]
+\centering
+\begin{minipage}[t]{0.485\linewidth}
+\centering\vspace{0pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+What changes & Pairs & Shared (of 100) & Of ceiling \\
+\midrule
+nothing (two random halves) & 10 & $96$--$99$ & $1.00$ \\
+corpus & 5 & $84$ [$78$--$91$] & $0.86$ \\
+query type & 4 & $55$ [$35$--$79$] & $0.56$ \\
+attention source & 8 & $49$ [$36$--$79$] & $0.50$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{How much the top-100 set changes with each discovery choice: median [range]
+over pairs of settings at 200 strips per half; ``of ceiling'' divides by the split-half overlap
+(Appendix~\ref{app:noise-ceiling}).}
+\label{tab:noise-main}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\centering\vspace{0pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+& \multicolumn{3}{c}{overlap with native set} \\
+\cmidrule(lr){2-4}
+Query + attention source & ord-last & ref-qspan & ref-out \\
+\midrule
+ordinal + last (\vir) & $\mathbf{19}$ & $2$ & $5$ \\
+ordinal + query span & $7$ & $10$ & $14$ \\
+referring + query span (\virrq) & $2$ & $\mathbf{13}$ & $5$ \\
+referring + last & $5$ & $5$ & $7$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Top-20 overlap (of 20) between crossover head-sets on the same 200 COCO strips
+and each native head-set. Bold: the row's own native score (Appendix~\ref{app:d17}).}
+\label{tab:crossover-main}
+\end{minipage}
+\end{table}

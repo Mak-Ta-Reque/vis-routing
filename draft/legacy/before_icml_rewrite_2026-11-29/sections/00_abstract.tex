@@ -1,0 +1,23 @@
+\begin{abstract}
+Attention heads that look at the image region named in a question are now used to steer, ground and
+explain vision-language models (VLMs). Such heads are found with an attention score and then
+validated by steering them or by masking them. Yet a score shows only where a head looks, and the two
+validations ask different questions: whether we can control the answer with the heads, and whether
+the model needs them. We take this pipeline apart on Qwen3-VL-8B. Crossing the three choices inside
+the score (the question type, the image corpus and the tokens whose attention is read, the
+\emph{attention source}) gives 12 head-sets. We test each one with both validations on image grids in
+which the answer depends on a single cell, against many random head-sets drawn from the same layers.
+Three findings emerge. First, the attention source and the question type, far more than the corpus,
+decide which heads are found: a change of source keeps a median of 49 of the top 100 heads, while two
+halves of the same data share 96--99. Second, the model needs the heads found from the query or the
+answer, whose knockout removes $18$--$47\%$ of the possible effect, more than any of 250 random
+head-sets, but barely needs the heads found from the last token ($\le2.4\%$). Third, steering at the
+default strength of prior work fails: on Qwen the edit removes the attention of the heads to the
+prompt, and random head-sets then steer as well as discovered ones; on Gemma it breaks the answer
+format. At a weak strength, or with an edit that only
+removes attention, steering and knockout single out the same heads. All results hold on 187 held-out
+grids, on Qwen3-VL-4B and on Gemma-4, and the knockout and steering results hold for four models from
+two families on three further datasets. Whether a head matters also depends on the test: activation patching makes
+two last-token head-sets necessary. We distill these results into a short checklist for validating
+visual heads.
+\end{abstract}

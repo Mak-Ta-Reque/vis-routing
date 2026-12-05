@@ -1,0 +1,27 @@
+\begin{tabular}{llcccccc}
+\toprule
+Setting & Edit & \multicolumn{3}{c}{$\beta{=}3$} & \multicolumn{3}{c}{$\beta{=}10^4$} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ & & $S$ & random max & text & $S$ & random max & text \\
+\midrule
+cm-ref-qsp & original & .88$^\ast$ & .01 & .55 & .18$^\ast$ & .18 & .00 \\
+ & boost only & .58$^\ast$ & .02 & .55 & .19 & .19 & .00 \\
+ & text-preserving & .76$^\ast$ & $-$.05 & .84 & .81$^\ast$ & $-$.04 & .84 \\
+ & suppress only & .60$^\ast$ & $-$.01 & .91 & .92$^\ast$ & $-$.00 & .92 \\
+\midrule
+co-ref-qsp & original & .75$^\ast$ & .47 & .55 & .20 & .31 & .00 \\
+ & boost only & .27 & .40 & .56 & .21 & .31 & .00 \\
+ & text-preserving & .67$^\ast$ & .22 & .82 & .81$^\ast$ & .24 & .82 \\
+ & suppress only & .40$^\ast$ & .09 & .89 & .88$^\ast$ & .15 & .90 \\
+\midrule
+cm-ord-last & original & .32$^\ast$ & .02 & .76 & .01 & .32 & .00 \\
+ & boost only & .16$^\ast$ & .00 & .76 & .01 & .32 & .00 \\
+ & text-preserving & .32$^\ast$ & .02 & .92 & .36$^\ast$ & .03 & .92 \\
+ & suppress only & .21$^\ast$ & .02 & .96 & .31$^\ast$ & .02 & .96 \\
+\midrule
+co-ord-last & original & .02 & .15 & .80 & .15 & .62 & .00 \\
+ & boost only & $-$.04 & .12 & .79 & .15 & .62 & .00 \\
+ & text-preserving & .13$^\ast$ & .10 & .93 & .18$^\ast$ & .12 & .93 \\
+ & suppress only & .06$^\ast$ & .04 & .97 & .09$^\ast$ & .05 & .97 \\
+\bottomrule
+\end{tabular}

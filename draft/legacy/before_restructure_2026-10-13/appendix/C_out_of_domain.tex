@@ -1,0 +1,125 @@
+\section{Out-of-domain and cross-model evaluation}
+\label{app:d20}
+
+This section evaluates the head-sets of Table~\ref{tab:ncs-vs-cers} on benchmarks that share
+no images or prompts with the discovery corpora. We use the four query-span head-sets (flat
+top-100), each against a single layer-matched random draw, on eight datasets: MathVista,
+CountBenchQA, CVBench, MMStar, SpatialRGPT, Spatial457, VAW-attribute, and ImageNet ($300$
+distinct classes). \cers\ uses $2\times2$ composites of four independent real examples
+(Appendix~\ref{app:pointing}), with every option a full (question, answer) pair; NCS uses the
+matched/mismatched single-image design of \S\ref{sec:necessity-method}, with distractor options
+of the correct answer's coarse type (boolean, numeric or free text). The NCS pair builder
+targets $80$ pairs per dataset and skips a draw when too few type-matched distractors or no
+valid mismatched image exist, giving $563$ pairs (MMStar 74, SpatialRGPT 54, Spatial457 35,
+all others 80); no filtering on model correctness is applied.
+
+\textbf{Baseline audit.} Before the head-set evaluation we ran an audit ($N{=}400$/dataset,
+Table~\ref{tab:d20-audit}). For \cers, the oracle condition (grid cell named in the prompt)
+should approach $1$ and the floor condition (blank image) should sit at $0.25$; for NCS the
+mismatched arm should sit at $0.25$. SpatialRGPT's oracle is $0.28$ (its region markers do not
+survive compositing), CVBench's and Spatial457's are $0.63$ and $0.57$, and the NCS mismatched
+arm is above chance on MathVista ($0.73$), CVBench ($0.61$), Spatial457 ($0.53$), SpatialRGPT
+($0.47$) and VAW ($0.47$). Causes include skewed answer vocabularies (CVBench's answer is ``1''
+on about $80\%$ of items), boolean-heavy answer spaces (Spatial457's answer is ``False'' on
+$53\%$ of items), and duplicate or near-synonymous options from the type-matched sampler.
+Content-free calibration \citep{zhao2021calibrate} brings the mismatched arm near chance for
+four of the five (not SpatialRGPT); we report the uncalibrated pipeline and compare every
+discovered set with a random set scored on the same items.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Out-of-domain baseline audit, Qwen3-VL-8B, $N{=}400$/dataset. Oracle: target cell named
+in the prompt (expect $\approx1$). Floor: blank image (expect $0.25$). Matched/mismatched: NCS
+arms without intervention (expect $\approx1$ / $0.25$). Bold: outside the expected range.}
+\label{tab:d20-audit}
+\begin{tabular}{lcccc}
+\toprule
+Dataset & \cers\ oracle & \cers\ floor & NCS matched & NCS mismatched \\
+\midrule
+MathVista & $0.885$ & $0.275$ & $0.870$ & $\mathbf{0.730}$ \\
+CountBenchQA & $0.950$ & $0.302$ & $0.897$ & $0.220$ \\
+CVBench & $\mathbf{0.632}$ & $0.268$ & $0.740$ & $\mathbf{0.605}$ \\
+MMStar & $0.815$ & $0.273$ & $0.935$ & $0.367$ \\
+SpatialRGPT & $\mathbf{0.282}$ & $0.230$ & $0.492$ & $\mathbf{0.470}$ \\
+Spatial457 & $\mathbf{0.573}$ & $0.217$ & $0.735$ & $\mathbf{0.527}$ \\
+VAW & $0.807$ & $0.253$ & $0.780$ & $\mathbf{0.468}$ \\
+ImageNet & $0.993$ & $0.237$ & $1.000$ & $0.247$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Out-of-domain \cers\ and NCS, pooled over the eight datasets, Qwen3-VL-8B ($N{=}1280$
+per head-set for \cers, $563$ pairs for NCS; flat top-100). Each discovered set is followed by
+its single layer-matched random draw. 95\% intervals: $t$ over items (\cers), bootstrap (NCS).}
+\label{tab:d20-cers}
+\begin{tabular}{lcc}
+\toprule
+Head-set & \cers\ [95\% CI] & NCS [95\% CI] \\
+\midrule
+cm-ref-qsp & $\mathbf{0.288}$ [$0.272$, $0.304$] & $\mathbf{0.225}$ [$0.188$, $0.264$] \\
+\quad random & $-0.117$ [$-0.135$, $-0.100$] & $0.020$ [$0.001$, $0.039$] \\
+co-ref-qsp & $0.092$ [$0.078$, $0.107$] & $0.211$ [$0.175$, $0.249$] \\
+\quad random & $0.009$ [$-0.004$, $0.021$] & $0.023$ [$0.008$, $0.037$] \\
+co-ord-qsp & $0.271$ [$0.257$, $0.286$] & $0.161$ [$0.127$, $0.196$] \\
+\quad random & $-0.141$ [$-0.158$, $-0.124$] & $0.011$ [$-0.003$, $0.026$] \\
+cm-ord-qsp & $0.216$ [$0.202$, $0.229$] & $0.143$ [$0.109$, $0.176$] \\
+\quad random & $-0.100$ [$-0.115$, $-0.085$] & $0.017$ [$0.004$, $0.029$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each discovered set's \cers\ and NCS interval lies above its random draw's. Three of the four
+random draws have negative \cers\ ($-0.10$ to $-0.14$); relative to zero, the discovered sets'
+\cers\ is $0.09$--$0.29$. Three of the four random draws have NCS slightly above zero
+($0.017$--$0.023$). ImageNet, the dataset that passes the audit cleanly, shows the largest
+discovered-vs.-random separation on \cers; on NCS the largest is CountBenchQA, which contributes
+a large share of the pooled NCS difference.
+
+\subsection{Five further models}
+\label{app:crossmodel}
+
+We repeat the out-of-domain evaluation on five further models with head-sets discovered anew
+per model (flat top-100; the six settings of Table~\ref{tab:crossmodel-full}), each against one
+layer-matched random draw. Models whose chat template reasons by default (Qwen3.5-9B) are run
+with thinking disabled, so the forced-letter readout scores the answer letter rather than the
+first token of a reasoning trace. InternVL3.5-14B is loaded in 4-bit (NF4).
+Table~\ref{tab:crossmodel-main} summarizes this table.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Out-of-domain \cers\ / NCS of the discovered set, with its single layer-matched random
+draw in parentheses, five further models (flat top-100, $N{=}1280$ \cers, $563$ NCS pairs).}
+\label{tab:crossmodel-full}
+\begin{tabular}{lccccc}
+\toprule
+Setting & Qwen3-VL-4B & Qwen3.5-9B & Gemma-4-E4B & Ovis1.5-8B & InternVL3.5-14B \\
+\midrule
+\multicolumn{6}{l}{\textit{\cers}} \\
+cm-ref-qsp & $.098$ ($-.022$) & $-.003$ ($-.038$) & $.001$ ($.035$) & $.011$ ($-.026$) & $.246$ ($.135$) \\
+co-ref-qsp & $.070$ ($-.041$) & $-.017$ ($-.041$) & $-.005$ ($.004$) & $.013$ ($-.003$) & $.341$ ($-.031$) \\
+co-ord-qsp & $.154$ ($-.021$) & $-.017$ ($.040$) & $.000$ ($.038$) & $.005$ ($-.035$) & $.228$ ($.071$) \\
+cm-ord-qsp & $.090$ ($-.041$) & $-.034$ ($.028$) & $.007$ ($-.026$) & $.014$ ($-.014$) & $.288$ ($.102$) \\
+co-ref-out & $-.015$ ($-.020$) & $-.024$ ($.018$) & $-.002$ ($-.020$) & $.001$ ($-.001$) & $.379$ ($-.176$) \\
+cm-ord-last & $.006$ ($-.053$) & $-.047$ ($.035$) & $-.010$ ($.075$) & $.049$ ($.088$) & $.205$ ($-.020$) \\
+\midrule
+\multicolumn{6}{l}{\textit{NCS}} \\
+cm-ref-qsp & $.140$ ($.015$) & $.226$ ($.029$) & $.366$ ($.097$) & $.204$ ($.018$) & $.076$ ($.004$) \\
+co-ref-qsp & $.211$ ($.021$) & $.217$ ($.025$) & $.378$ ($.076$) & $.254$ ($.023$) & $.081$ ($.033$) \\
+co-ord-qsp & $.158$ ($.022$) & $.224$ ($.043$) & $.402$ ($.070$) & $.211$ ($.005$) & $.071$ ($.023$) \\
+cm-ord-qsp & $.161$ ($.032$) & $.218$ ($.030$) & $.401$ ($.071$) & $.220$ ($.007$) & $.084$ ($.018$) \\
+co-ref-out & $.159$ ($.006$) & $.231$ ($.043$) & $.388$ ($.081$) & $.236$ ($.012$) & $.133$ ($.015$) \\
+cm-ord-last & $.010$ ($.002$) & $.223$ ($.060$) & $.022$ ($.035$) & $.024$ ($.004$) & $.024$ ($.012$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 25 query-span and output-token sets exceed their random draw on NCS. Steering is
+model-dependent: \cers\ is within $\pm0.05$ of zero for every set on Qwen3.5-9B, Gemma-4-E4B and
+Ovis1.5-8B, while InternVL3.5-14B shows large values ($0.21$--$0.38$) with single random draws
+up to $0.135$.

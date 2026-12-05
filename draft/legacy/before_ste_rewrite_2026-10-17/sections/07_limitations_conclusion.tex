@@ -1,0 +1,14 @@
+\vspace{-3mm}\paragraph{Limitations.}
+\label{sec:limitations}
+The 12-setting design is run on two Qwen3-VL models, with out-of-domain (five further
+models) and pointing-suite (eight models) checks that use one random draw per head-set. The grid
+items are ImageNet photos with a single, nameable object per cell. Masking is attention knockout;
+the patching checks, the size sweep (50 items) and the decomposition (100 items) were run on one
+model, and none of the necessity tests is mean ablation. The controls for row-restricted masking,
+attention-matched random sets and shared heads were run on the earlier 400-item test only.
+
+\vspace{-4mm}\paragraph{Conclusion.}
+The attention source and query type shape which heads are found and how much the model needs
+them: query-span and output-token head-sets are necessary and, at a weak push, steerable, while
+last-token head-sets are at most weakly necessary under attention knockout, on held-out items and on a
+second model, although patching their outputs shows that two of them carry the cell's content.

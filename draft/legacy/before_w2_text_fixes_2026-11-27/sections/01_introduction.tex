@@ -1,0 +1,76 @@
+\section{Introduction}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_overview.pdf}
+\caption{Overview. \textbf{(1) Discovery.} Two question types (ordinal and referring), three
+attention sources (last prompt token, query-span tokens, generated answer tokens) and two corpora
+(comics and COCO) give 12 discovery scores. For each score, we ask about one region $p$ of a
+six-panel strip. We record the attention that each head sends to $p$, and we rank the heads. The
+head-set $S$ is the top 100 heads. Layer-matched random head-sets are the controls.
+\textbf{(2) Tests.} Each $S$ and its controls get the same two tests on screened $2\times2$
+grids. \emph{Steerability} (\rsc, Eq.~\ref{eq:cers-grid}): steer $S$ to one cell. The figure marks
+the cell of the answer $c$ and the cell of a distractor $d$. The score steers to every cell in turn. \emph{Necessity} ($\mathrm{RKC}_{\mathrm{grid}}$, Eq.~\ref{eq:ncs-grid}):
+mask the attention of $S$ to one cell (a distractor's cell or the answer's cell). The bars show
+$P(c)$ for $S$ and for a random head-set on one real item. We always read both scores against
+layer-matched random head-sets (\S\ref{sec:ncs-main-result}).}
+\label{fig:method-overview}
+\end{figure}
+
+A vision-language model (VLM) reads an image and a prompt. It writes an answer through many
+attention heads \citep{vaswani2017attention,alayrac2022flamingo}. Many studies find small sets of
+heads that look at the image, or at the region that a question names
+\citep{bi2025unveiling,kang2025localization,kim2025interpreting,sun2026core,gazeheads2026,vrh2026}.
+They use these heads to ground answers and to reduce hallucination
+\citep{kang2025localization,sandhu2026targeting}. Most studies find the heads with an
+attention score. The score shows where a head looks. It does not show that the model uses the head.
+To show use, a test must change the head.
+
+Two tests answer two different questions. \emph{Steering} changes where a head-set looks for one
+forward pass. We add attention to one image region and remove it from the other regions. The
+question is: can we use the heads to control the answer? We call this \emph{steerability}.
+\emph{Masking} stops a head-set from looking at an image region. The question is: does the model
+need the heads? We call this \emph{necessity}. The two properties are independent. A head-set can
+control the answer when the model does not need it. A head-set can be necessary when it is too
+redundant to steer alone. We therefore score each head-set with both tests, as \rsc\ and RKC
+(Figure~\ref{fig:method-overview}).
+
+Earlier studies validate heads in different ways. Some describe the attention patterns
+\citep{bi2025unveiling}. Some remove top-ranked heads and compare them with lower-ranked heads
+\citep{sun2026core}. Some compare with random heads from the same layers
+\citep{sandhu2026targeting}. Two recent studies show the problem. One validates by steering
+\citep{gazeheads2026} and one validates by masking \citep{vrh2026}. Each uses one random draw of
+heads as the control. The studies differ in test, task, metric and control, so we cannot compare
+their results. Neither study varies the design choices inside its own score.
+
+We vary all three choices in the score: two question types, three attention sources and two
+corpora. This gives 12 head-sets. We apply both tests to each head-set. We read the probability of
+the four answer letters from one forward pass. We do not generate text and we do not use a judge.
+We compare each head-set with many random head-sets that have the same number of heads in each
+layer. We have five results.
+\begin{enumerate}
+\item \textbf{The attention source and the question type change which heads we find}
+(\S\ref{sec:mechanism-main}). Of the top 100 heads, a median of 49 (range 36--79) stay when we
+change the source. For the question type the median is 55 (35--79), and for the corpus it is 84
+(78--91). Two random halves of the same data share 96--99.
+\item \textbf{Necessity follows the attention source} (\S\ref{sec:ncs-main-result}). Masking the
+target cell from a query-span or output-token head-set removes $18$--$47\%$ of the possible effect.
+Each of these head-sets scores higher than all 250 random head-sets. Last-token head-sets remove at
+most $2.4\%$. For each item, the difference between query-span and last-token head-sets is $0.30$ of
+the ceiling ($p{=}8{\times}10^{-25}$).
+\item \textbf{Steering is specific only at a weak strength} (\S\ref{sec:ncs-main-result}). At the
+default strength ($\beta{=}10^4$), no head-set steers better than its random head-sets (rank
+$p\ge0.095$). Single random draws range from $-0.32$ to $+0.76$. A single draw therefore cannot place a head-set in
+this range. At $\beta{=}3$, the eight query-span and output-token head-sets reach $51$--$88\%$ of
+the possible effect and pass Holm correction. Three of the four last-token head-sets do not
+separate from random head-sets. Both results hold on held-out grids and on Qwen3-VL-4B.
+\item \textbf{What the necessity effect needs} (\S\ref{sec:needs}). Steering needs few heads.
+Necessity needs many heads. It needs the heads that all eight head-sets share, together with the
+heads that are specific to one set. The result for last-token head-sets depends on the test. Masking
+shows no necessity. Patching the outputs of two of these head-sets shows necessity.
+\item \textbf{A protocol for reports on visual heads} (\S\ref{sec:discussion}). A steering claim
+needs many random draws and more than one strength, because single draws are wide. A necessity
+claim needs a control that separates a targeted effect from general damage, and it needs a leak
+screen of the items. A report must name the test, because masking and patching can give different
+answers.
+\end{enumerate}

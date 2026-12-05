@@ -1,0 +1,118 @@
+\section{Discovery Scores and Causal Tests}
+\label{sec:method}
+
+\subsection{Discovery scores and the attention source}
+\label{sec:discovery}
+
+A discovery score ranks heads by how much attention they send to the image tokens of a
+known target region $T$ while the model processes a query. For head $(\ell,h)$,
+\begin{equation}
+\label{eq:discovery}
+M_{\ell,h} \;=\; \mathbb{E}_{x}\Big[\tfrac{1}{|Q_x|}\textstyle\sum_{i\in Q_x}\sum_{j\in T_x} A^{(\ell,h)}_{ij}(x)\Big],
+\end{equation}
+where $A^{(\ell,h)}(x)$ is the head's attention matrix on example $x$ and $Q_x$ is the set of
+\emph{source} positions: the attending rows of $A$ that are averaged. The score bundles three choices. The
+\textbf{query} is either \emph{ordinal} (``What is happening in the $N$-th panel from the
+left?'', asked once for every panel of every strip) or \emph{referring} (``Find the
+truck.'', asked once per strip). The \textbf{attention source} $Q_x$ is the last prompt token
+(\textsc{last}), the query-span tokens (\textsc{qspan}), or the generated answer tokens
+(\textsc{out}). The \textbf{corpus} supplies images and target regions; our corpora are
+$1\times6$ horizontal strips of comic panels or COCO photos (``strips''). Gaze Heads use
+ordinal + last-token, which we call \vir; our implementation matches an independent re-implementation
+of their score exactly (100/100 top-100 overlap on the same corpus). The visual-retrieval-head score uses referring +
+query-span (\virrq) or referring + output-token (\virro); \citet{vrh2026} report the
+output-token variant as their best. The levels of each factor are taken from these two papers
+rather than chosen freely: both query types and all three attention sources are their native
+choices, the comics corpus is Gaze Heads' discovery data, and COCO photos with object boxes are
+the grounding data of our visual-retrieval-head reproduction. Crossing them makes every
+published setting one of the 12. Head-sets are the
+top-$k$ heads of $M$, either flat over the whole matrix or with a fixed per-layer quota
+$k_{\mathrm{per\_layer}}$ (Appendix~\ref{app:algorithm}); the size and rule used for every
+table are listed in Appendix~\ref{app:protocol}. Figures use the axis labels
+``ord-last'', ``ref-qspan'', and ``ref-out'' for \vir, \virrq, and \virro\ respectively;
+Appendix~\ref{app:twelvecell-method} defines all 12 settings.
+
+\subsection{Steerability: the \cers\ contrast}
+\label{sec:steerability}
+
+Each test image is split into $n{=}4$ regions ($2\times2$). Each answer option
+$o\in\{A,B,C,D\}$ corresponds to one region $\rho(o)$: on the pointing suite the letters label
+the cells, and on the ImageNet grid the options are the four photos' class names in random
+order, so $\rho(o)$ is the cell showing option $o$'s class. We read the next-token
+probabilities of the four letter tokens, renormalized to sum to one ($P(\cdot)$, the
+\emph{forced probability}), from one forward pass; no text is generated and no judge is used.
+Steering head-set $S$ toward region $r$, written $\mathrm{do}(S,r)$, adds a bias to the
+pre-softmax attention logits of every head in $S$ at every attention row:
+\begin{equation}
+\label{eq:steer}
+\tilde{z}^{(\ell,h)}_{ij} = z^{(\ell,h)}_{ij} + \beta\,\big(\mathbf{1}[j\in I_r] - \mathbf{1}[j\in I\setminus I_r]\big),\qquad (\ell,h)\in S,
+\end{equation}
+where $I$ is the set of image-token positions, $I_r$ those of region $r$, and $\beta=10^4$;
+this boost/suppress form and strength are the defaults of the released Gaze Heads code
+\citep{gazeheads2026}, and masking uses the same $\beta$.
+With correct letter $c$ and a random distractor $d\neq c$, the
+\textbf{Contrastive Evidence-Region Steering score} (\cers) is
+\begin{equation}
+\label{eq:cers}
+\mathrm{CERS}(S) \;=\; \mathbb{E}\Big[\, P\big(c \mid \mathrm{do}(S, \rho(c))\big) \;-\; P\big(c \mid \mathrm{do}(S, \rho(d))\big) \,\Big],
+\end{equation}
+(Figure~\ref{fig:method-overview}; worked example in Appendix~\ref{app:cers-ncs-diagram}). Both terms use
+the same image, prompt and letter order and the same intervention, so the model's unsteered
+preference for $c$ and any direction-independent side effect cancel. \cers\ measures
+steerability, not sufficiency: every other head still sees the whole image. Random heads can steer
+too (\S\ref{sec:sanity-check}), so \cers\ is always read against random head-sets.
+
+\subsection{Necessity: the NCS masking contrast}
+\label{sec:necessity-method}
+
+Steerability does not imply necessity: a head-set may redirect the answer when steered without
+being required during normal computation. We therefore use a complementary masking
+intervention, $\mathrm{do}(S,\varnothing)$, which adds $-\beta$ to the attention logits of the heads
+in $S$ toward image tokens in one forward pass; all other heads, all attention to text, the weights
+and the inputs are unchanged.
+
+We apply the same masking to two image conditions of a four-way ImageNet multiple-choice
+question (MCQ; ``Which of the following is shown in this image?'', letter order randomized). The
+\emph{matched} image $x^{+}$ shows the correct class. The \emph{mismatched} image $x^{-}$ is an
+independently sampled photograph of a class excluded from all candidate answers and therefore
+provides no evidence for any option. The \textbf{Necessity Contrast Score} is
+\begin{multline}
+\label{eq:ncs}
+\mathrm{NCS}(S) = \mathbb{E}\Big[\big\{P(c \mid x^{+}) - P(c \mid x^{+}, \mathrm{do}(S,\varnothing))\big\}\\
+ - \big\{P(c \mid x^{-}) - P(c \mid x^{-}, \mathrm{do}(S,\varnothing))\big\}\Big].
+\end{multline}
+Because no option is shown in $x^{-}$, the correct option is exchangeable with the distractors,
+so that arm stays at chance with or without masking (empirically $0.22$; masking changes it by
+at most $\pm0.013$ in all 12 settings, Appendix~\ref{app:d19}). NCS therefore measures the drop
+in $P(c)$ caused by masking $S$ when the evidence is visible. A positive NCS means that the model
+needs the image attention of $S$ to answer; because masking any heads could reduce $P(c)$, every
+NCS is read against random head-sets and against head-sets built to cause generic damage.
+Attention-sink heads, text-heavy heads, whole layers and random sets of 200 or 400 heads score
+NCS $-0.001$ to $0.025$ against $0.125$, and a variant whose control arm is a text-solvable
+question gives $0.002$--$0.010$ against $0.112$, although masking those sets' text attention
+lowers that arm by $0.23$--$0.78$ (Appendix~\ref{app:e2-stress}).
+
+\textbf{Grid variant.} Table~\ref{tab:clean-grid-main} and Figure~\ref{fig:method-overview} also use
+a leak-screened $2\times2$ grid (199 of 248 candidate grids pass a 16-variant randomisation check
+for text and grid-context leaks; Appendix~\ref{app:clean-grid}), every score averaged over 4
+option-letter rotations. Steerability steers $S$ to every cell in turn, comparing each class with
+itself so its unsteered preference cancels; necessity uses the located, one-correct-option
+question and $\mathrm{hide}(S,r)$, masking $S$'s attention to cell $r$ only:
+\begin{align}
+\mathrm{CERS}_{\mathrm{grid}}(S)&=\mathbb{E}\Big[\tfrac{1}{4}\textstyle\sum_j\big(P(\mathrm{class}_j\mid\mathrm{do}(S,j))-\tfrac{1}{3}\sum_{i\neq j}P(\mathrm{class}_j\mid\mathrm{do}(S,i))\big)\Big], \label{eq:cers-grid}\\
+\mathrm{NCS}_{\mathrm{grid}}(S)&=\mathbb{E}\Big[\tfrac{1}{3}\textstyle\sum_{i\neq t}P\big(c\mid\mathrm{hide}(S,i)\big)-P\big(c\mid\mathrm{hide}(S,t)\big)\Big]. \label{eq:ncs-grid}
+\end{align}
+Both are also reported normalised by an item-specific ceiling (the same contrast with the image
+edited instead of the heads), so $0$ is no effect and $1$ matches editing the image directly.
+
+\subsection{Leak-audited benchmark conversion}
+\label{sec:benchmark-conversion}
+
+We convert VQA benchmarks into the $2\times2$ format either by \textbf{image retrieval} (a
+different photo per cell) or by \textbf{same-image overlay} (one image, cells differ only in
+an overlaid answer banner). CV-Bench, MMStar, MathVista and CountBenchQA were answerable well
+above chance without the target cell under image retrieval and were moved to overlay
+(Appendix~\ref{app:datasets}). Because a
+chance-level baseline does not rule out every shortcut, the pointing suite also builds, from
+each benchmark, grids of four independent real examples (\S\ref{sec:main-result},
+Appendix~\ref{app:pointing}).

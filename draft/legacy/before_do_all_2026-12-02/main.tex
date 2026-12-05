@@ -1,0 +1,68 @@
+\documentclass{article}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+% ICML 2027 style is not released yet; icml2026.sty is the placeholder (swap when the 2027 kit appears).
+\usepackage{icml2026}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{caption}
+
+\newcommand{\vir}{\textsc{ord-last}}
+\newcommand{\virrq}{\textsc{ref-qspan}}
+\newcommand{\virro}{\textsc{ref-out}}
+\newcommand{\rsc}{\textsc{RSC}}
+\newcommand{\rkc}{\textsc{RKC}}
+\newcommand{\ate}{\textsc{ATE}}
+
+\setlength{\textfloatsep}{7pt plus 1pt minus 2pt}
+\setlength{\floatsep}{5pt plus 1pt minus 2pt}
+\setlength{\intextsep}{5pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 1pt minus 2pt}
+\captionsetup{skip=2pt}
+
+\icmltitlerunning{Finding the Heads That Steer or Block What a VLM Sees}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Finding the Heads That Steer or Block What a Vision-Language Model Sees}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@example.com}
+  \icmlkeywords{vision-language models, attention heads, interpretability, steering, knockout}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/08_statements}
+
+\bibliography{references,references_related}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+\input{appendix/00_overview}
+\input{appendix/A_grid}
+\input{appendix/B_discovery_overlap}
+\input{appendix/E_method_details}
+
+\end{document}

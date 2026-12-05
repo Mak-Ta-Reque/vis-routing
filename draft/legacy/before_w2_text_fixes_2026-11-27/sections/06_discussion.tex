@@ -1,0 +1,17 @@
+\vspace{-1mm}\section{Discussion and Recommendations}
+\label{sec:discussion}
+\vspace{-1mm}
+
+The main result is about the discovery scores. The tokens whose attention we read and the type of
+question change which heads a score finds. They also change how much the model needs these heads. A
+claim to have found ``the'' visual routing heads of a model must state three things. These are the
+attention source, the question type and the corpus. Steering and necessity agree when the steering
+is weak enough to keep the attention pattern of the head. At the default strength, steering replaces
+this pattern, and random head-sets steer as well as discovered head-sets. The answer to ``is this head
+necessary?'' also depends on the test. Masking and patching give different answers for last-token
+head-sets. A report must name the test. We make four recommendations. \textbf{(i)} Compare each
+head-set with many random draws that match the layers, and steer at more than one strength. Random
+baselines for steering are wide. \textbf{(ii)} Apply the intervention to the evidence region and to
+other regions, and take the difference. General damage then cancels. \textbf{(iii)} Screen each item
+for answers that the model can find from the option text or by elimination. Balance the option
+letters. \textbf{(iv)} Fix the analysis before you score held-out items.

@@ -1,0 +1,92 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Discovery scores and the attention source}
+\label{sec:discovery}
+
+A discovery score ranks heads by the attention that they send to the image tokens of a known target
+region $T$ while the model reads a query. For head $(\ell,h)$,
+\begin{equation}
+\label{eq:discovery}
+M_{\ell,h} \;=\; \mathbb{E}_{x}\Big[\tfrac{1}{|Q_x|}\textstyle\sum_{i\in Q_x}\sum_{j\in T_x} A^{(\ell,h)}_{ij}(x)\Big],
+\end{equation}
+where $A^{(\ell,h)}(x)$ is the attention matrix of the head on example $x$ and $Q_x$ is the set of
+\emph{source} positions, the rows of $A$ that are averaged. Every published score fixes three choices.
+The \textbf{query} is \emph{ordinal} (``What is happening in the $N$-th panel from the left?'') or
+\emph{referring} (``Find the truck.''). The \textbf{attention source} $Q_x$ is the last prompt token
+(\textsc{last}), the tokens of the query (\textsc{qspan}) or the generated answer tokens
+(\textsc{out}). The \textbf{corpus} is a set of $1\times6$ strips of comic panels or of COCO photos.
+We take every level from two published scores and cross them, so that each published score is one of
+our 12 settings: ordinal + last token (\vir) is the score of Gaze Heads \citep{gazeheads2026}, and
+referring + query span (\virrq) and referring + output token (\virro) are the scores of visual
+retrieval heads \citep{vrh2026}. A head-set $S$ is the top $k$ heads of $M$, ranked over all heads
+(Appendix~\ref{app:algorithm}).
+
+\subsection{Test items that depend on one region}
+\label{sec:items}
+
+A validation can only show use if the model needs the image region to answer. We therefore build test
+images as $2\times2$ grids of four ImageNet photos, one per cell, and keep a grid only if it passes a
+leak screen: the model must name the target when its cell is visible, and must fail when that cell, or
+the whole image, is gray (Appendix~\ref{app:leak-screen}). The screen removes grids that the model can
+answer from the option text or by elimination. The model answers a four-option question with a
+letter; we read the probabilities of the four letters from one forward pass and scale them to sum to
+one ($P(\cdot)$), and we average every score over four rotations of the option letters.
+
+\subsection{Steering and knockout as one intervention}
+\label{sec:steerability}
+\label{sec:necessity-method}
+
+Both validations change only the heads of $S$, and we implement them with one operator: a bias $b$
+added to the attention scores that each head in $S$ sends to image tokens, at every attention row,
+with $b{=}0$ on text tokens. The bias multiplies the weight of a token by $e^{b}$ before the softmax
+renormalizes. The two tests differ in the bias pattern, the question and the contrast.
+
+\textbf{Steering} asks whether the heads can control the answer. To steer $S$ to region $r$ we add
+$+\beta$ to the cell and $-\beta$ to the other cells, as in the Gaze Heads code ($\mathrm{do}(S,r)$):
+\begin{equation}
+\label{eq:steer}
+\tilde{z}^{(\ell,h)}_{ij} = z^{(\ell,h)}_{ij} + \beta\,\big(\mathbf{1}[j\in I_r] - \mathbf{1}[j\in I\setminus I_r]\big),\qquad (\ell,h)\in S,
+\end{equation}
+with $I$ the image tokens and $I_r$ those of region $r$. The question, ``Which of the following is
+shown in this image?'', lists the four classes of the grid, so every option is correct and the answer
+follows where the model looks. We steer to each cell $j$ in turn and compare each class only with
+itself, which cancels the preference of the model for one class. This gives the \textbf{Region-Steering
+Contrast},
+\begin{equation}
+\label{eq:cers-grid}
+\mathrm{RSC}_{\mathrm{grid}}(S)=\mathbb{E}\Big[\tfrac{1}{4}\textstyle\sum_j\big(P(\mathrm{class}_j\mid\mathrm{do}(S,j))-\tfrac{1}{3}\sum_{i\neq j}P(\mathrm{class}_j\mid\mathrm{do}(S,i))\big)\Big].
+\end{equation}
+
+\textbf{Knockout} asks whether the model needs the heads to see a region. To hide cell $r$ from $S$ we
+add $-10^4$ to that cell only ($\mathrm{hide}(S,r)$); the head then gives the removed attention to all
+other tokens in proportion to their weights. The question names the target cell $t$ (``Which of the
+following is shown in the top-left cell of this image?''), with the target class $c$ and three classes
+that are not in the grid as options, so the model cannot answer by elimination from the other cells.
+This gives the \textbf{Region-Knockout Contrast},
+\begin{equation}
+\label{eq:ncs-grid}
+\mathrm{RKC}_{\mathrm{grid}}(S)=\mathbb{E}\Big[\tfrac{1}{3}\textstyle\sum_{i\neq t}P\big(c\mid\mathrm{hide}(S,i)\big)-P\big(c\mid\mathrm{hide}(S,t)\big)\Big].
+\end{equation}
+
+We keep the edit of each published validation, because these are the validations that we evaluate,
+and because each question needs its own edit: control needs a push toward a region, while need asks
+only for its loss. The two edits respond differently to strength. Knockout does not change from a bias
+of $-10$ to $-10^4$ (Appendix~\ref{app:beta}), whereas steering depends on $\beta$; we report
+$\beta{=}3$, a sweep, and the effect of the large default strength (\S\ref{sec:why-steer}). Both
+contrasts apply the same edit to the target cell and to another cell, so damage that does not depend on
+the cell cancels. We report each score as a fraction of a ceiling for the item, the same contrast with
+an edit of the image instead of the heads (only cell $j$ visible, or cell $i$ gray), so that $0$ means
+no effect and $1$ means the effect of the image edit. Because the two edits differ, we compare each
+score with random head-sets and across attention sources, never \rsc\ values with RKC values.
+
+\subsection{Random controls and statistics}
+\label{sec:controls}
+
+Random heads can also change the answer, so a discovered head-set is only special if it beats many
+random ones. A layer-matched random head-set has the same number of heads in each layer as $S$ and no
+head of $S$. The rank $p$ is $(b+1)/(R+1)$, where $b$ is the number of random head-sets that score at
+least as high as $S$; this one-sided test asks whether $S$ scores higher than random head-sets, and we
+apply Holm correction over the 12 settings. We fixed the analysis, including $\beta{=}3$, before
+scoring held-out grids, repeat the design on a second model, and check that a repeated run gives the
+same scores (Appendix~\ref{app:repeat}).

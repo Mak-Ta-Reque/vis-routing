@@ -1,0 +1,24 @@
+\begin{abstract}
+Attention heads that look at the image region a question refers to are increasingly used to
+steer, ground and interpret vision-language models (VLMs) and to reduce their hallucinations. They
+are mostly found by ranking heads with
+an attention-pattern score and validated by steering or masking them. We ask how the choices
+inside such a discovery score shape the heads it returns, and which of the two validations
+identifies them. On Qwen3-VL-8B-Instruct we vary the query type, the discovery corpus and the
+token positions whose attention is read (the \emph{attention source}) in a full $2\times3\times2$
+design, and test all 12 head-sets for steerability (\cers) and necessity (NCS) against
+layer-matched random head-sets. \textbf{(1)} The attention source and the query type reshape the
+selected heads far more than the corpus: changing the source keeps a median of 49 of the top-100
+heads, the query 55 and the corpus 84, while two halves of the same data share 96--99.
+\textbf{(2)} Necessity follows the attention source: on leak-screened image grids, hiding the
+target cell from any query-span or output-token head-set removes $18$--$47\%$ of the attainable
+effect and beats all 250 layer-matched random sets, while last-token head-sets, including the
+published Gaze Heads setting, remove at most $2.4\%$ (patching their outputs instead shows two of them to be necessary as well);
+head-sets built to cause generic damage do not reproduce the effect. \textbf{(3)} At the steering strength used in prior work, steering is not
+specific to the discovered heads (rank $p\ge0.14$ against layer-matched random sets); at a weak
+strength the same eight head-sets steer the answer to $51$--$88\%$ of the attainable effect and pass
+Holm correction, while three of four last-token sets do not. Both results replicate on 187
+held-out grids scored after the analysis plan was fixed (every score within $0.021$) and on
+Qwen3-VL-4B with heads discovered anew. We turn
+these findings into a protocol for reporting visual-head discoveries.
+\end{abstract}

@@ -1,0 +1,17 @@
+\vspace{-3mm}\paragraph{Limitations.}
+\label{sec:limitations}
+We run the full 12-setting design on two Qwen3-VL models, and the two tests on two further Gemma
+models and three further datasets. The grid items are ImageNet photos with one
+nameable object in each cell. Our knockout is attention knockout, and we do not use mean ablation. We
+run the patching checks, the size sweep (50 items) and the split into attention weights and values
+(100 items) on one model, and the check of the shared heads covers three head-sets. The strength sweep
+over all 12 settings and the test of the steering edits use 100 items and 10 random head-sets, so they
+give ranks but no Holm correction. Our rank tests are one-sided; a two-sided Holm test over 12 settings
+needs at least 480 random head-sets.
+
+\vspace{-4mm}\paragraph{Conclusion.}
+We asked what visual-head discovery scores find and what the tests used to validate them show. The
+attention source and the question type decide which heads a score finds. Knockout shows that the model
+needs the heads found from the query or the answer, and steering agrees with it only when the edit
+keeps the attention of the heads to the prompt. The choices inside a score and the choice of test
+therefore decide what a study of visual heads can claim, and both should be reported with the result.

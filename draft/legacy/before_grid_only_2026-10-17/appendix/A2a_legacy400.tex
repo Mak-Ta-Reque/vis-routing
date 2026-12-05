@@ -1,0 +1,332 @@
+\section{The earlier formulation: the 400-item test}
+\label{app:legacy400}
+
+Before the leak-screened grid, we scored the 12 head-sets on 400 ImageNet items with two simpler
+contrasts. Both used the default strength $\beta{=}10^4$. The first is \cers\ in the pairwise form
+of Eq.~\ref{eq:cers}. It steers toward the correct cell or toward the cell of one random
+distractor in a $2\times2$ grid. The second is NCS in the matched/mismatched form of
+Eq.~\ref{eq:ncs}. It masks the attention of $S$ to the whole image of a single photo.
+
+Discovery used 400 strips per corpus. The top-100 sets share 97--100 heads with the 600-strip
+sets. We used $R{=}20$ layer-matched random sets, and $R{=}250$ for the two referring +
+query-span settings. We replaced this test for four reasons. (i) The model answers 90 of the 400
+items correctly from the mismatched image alone ($P\ge0.4$). Part of the score then comes from the
+option text and not from the image (Appendix~\ref{app:legacy-clean}). (ii) The mismatched arm of
+NCS stays near chance in expectation, so NCS reduces to the matched drop in expectation (Appendix~\ref{app:d19}).
+(iii) The test did not counterbalance the letters. (iv) With $R{=}20$, no single setting can pass
+Holm correction.
+
+We report the results below for two reasons. They include controls that the grid does not repeat:
+generic damage, attention-matched random sets, row-restricted masking, head-set size, shared
+heads, and image-attention mass. They also show steering at the default strength.
+
+On this test (Table~\ref{tab:ncs-vs-cers}, Figure~\ref{fig:ncs-vs-cers}), all four query-span sets
+have NCS intervals above zero and score higher than all 20 random sets. No last-token set does.
+Per item, query-span sets score higher than last-token sets by $0.083$ ($p{=}6{\times}10^{-10}$).
+The two referring + query-span sets score higher than all 250 random sets by $17$--$19$ control
+SDs. They pass Holm correction (Table~\ref{tab:necessity-checks}).
+
+At $\beta{=}10^4$, steering does not separate the discovered sets from random sets. No discovered
+set scores higher than its layer-matched random sets (rank $p$ $0.14$--$1.0$). Single random draws
+range from $-0.34$ to $+0.84$ (layer-matched) and $-0.36$ to $+0.77$ (any layer). Both referring +
+last-token sets push the model away from the steered cell ($-0.30$, $-0.13$). Image-attention
+mass predicts neither score (Figure~\ref{fig:mass-scores}, Appendix~\ref{app:mass-cers}).
+Necessity acts at the question and option rows (Table~\ref{tab:selection-position},
+Appendix~\ref{app:position}).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{4}{c}{\cers\ (steerability)} & \multicolumn{3}{c}{NCS (necessity)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+& $S$ & layer-matched random & & any-layer random & $S$ & layer-matched random & \\
+Setting & [95\% CI] & mean [95\% CI] & $p$ & mean [95\% CI] & [95\% CI] & mean [95\% CI] & $p$ \\
+\midrule
+cm-ord-last & $-$.003 [$-$.033, .027] & $-$.039 [$-$.147, .069] & .43 & .268 [.171, .364] & $-$.009 [$-$.021, .003] & $-$.002 [$-$.003, .000] & 1.0 \\
+cm-ord-out & .033 [.002, .064] & $-$.079 [$-$.170, .011] & .24 & $-$.028 [$-$.140, .084] & .017 [$-$.010, .044] & .000 [$-$.002, .002] & .048 \\
+cm-ord-qsp & .139 [.111, .167] & .061 [$-$.023, .146] & .33 & .158 [.018, .297] & .043 [.011, .075] & $-$.004 [$-$.006, $-$.001] & .048 \\
+cm-ref-last & $-$.303 [$-$.341, $-$.264] & .303 [.186, .420] & 1.0 & .136 [.005, .267] & .002 [$-$.029, .033] & .001 [$-$.001, .003] & .38 \\
+cm-ref-out & .078 [.053, .103] & .173 [.057, .290] & .62 & .149 [.019, .279] & .030 [$-$.001, .061] & .000 [$-$.002, .002] & .048 \\
+cm-ref-qsp & .173 [.130, .216] & $-$.086 [$-$.176, .003] & .14 & .060 [$-$.082, .203] & \textbf{.116} [.078, .155] & .002 [.001, .003] & .004$^\ast$ \\
+co-ord-last & .159 [.128, .191] & .092 [$-$.004, .189] & .38 & .182 [.089, .275] & $-$.002 [$-$.008, .004] & .000 [$-$.001, .001] & .86 \\
+co-ord-out & .073 [.037, .108] & .025 [$-$.127, .176] & .43 & $-$.006 [$-$.129, .117] & .038 [.005, .071] & .000 [$-$.002, .002] & .048 \\
+co-ord-qsp & .169 [.138, .201] & $-$.056 [$-$.154, .041] & .24 & .104 [.002, .207] & .036 [.002, .070] & $-$.003 [$-$.005, $-$.001] & .048 \\
+co-ref-last & $-$.132 [$-$.154, $-$.109] & .257 [.098, .415] & .81 & .189 [.042, .336] & $-$.002 [$-$.035, .032] & .001 [$-$.001, .004] & .76 \\
+co-ref-out & .102 [.079, .125] & .084 [$-$.018, .185] & .43 & .331 [.203, .459] & .010 [$-$.018, .039] & .001 [$-$.001, .003] & .095 \\
+co-ref-qsp & .148 [.114, .183] & .147 [.024, .271] & .43 & .132 [$-$.006, .270] & \textbf{.126} [.086, .165] & $-$.001 [$-$.002, $-$.001] & .004$^\ast$ \\
+\bottomrule
+\end{tabular}}
+\caption{All 12 settings, Qwen3-VL-8B, flat top-100 heads, $N{=}400$ (cm/co = comics/COCO corpus;
+ord/ref = query; last/qsp/out = attention source). $S$ is the discovered head-set, with a 95\%
+$t$-interval over the 400 items. Random is the mean over 20 random head-sets, either layer-matched
+or drawn from any layer, with a 95\% $t$-interval of that mean over the draws.
+$p$ is the rank $p$ of $S$ among the individual layer-matched sets. Their spread is wider than the
+interval of their mean. $^\ast$250 layer-matched random sets (Holm-adjusted $p{=}0.048$).}
+\label{tab:ncs-vs-cers}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_main_12setting_controls.pdf}
+\vspace{-5mm}
+\caption{Table~\ref{tab:ncs-vs-cers} at a glance. Each dot is a discovered head-set. Each bar is the
+mean $\pm$ SD of its 20 layer-matched random sets. On NCS, the query-span and output-token sets
+lie outside their random bands, which sit at zero. On \cers, every set falls inside or below a wide
+random band.}
+\label{fig:ncs-vs-cers}
+\vspace{-2mm}
+\end{figure}
+
+\begin{table}[t]
+\begin{minipage}[t]{0.40\linewidth}
+\centering\vspace{0pt}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+NCS check, referring + query span & cm & co \\
+\midrule
+discovered set (top-100) & $.116$ & $.126$ \\
+\quad 250 random sets: mean & $.002$ & $-.001$ \\
+\quad effect in control SDs & $17.5$ & $19.2$ \\
+top-20 heads (above all 20 random) & $.036$ & $.015$ \\
+top-160 heads (above all 20 random) & $.160$ & $.145$ \\
+generic-damage sets (App.~\ref{app:e2-stress}) & -- & $\le.025$ \\
+top-100 image-attention heads & -- & $-.002$ \\
+Qwen3-VL-4B / Qwen2-VL-7B & -- & $.054$ / $.029$ \\
+\bottomrule
+\end{tabular}}
+\captionof{table}{Necessity checks on the referring + query-span sets (cm/co = comics/COCO
+discovery). Rows 1--3 compare the discovered set with 250 layer-matched random sets. Rows 4--5 use
+20 and 160 heads. Rows 6--7 use generic-damage and image-heavy head-sets. Row 8 uses two further
+models. The discovered sets score higher than every random set in rows 1--5 and 8. The damage-control
+sets in rows 6--7 stay near zero (Appendix~\ref{app:twelvecell-e1}, \ref{app:e3-ksweep}, \ref{app:e2-stress}, \ref{app:second-model}).}
+\label{tab:necessity-checks}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}
+\centering\vspace{0pt}
+\includegraphics{figures/fig_mass_vs_scores.pdf}
+\captionof{figure}{Image-attention mass does not explain steerability or necessity. The $x$ axis shows
+the mean fraction of the heads' attention on image tokens. The $y$ axis shows \cers\ (left) or NCS
+(right). Grey points are 1{,}200 layer-matched random sets (Appendix~\ref{app:mass-cers}). Diamonds
+are discovered sets. Random \cers\ varies widely at the same mass, and random NCS overlaps at
+${\approx}0$. Discovered sets have 3--6$\times$ the mass, yet they steer within the random range.
+Last-token sets are as image-heavy as query-span sets, but they are not necessary.}
+\label{fig:mass-scores}
+\end{minipage}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{3}{c}{flat top-100: NCS when masked at} & \multicolumn{2}{c}{top-3 heads per layer (108)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Setting & all rows & question/option rows & last row & NCS & \cers\ / random ($p$) \\
+\midrule
+co-ref-qsp & $\mathbf{.126}$ [.086, .165] & $\mathbf{.140}$ [.100, .181] & .000 [$-$.003, .003] & $\mathbf{.046}$ [.013, .078] & .229 / .103 (.38) \\
+co-ord-qsp & $\mathbf{.036}$ [.002, .070] & $\mathbf{.049}$ [.015, .083] & $-$.001 [$-$.005, .002] & $\mathbf{.031}$ [$-$.004, .066] & .207 / $-$.091 (.29) \\
+co-ref-last & $-$.002 [$-$.035, .032] & $-$.001 [$-$.031, .028] & $-$.003 [$-$.007, .001] & $\mathbf{.012}$ [$-$.020, .045] & .190 / .071 (.33) \\
+co-ord-last & $-$.002 [$-$.008, .004] & .002 [$-$.003, .006] & $-$.001 [$-$.004, .002] & .005 [$-$.028, .038] & .458 / .195 (.24) \\
+\bottomrule
+\end{tabular}
+\caption{Where and with which heads necessity acts (COCO, $N{=}400$; 95\% CIs). Bold means above all
+20 layer-matched random sets, whose means lie within $0.003$ of zero. Left: the flat top-100 set,
+masked from the image at every row, only at the question and option rows, or only at the last
+row. Right: the top-3 heads of every layer instead of the flat top-100 (Appendix~\ref{app:position}).}
+\label{tab:selection-position}
+\end{table}
+
+
+\subsection{Random controls}
+\label{app:twelvecell-e1}
+
+For each setting we drew $R{=}20$ random head-sets of two kinds. Both kinds have the exact per-layer
+head counts of the discovered set. For \cers, we add a third control that ignores the layer.
+
+\begin{itemize}
+\item \textbf{Control A (layer-matched):} we draw each head uniformly from the same layer as
+the discovered head it replaces. The draw excludes the heads of the discovered set.
+\item \textbf{Control B (layer- and attention-matched):} this control follows Control A. It also
+draws each head from the same quintile of image-attention mass as the head it replaces. The mass is
+the mean attention on image tokens at the last prompt token over $200$ unrelated single-image
+forward passes. Draws are without replacement and exclude the discovered heads. When a (layer,
+quintile) bin has no heads left, we use the nearest quintile in the same layer.
+\item \textbf{Any-layer control} (\cers\ only, the ``any-layer random'' column of
+Table~\ref{tab:ncs-vs-cers}): we draw $100$ heads without replacement from all heads outside the
+discovered set. We ignore the layer.
+\end{itemize}
+
+The $p$-value is the rank $p=(b+1)/(R+1)$. Here $b$ is the number of controls that score at
+least as high as the discovered set. The lowest possible value at $R{=}20$ is $1/21\approx0.048$.
+Table~\ref{tab:ncs-vs-cers} gives the scores and the layer-matched means with 95\% intervals.
+Table~\ref{tab:e1-random-control} adds the attention-matched controls.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Rank $p$ of each discovered head-set against 20 layer-matched (A) and 20 layer- and
+attention-matched (B) random head-sets (Qwen3-VL-8B, flat top-100, $N{=}400$).
+Table~\ref{tab:ncs-vs-cers} gives the scores.}
+\label{tab:e1-random-control}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{\cers} & \multicolumn{2}{c}{NCS} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Setting & A & B & A & B \\
+\midrule
+cm-ord-last & .43 & .095 & 1.00 & 1.00 \\
+cm-ord-out & .24 & .048 & .048 & .048 \\
+cm-ord-qsp & .33 & .048 & .048 & .048 \\
+cm-ref-last & 1.00 & 1.00 & .38 & .24 \\
+cm-ref-out & .62 & .24 & .048 & .048 \\
+cm-ref-qsp & .14 & .095 & .048 & .048 \\
+co-ord-last & .38 & .86 & .86 & .76 \\
+co-ord-out & .43 & .048 & .048 & .048 \\
+co-ord-qsp & .24 & .048 & .048 & .048 \\
+co-ref-last & .81 & .81 & .76 & .76 \\
+co-ref-out & .43 & .76 & .095 & .048 \\
+co-ref-qsp & .43 & .86 & .048 & .048 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Necessity.} All four query-span sets and three of the four output-token sets score higher
+than all 20 draws of both control types. The four last-token sets fail both ($p\ge0.24$). This
+includes the setting that Gaze Heads use, on both corpora (\texttt{cm-ord-last} $p{=}1.00$,
+\texttt{co-ord-last} $p{=}0.86$). The two referring + last-token sets use the same referring query
+as the strongest sets, and they still fail. The effect therefore depends on the attention source
+and not on the query wording.
+
+\texttt{co-ref-out} scores higher than all attention-matched draws
+but not all layer-matched ones. Attention matching removes none of the necessity effects.
+
+\textbf{Steerability.} No set scores higher than its layer-matched controls (rank $p$
+$0.14$--$1.00$). Individual draws range from $-0.34$ to $+0.84$ over the 240 draws. Four ordinal
+sets score higher than all 20 attention-matched draws. Those controls vary as widely as the
+layer-matched ones (means $-0.29$ to $+0.43$).
+
+\textbf{Multiple comparisons.} At $R{=}20$ the lowest possible $p$ is $0.048$. This value cannot
+pass Holm correction over 12 settings. We therefore reran the two referring + query-span settings
+with $R{=}250$ layer-matched controls (lowest possible value $1/251\approx0.004$;
+Table~\ref{tab:e1-r250}). Both score higher than all 250 controls, by $17.5$ and $19.2$ control
+standard deviations above the control mean. Both pass Holm correction over the 12 settings
+($0.004\times12=0.048$, $0.004\times11=0.044$). The other ten settings are bounded by the $R{=}20$ floor.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{The two referring + query-span settings against $R{=}250$ layer-matched random
+head-sets (Qwen3-VL-8B, top-100, $N{=}400$). The table shows the control mean $\pm$ SD over the 250
+draws and the rank $p$ (lowest possible value $0.004$).}
+\label{tab:e1-r250}
+\begin{tabular}{lccc}
+\toprule
+Setting & NCS & Control mean $\pm$ SD & $p$ \\
+\midrule
+cm-ref-qsp & $0.116$ & $0.002\pm.007$ & $.004$ \\
+co-ref-qsp & $0.126$ & $-0.001\pm.007$ & $.004$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The two arms of NCS}
+\label{app:d19}
+
+Table~\ref{tab:ncs-arm-audit} splits each NCS value into its two arms. It uses an independent
+$N{=}400$ replicate of the 12 settings with the same head-sets. The values differ from
+Table~\ref{tab:ncs-vs-cers} by at most $0.006$. The unmasked baselines are the same for all
+settings: $P(\text{correct})=0.995$ ($[0.988,0.999]$) for matched images and $0.217$
+($[0.185,0.252]$) for mismatched images.
+
+The mismatched arm is bimodal per example. The median is $0.007$, $62\%$ of examples are below
+$0.05$, and $20\%$ are above $0.5$. Masking moves individual mismatched examples (mean absolute change $0.14$--$0.21$ in
+the non-\textsc{last} settings). These moves cancel. In every setting, the mean mismatched drop is
+within $\pm0.013$ of zero, and its interval includes zero. NCS therefore equals the matched drop up
+to noise. The interval of NCS is $1.5$--$7\times$ wider than the interval of the matched drop (median $2.2\times$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{NCS split into its arms, all 12 settings ($N{=}400$, top-100). $P$ is renormalized over
+the four letters. Drops are baseline minus masked. Intervals are $95\%$ percentile bootstrap
+intervals with $2{,}000$ resamples.}
+\label{tab:ncs-arm-audit}
+\begin{tabular}{lccccc}
+\toprule
+Setting & $P_{\text{mask}}$ matched & Matched drop & $P_{\text{mask}}$ mism. & Mism.\ drop & NCS \\
+\midrule
+cm-ord-last & $0.996$ & $-0.002$ {\tiny[-0.005,0.001]} & $0.212$ & $0.005$ {\tiny[-0.006,0.017]} & $-0.007$ {\tiny[-0.019,0.004]} \\
+cm-ord-out & $0.973$ & $0.022$ {\tiny[0.009,0.036]} & $0.213$ & $0.005$ {\tiny[-0.019,0.028]} & $0.017$ {\tiny[-0.010,0.045]} \\
+cm-ord-qsp & $0.967$ & $0.028$ {\tiny[0.015,0.042]} & $0.230$ & $-0.013$ {\tiny[-0.042,0.018]} & $0.040$ {\tiny[0.009,0.070]} \\
+cm-ref-last & $0.990$ & $0.004$ {\tiny[-0.000,0.010]} & $0.217$ & $0.000$ {\tiny[-0.030,0.031]} & $0.004$ {\tiny[-0.027,0.034]} \\
+cm-ref-out & $0.963$ & $0.032$ {\tiny[0.017,0.048]} & $0.216$ & $0.002$ {\tiny[-0.025,0.030]} & $0.030$ {\tiny[-0.001,0.059]} \\
+cm-ref-qsp & $0.885$ & $0.110$ {\tiny[0.083,0.135]} & $0.220$ & $-0.003$ {\tiny[-0.034,0.029]} & $0.113$ {\tiny[0.074,0.153]} \\
+co-ord-last & $0.995$ & $-0.001$ {\tiny[-0.002,0.000]} & $0.217$ & $0.000$ {\tiny[-0.006,0.005]} & $-0.001$ {\tiny[-0.006,0.005]} \\
+co-ord-out & $0.956$ & $0.039$ {\tiny[0.022,0.056]} & $0.218$ & $-0.000$ {\tiny[-0.028,0.028]} & $0.039$ {\tiny[0.007,0.071]} \\
+co-ord-qsp & $0.960$ & $0.035$ {\tiny[0.020,0.051]} & $0.219$ & $-0.002$ {\tiny[-0.031,0.029]} & $0.036$ {\tiny[0.002,0.069]} \\
+co-ref-last & $0.987$ & $0.008$ {\tiny[0.001,0.017]} & $0.208$ & $0.009$ {\tiny[-0.023,0.042]} & $-0.001$ {\tiny[-0.035,0.031]} \\
+co-ref-out & $0.984$ & $0.011$ {\tiny[0.001,0.021]} & $0.216$ & $0.001$ {\tiny[-0.025,0.028]} & $0.010$ {\tiny[-0.019,0.038]} \\
+co-ref-qsp & $0.883$ & $0.112$ {\tiny[0.088,0.136]} & $0.230$ & $-0.013$ {\tiny[-0.045,0.020]} & $0.125$ {\tiny[0.086,0.163]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Generic-damage and image-heavy head-sets}
+\label{app:e2-stress}
+
+The mismatched arm sits at chance, so it cannot cancel generic damage
+(\S\ref{sec:necessity-method}). In principle, a positive NCS could therefore come from any head-set
+whose masking disrupts the forward pass. We tested this on \texttt{co-ref-qsp} against five
+head-sets built to cause generic damage. One set is the $100$ heads with the most attention on the
+first prompt token (attention sinks). Another is the $100$ heads with the most attention on text
+tokens. The others are all heads of three contiguous layers ($96$ heads) and uniformly random sets
+of $200$ and $400$ heads.
+
+NCS-v2 replaces the mismatched arm with a text-solvable multiple-choice question shown with an
+irrelevant photo. Masking the image attention of a head-set should hurt the matched arm and leave
+this arm unchanged. To check that this arm shows generic damage, we also masked the
+\emph{text} attention of each head-set on it.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Generic-damage controls on \texttt{co-ref-qsp} ($N{=}400$). Matched and mismatched drops
+are the decrease in $P(\text{correct})$ when we mask the image attention of the head-set. The last
+column is the decrease on the text-solvable arm when we mask the text attention of the head-set.}
+\label{tab:e2-stress}
+\begin{tabular}{lcccccc}
+\toprule
+Head-set & Heads & Matched drop & Mismatched drop & NCS & NCS-v2 & Text-arm drop (text masked) \\
+\midrule
+Discovered (\virrq) & 100 & $0.112$ & $-0.013$ & $\mathbf{0.125}$ & $\mathbf{0.112}$ & $0.645$ \\
+Attention sinks & 100 & $0.002$ & $-0.005$ & $0.007$ & $0.002$ & $0.012$ \\
+Text-heavy heads & 100 & $0.002$ & $-0.003$ & $0.005$ & $0.002$ & $0.415$ \\
+Whole layers & 96 & $0.005$ & $0.006$ & $-0.001$ & $0.005$ & $0.232$ \\
+Random, 200 heads & 200 & $0.006$ & $-0.014$ & $0.020$ & $0.006$ & $0.718$ \\
+Random, 400 heads & 400 & $0.010$ & $-0.015$ & $0.025$ & $0.010$ & $0.776$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every generic-damage head-set scores NCS $-0.001$ to $0.025$ and NCS-v2 $0.002$--$0.010$. The
+discovered set scores $0.125$ and $0.112$. For every head-set except the attention sinks, masking
+the text attention lowers accuracy on the text-solvable arm by $0.23$--$0.78$. These head-sets
+can cause damage, and yet masking their image attention does not remove the answer. Masking the image
+attention of the discovered set leaves the text-solvable arm unchanged ($<10^{-5}$), so NCS-v2
+equals its matched drop.
+
+\textbf{Image-heavy heads.} The 100 heads with the most attention on image tokens (the
+image-attention mass used for Control B) score NCS $-0.002$ ($[-0.030, 0.026]$). The layer-matched
+control mean is $-0.001$ ($p{=}0.71$, $R{=}20$) and the attention-matched mean is $0.002$
+($p{=}0.76$). The set shares $38$--$48$ of its $100$ heads with the four query-span sets and
+$61$--$63$ with the two referring + last-token sets.
+

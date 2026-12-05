@@ -1,0 +1,26 @@
+\appendix
+
+\section*{Overview of the appendix}
+
+\begin{itemize}
+\item \textbf{Appendix~\ref{app:twelvecell-full}, the 12 settings and the leak-screened grid:} the
+settings; grid construction, the 16-variant leak screen, the steering favourite and the full
+results; the held-out confirmation and its predictions; the replication on Qwen3-VL-4B; and the
+steering and masking strength sweeps (why $\beta{=}3$ and why knockout); and the size sweep, core versus
+specific heads, and patching and its pattern/value split (Appendix~\ref{app:mechanism}).
+\item \textbf{Appendix~\ref{app:legacy400}, the earlier 400-item test:} why it was replaced; its
+results at the default steering strength; random controls including attention-matched sets; the
+two arms of NCS; generic-damage and image-heavy head-sets; row-restricted masking and per-layer
+selection; head-set size; shared and setting-specific heads; image attention and steering; the
+Qwen2-VL-7B check; and the test restricted to leak-free items.
+\item \textbf{Appendix~\ref{app:discovery}, discovery overlap:} the noise ceiling, the crossover
+of query and attention source, and top-100 overlap on other models.
+\item \textbf{Appendix~\ref{app:d20}, out of domain:} the baseline audit, \cers\ and NCS on eight
+benchmarks, and the same evaluation on five further models (full values behind
+Table~\ref{tab:crossmodel-main}).
+\item \textbf{Appendix~\ref{app:pointing}, the 14-task pointing suite:} its construction, the
+discovered set against a random set, and steering on eight further models.
+\item \textbf{Appendix~\ref{app:method-details}, method details:} an illustration of \cers\ and
+NCS, the per-layer selection algorithm, the protocol behind every result, and the benchmark
+conversion recipes.
+\end{itemize}

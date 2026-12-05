@@ -1,0 +1,412 @@
+\section{The 12 settings and the leak-screened grid}
+\label{app:twelvecell-full}
+
+\subsection{Settings}
+\label{app:twelvecell-method}
+
+A discovery score (Eq.~\ref{eq:discovery}) bundles three choices, which we cross fully
+($2\times3\times2=12$ settings) instead of comparing only the two published native settings.
+Every level is borrowed from Gaze Heads \citep{gazeheads2026} or visual retrieval heads
+\citep{vrh2026}, not chosen by us:
+
+\begin{itemize}
+\item \textbf{Query type} (2 levels): \emph{ordinal} (\textsc{ord}, ``What is happening in the
+$N$-th panel from the left?'') or \emph{referring} (\textsc{ref}, ``Find the truck.''). Ordinal
+queries address a position in a known layout; referring queries address an object by
+description, with no positional cue. Ordinal is the Gaze Heads query, referring the
+visual-retrieval-head query.
+\item \textbf{Attention source} $Q_x$ (3 levels): the last prompt token (\textsc{last}), the
+query-span tokens (\textsc{qsp}), or the generated-answer tokens (\textsc{out}), i.e.\ which
+token positions' attention to the target region is averaged in $M_{\ell,h}$. Gaze Heads read
+the last token; visual retrieval heads read the query span or the output tokens.
+\item \textbf{Discovery corpus} (2 levels): $1\times6$ horizontal strips of comic panels
+(\textsc{cm}) or COCO photos (\textsc{co}), each with one uniquely identified target panel, so
+both query types are well posed on both corpora. Comics is the Gaze Heads discovery corpus;
+COCO photos with object boxes are the grounding data of our visual-retrieval-head
+reproduction.
+\end{itemize}
+
+The steering strength $\beta{=}10^4$ and the boost/suppress form of Eq.~\ref{eq:steer} are the
+defaults of the released Gaze Heads code. Settings are named \texttt{<corpus>-<query>-<source>}, e.g.\ \texttt{cm-ref-qsp} = comics
+corpus, referring query, query-span source. Gaze Heads' setting is \texttt{*-ord-last} (\vir);
+the visual-retrieval-head score is \texttt{*-ref-qsp} (\virrq) or \texttt{*-ref-out}
+(\virro). Unless stated, results use Qwen3-VL-8B-Instruct and the flat top-100 heads of the 600-strip
+discovery; Appendix~\ref{app:legacy400} uses the earlier 400-strip discovery.
+
+\subsection{Leak-screened grid: item construction, screening, and results}
+\label{app:clean-grid}
+
+\textbf{Items.} We built a separate set of $248$ ImageNet $2\times2$ grids. Classes whose name is
+shared with another ImageNet class were removed; the rest were split into disjoint groups of
+four, so no class or photo appears twice. Each photo is inset in its own $224$-pixel cell of a
+$448\times448$ canvas, so every cell maps to its own $7\times7$ block of image tokens.
+
+\textbf{Leak screen.} A grid can be answered without using the target cell in two ways: a
+\emph{text prior} (an absent-class option that the model would guess even from a blank image) or
+\emph{grid-context elimination} (the three absent-class distractors differ enough in kind from
+the visible cells that the target is inferable without seeing it). We test every grid under $4$
+option-letter rotations $\times$ $4$ target-cell positions ($16$ variants) and require, averaged
+over the $16$: the target is named when visible ($P{\ge}0.9$), the target is not named with that
+cell grayed ($P{\le}0.4$), and the target is not named on an all-gray image ($P{\le}0.4$). Absent
+options are drawn either uniformly at random or from the target's own WordNet category (excluding
+near-synonyms and shared head nouns); a grid is kept if either option set passes. $\mathbf{199}$
+\textbf{of the 248 grids pass} (random-option pass rate $165/248$, same-category $159/248$,
+union $199/248$); the two option sets fail on different items, so screening, not the option
+recipe alone, is what removes leaks.
+
+\textbf{Steering favourite.} On the unlocated \cers\ question all four options are correct, and
+the model shows a strong, item-specific preference for one class (mean top-option probability
+$0.69$ across items). This preference is driven by image content, not the option words: a
+class's preference on the real grid is uncorrelated with its preference on an all-gray image with
+the same prompt ($r{=}{-}0.05$; the text prior alone explains $1.3\%$ of its variance). Because
+$\mathrm{CERS}_{\mathrm{grid}}$ (Eq.~\ref{eq:cers-grid}) compares each class's probability under
+$\mathrm{do}(S,j)$ against $\mathrm{do}(S,i{\ne}j)$, an unsteered favourite affects both terms
+equally and the favourite's strength does not predict the per-class steering effect
+(Spearman $|\rho|\le0.13$ across the sweep of Appendix~\ref{app:beta}).
+
+\textbf{Ceilings.} For both scores we also measure a per-item ceiling with the image edited
+instead of the heads (only cell $j$ visible for $\mathrm{CERS}_{\mathrm{grid}}$, cell $i$ grayed
+for $\mathrm{NCS}_{\mathrm{grid}}$); mean ceiling is $0.99$ (\cers) and $0.90$ (NCS) over the $199$
+items. All \cers/NCS values below are the raw probability-scale score divided by the item's own
+ceiling.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{$\mathrm{CERS}_{\mathrm{grid}}$ at $\beta{=}3$ and $\mathrm{NCS}_{\mathrm{grid}}$ (attention
+knockout), Qwen3-VL-8B, flat top-100, $N{=}199$ leak-screened items, $250$ layer-matched random
+sets, letters counterbalanced over $4$ rotations. Fraction of each item's own ceiling; $p$: rank
+$p$ (floor $0.004$). Last column: NCS in log-odds, $S$ / random mean (clipped at $\pm13.8$).}
+\label{tab:clean-grid}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{3}{c}{$\mathrm{CERS}_{\mathrm{grid}}$, $\beta{=}3$} & \multicolumn{3}{c}{$\mathrm{NCS}_{\mathrm{grid}}$} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Setting & $S$ & random [min, max] & $p$ & $S$ & random & $p$ & NCS log-odds \\
+\midrule
+cm-ord-last & .31 & $-$.11 [$-$.27, .14] & .004 & .01 & .00 & .004 & 1.9 / .0 \\
+cm-ord-out & .75 & $-$.12 [$-$.30, .30] & .004 & .30 & .00 & .004 & 9.6 / .2 \\
+cm-ord-qsp & .50 & .05 [$-$.24, .47] & .004 & .21 & .00 & .004 & 8.3 / .3 \\
+cm-ref-last & .07 & .04 [$-$.28, .54] & .43 & .02 & .00 & .008 & 1.1 / .4 \\
+cm-ref-out & .59 & .09 [$-$.25, .58] & .004 & .26 & .00 & .004 & 8.9 / .3 \\
+cm-ref-qsp & .88 & $-$.16 [$-$.30, .34] & .004 & .47 & .00 & .004 & 11.5 / .1 \\
+co-ord-last & .02 & .03 [$-$.25, .41] & .51 & .00 & .00 & .004 & .3 / .0 \\
+co-ord-out & .78 & $-$.13 [$-$.31, .30] & .004 & .37 & .00 & .004 & 10.4 / .1 \\
+co-ord-qsp & .65 & $-$.07 [$-$.29, .35] & .004 & .27 & .00 & .004 & 9.2 / .3 \\
+co-ref-last & .11 & .06 [$-$.26, .46] & .37 & .02 & .00 & .004 & 2.6 / .5 \\
+co-ref-out & .51 & .15 [$-$.21, .63] & .012 & .18 & .00 & .004 & 7.8 / .2 \\
+co-ref-qsp & .73 & .08 [$-$.25, .51] & .004 & .27 & .00 & .004 & 9.0 / .3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Seven of the eight query-span and output-token sets beat all $250$ random sets on
+$\mathrm{CERS}_{\mathrm{grid}}$ ($p{=}0.004$); the eighth, \texttt{co-ref-out}, beats $248$ of
+$250$ ($p{=}0.012$), and all nine sets with $p\le0.012$ survive Holm correction over the 12
+settings (adjusted $p\le0.048$). Three of the four last-token sets do not separate
+($p\ge0.37$); \texttt{cm-ord-last} (Gaze Heads' own setting) does ($0.31$, $p{=}0.004$) although
+it is not necessary. On $\mathrm{NCS}_{\mathrm{grid}}$ every query-span and output-token set beats
+all $250$ random sets, removing $18$--$47\%$ of the attainable effect. The random sets sit at
+essentially exactly $0$ (means $0.000$--$0.005$, maxima $\le0.036$), so the four last-token
+sets also rank above all (\texttt{cm-ref-last}: all but one) of them although they remove at most
+$2.4\%$; log-odds, where the last-token sets are $0.3$--$2.6$ against $7.8$--$11.5$ for the
+query-span/output-token sets, better reflects the size of the effect (Appendix~\ref{app:beta}
+discusses why $\mathrm{NCS}_{\mathrm{grid}}$ needs the log-odds scale near its ceiling).
+
+\subsection{Held-out confirmation}
+\label{app:heldout}
+
+The steering strength $\beta{=}3$ was chosen from a sweep (Appendix~\ref{app:beta}) on 80 of the
+199 items that the main table also uses, so the main steering result could reflect that choice.
+Before any held-out readout existed we fixed, in writing, the items, head-sets, random sets,
+scores and predictions, and then ran them once.
+
+\textbf{Items.} 231 new $2\times2$ grids built from ImageNet validation photos with a new seed; no
+photo appears in the 248-grid main pool, and classes are recombined. Each grid went through the
+same 16-variant leak screen with the same thresholds, and all 187 that pass are used; none was
+dropped afterwards. \textbf{Head-sets and controls.} The same 12 flat top-100 sets and the same
+250 layer-matched random sets per setting as the main table, copied unchanged. \textbf{Scores.}
+$\mathrm{CERS}_{\mathrm{grid}}$ at $\beta{=}3$ and $\mathrm{NCS}_{\mathrm{grid}}$ at knockout,
+fraction of the item ceiling, four letter rotations, Holm over the 12 settings.
+
+\textbf{Predictions.} (1) On $\mathrm{CERS}_{\mathrm{grid}}$ the eight query-span and output-token
+sets lie above at least $95\%$ of their random sets and within $\pm0.15$ of their main-table score;
+the last-token sets do not separate ($p>0.05$), possibly except \texttt{cm-ord-last}. (2) On
+$\mathrm{NCS}_{\mathrm{grid}}$ the same eight sets beat all 250 random sets and remove at least
+$15\%$ of the ceiling. (3) The result counts as not replicated if fewer than six of the eight sets
+satisfy (1).
+
+\textbf{Outcome.} All predictions held (Table~\ref{tab:heldout}). On steering, the eight sets lie
+above $\ge99\%$ of their random sets ($p\le0.012$) and within $0.018$ of the main score; three
+last-token sets do not separate ($p\ge0.36$) and \texttt{cm-ord-last} does ($0.29$, $p{=}0.004$), as
+on the main items. The same nine sets pass Holm correction. On necessity, the eight sets beat all
+250 random sets and remove $19$--$45\%$ of the ceiling; the last-token sets remove at most $2.5\%$.
+Across the 12 sets the held-out scores correlate with the main scores at $r{=}0.999$ (\cers) and
+$0.998$ (NCS). Per item, query-span sets exceed last-token sets by $0.56$ on steering and $0.29$ on
+necessity (both $p<10^{-20}$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Held-out grids ($N{=}187$, Qwen3-VL-8B, $R{=}250$ layer-matched random sets; fraction of
+each item's ceiling). Random: mean over the 250 sets; $p$: rank $p$ (floor $0.004$).}
+\label{tab:heldout}
+\input{appendix/tab_heldout}
+\end{table}
+
+\subsection{Second model: Qwen3-VL-4B}
+\label{app:grid-4b}
+
+We repeated the whole grid pipeline on Qwen3-VL-4B-Instruct (36 layers $\times$ 32 heads): discovery
+of all 12 settings on 600 strips per corpus with this model (comic targets named by the model
+itself), flat top-100 head-sets, 100 layer-matched random sets per setting, and the 248-grid pool
+re-screened with this model, of which 211 grids pass. Table~\ref{tab:grid-4b} gives the scores. The
+eight query-span and output-token sets lie above all 100 random sets on both scores (steering
+$0.56$--$0.86$ of the ceiling, necessity $0.18$--$0.46$); the four last-token sets reach at most
+$0.11$ on steering (\texttt{cm-ord-last}, $p{=}0.04$) and $0.007$ on necessity. Per item, query-span
+sets exceed last-token sets by $0.71$ on steering and $0.29$ on necessity, output-token sets by
+$0.67$ and $0.28$ (all $p<10^{-20}$). With $R{=}100$ the smallest rank $p$ is $0.0099$, which Holm
+correction over 12 settings cannot pass; the per-setting evidence is the rank (above all 100 random
+sets) and the source-level tests.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Qwen3-VL-4B, heads discovered anew ($N{=}211$ grids passing the screen for this model,
+$R{=}100$ layer-matched random sets; fraction of each item's ceiling). $p$: rank $p$ (floor
+$0.0099$).}
+\label{tab:grid-4b}
+\input{appendix/tab_4b}
+\end{table}
+
+\subsection{Generic-damage head-sets on the grid}
+\label{app:damage-grid}
+
+We scored on the 199 grid items the five head-sets built to cause generic damage on the 400-item test
+(Appendix~\ref{app:e2-stress}; rebuilt from the same attention profiles and seeds) and the 100 most
+image-attending heads. To show that each set can damage the model, we also knocked out its attention
+to all text tokens and measured the drop in $P(c)$ on the located question (last column of
+Table~\ref{tab:damage-grid}). No damage set approaches the discovered sets on necessity:
+$\mathrm{NCS}_{\mathrm{grid}}$ is $0.000$--$0.028$ of the ceiling against $0.18$--$0.47$, although the
+random sets of 200 and 400 heads lower $P(c)$ by $0.46$ and $0.74$ when their text attention is
+knocked out. On steering the damage sets score $-0.13$ to $0.24$, inside the range of the
+layer-matched random sets.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Generic-damage head-sets on the leak-screened grid ($N{=}199$, Qwen3-VL-8B; fraction of
+each item's ceiling). Last column: drop in $P(c)$ when the set's attention to all text tokens is
+knocked out, a check that the set can damage the model.}
+\label{tab:damage-grid}
+\input{appendix/tab_damage_grid}
+\end{table}
+
+\subsection{Steering strength, and why NCS needs the log-odds scale}
+\label{app:beta}
+
+Table~\ref{tab:clean-grid} reports $\mathrm{CERS}_{\mathrm{grid}}$ at $\beta{=}3$ and
+$\mathrm{NCS}_{\mathrm{grid}}$ at the attention-knockout strength, on the $199$-item
+leak-screened grid with $250$ layer-matched random sets. This appendix sweeps both strengths
+more finely, on $80$ of the $199$ items with $5$ random sets per setting, to show \emph{why}
+those are the strengths to report.
+
+\textbf{Steering strength $\beta$.} We swept $\beta\in\{1,3,10,30,100,10^3,10^4\}$ on all 12
+settings (Figure~\ref{fig:strength-sweep}, left; heatmap in
+Figure~\ref{fig:strength-sweep-heatmap}, left). Every query-span and output-token set separates
+from its random sets only in a narrow window around $\beta{=}1$--$3$, peaking at $\beta{=}3$
+(Table~\ref{tab:betasweep-cers}); above $\beta{=}10$ the discovered sets' scores fall back
+toward the random range, and by $\beta{=}10^4$ the two are indistinguishable, matching
+Table~\ref{tab:ncs-vs-cers}. This collapse coincides with a breakdown of the forced-choice
+format: from $\beta{=}10$ the four letter tokens hold under $90\%$ of the next-token
+probability on $22$--$38\%$ of steering readouts (both for $S$ and for random sets), falling
+back to $4$--$11\%$ at $\beta{=}10^4$ -- consistent with the additive bias, cast to bfloat16,
+making every token within the boosted cell numerically identical and removing the head's
+attention to the prompt text once $\beta$ is large. $\beta{=}3$ is therefore not an arbitrary
+choice: it is the strength at which steering tests the discovered heads' own selectivity rather
+than a saturated, format-breaking override.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{$\mathrm{CERS}_{\mathrm{grid}}$ (fraction of ceiling) against steering strength $\beta$,
+four representative settings ($N{=}80$ items, $5$ layer-matched random sets): $S$ / random mean.}
+\label{tab:betasweep-cers}
+\begin{tabular}{rcccccccc}
+\toprule
+& \multicolumn{2}{c}{\texttt{cm-ref-qsp}} & \multicolumn{2}{c}{\texttt{co-ref-qsp}} & \multicolumn{2}{c}{\texttt{cm-ord-last}} & \multicolumn{2}{c}{\texttt{co-ord-last}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$\beta$ & $S$ & random & $S$ & random & $S$ & random & $S$ & random \\
+\midrule
+1 & .35 & $-$.05 & .19 & .03 & .14 & $-$.03 & .03 & .01 \\
+3 & .88 & $-$.14 & .76 & .14 & .31 & $-$.10 & .02 & .05 \\
+10 & .25 & .00 & .37 & .11 & .04 & $-$.01 & .13 & .21 \\
+30 & .21 & .01 & .27 & .10 & .02 & $-$.03 & .19 & .20 \\
+100 & .21 & .01 & .27 & .10 & .01 & $-$.03 & .19 & .20 \\
+$10^{3}$ & .17 & .00 & .24 & .08 & .01 & $-$.02 & .17 & .20 \\
+$10^{4}$ & .18 & $-$.06 & .20 & .08 & .01 & .00 & .15 & .22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Masking strength.} We swept the masking strength $m\in\{1,3,10,30,100,10^4\}$ the same
+way (Figure~\ref{fig:strength-sweep}, right; Table~\ref{tab:betasweep-ncs}). Unlike steering,
+necessity is a step function: it is near zero for $m\le3$, jumps to its final level at $m{=}10$,
+and is identical from $m{=}10$ to the full knockout ($10^4$) -- masking a head's attention to one
+cell either has essentially no effect or removes essentially all of that head's access to the
+cell, with almost no intermediate regime. Because the effect saturates at a probability close to
+the item's ceiling, the probability-scale score is compressed there (the query-span/output-token
+sets remove only $18$--$47\%$ of the ceiling in Table~\ref{tab:clean-grid}, understating how
+decisively the answer's confidence drops); the log-odds scale is not compressed at this end and
+is the more informative statistic once $m\ge10$ (rightmost column of Table~\ref{tab:clean-grid}).
+Random-set masking never separates from $0$ at any strength.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{$\mathrm{NCS}_{\mathrm{grid}}$ (fraction of ceiling) against masking strength $m$, same
+settings and protocol as Table~\ref{tab:betasweep-cers}: $S$ / random mean.}
+\label{tab:betasweep-ncs}
+\begin{tabular}{rcccccccc}
+\toprule
+& \multicolumn{2}{c}{\texttt{cm-ref-qsp}} & \multicolumn{2}{c}{\texttt{co-ref-qsp}} & \multicolumn{2}{c}{\texttt{cm-ord-last}} & \multicolumn{2}{c}{\texttt{co-ord-last}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$m$ & $S$ & random & $S$ & random & $S$ & random & $S$ & random \\
+\midrule
+1 & .00 & .00 & .00 & .00 & .00 & .00 & .00 & .00 \\
+3 & .01 & .00 & .00 & .00 & .00 & .00 & .00 & .00 \\
+10 & .45 & .00 & .26 & .00 & .00 & .00 & .00 & .00 \\
+30 & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+100 & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+$10^{4}$ & .45 & .00 & .27 & .00 & .00 & .00 & .00 & .00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_strength_sweep_heatmap.pdf}
+\caption{Discovered minus random-mean (fraction of ceiling), every setting and strength.
+Steering (left) separates only near $\beta{=}3$; necessity (right) separates for every
+query-span/output-token setting from $m{=}10$ on and is flat with strength thereafter.}
+\label{fig:strength-sweep-heatmap}
+\end{figure}
+
+
+\subsection{What the necessity depends on: head-set size, shared heads, and the test}
+\label{app:mechanism}
+
+These checks use the 12 head-sets of the main grid and ask how large a set must be, which of its
+heads carry the effect, and whether the result depends on the knockout test.
+
+\paragraph{Head-set size.}
+We rescored every set at $k{=}1$ to $512$ heads (log-spaced; the top-$k$ of the discovery ranking,
+first 50 grid items, 60 layer-matched random sets per $k$; Figure~\ref{fig:ksweep-grid},
+Table~\ref{tab:mech-ksweep}). Steering needs few heads: the query-span and output-token sets exceed the upper limit of the random band from $k{=}2$
+and plateau near $0.6$ from $k{\approx}80$, with no gain up to 512. Necessity needs many heads: it
+is zero up to $k{=}5$, and the query-span sets reach $0.04$ at $k{=}13$, $0.13$ at 32 and $0.26$ at
+80, the output-token sets $0.01$, $0.04$ and $0.23$; both reach $0.54$--$0.55$ at 512. The last-token sets stay at or below $0.02$ on average
+(single settings at most $0.04$) up to 200 heads but reach $0.23$--$0.28$ at 512; at that size the top-$k$ of the last-token and
+query-span settings share $76$--$80\%$ of their heads, against $37$--$53\%$ at $k{=}100$. At $k{=}320$
+and $512$ the random sets contain fewer than $k$ heads (about $85\%$ and $70\%$ of $k$), so the
+random band there is not comparable with smaller $k$. The curve has a small dip: on all 199 items,
+NCS of all four query-span sets is lower at $k{=}50$ than at $k{=}40$ and $k{=}62$ (for example
+\texttt{cm-ref-qsp} $0.28$, $0.16$, $0.26$; \texttt{co-ref-qsp} $0.22$, $0.14$, $0.21$). We have no
+explanation for it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_ksweep_grid.pdf}
+\caption{Score against head-set size $k$ on the grid. Thick lines: mean over the four settings of
+each attention source; thin lines: single settings; band: 95\% range of the layer-matched random
+sets (mean over settings). First 50 items, 60 random sets per $k$.}
+\label{fig:ksweep-grid}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{The same sweep at selected sizes: mean over the four settings of each source, as a
+fraction of the ceiling, and the upper limit of the random band (mean over all 12 settings).}
+\label{tab:mech-ksweep}
+\input{appendix/tab_mech_ksweep}
+\end{table}
+
+\paragraph{Shared core and setting-specific heads.}
+Of the 100 heads in the \texttt{cm-ref-qsp} set, 44 also lie in all eight query-span and
+output-token sets (the \emph{core}); 63 lie in at least one last-token set and 37 in none. We
+scored the core and the remaining heads separately for three base sets (all 199 items). To tell the
+identity of the heads from their number, we also filled the core up to 100 heads with random heads
+that have the layer counts of the non-core heads, and the non-core heads with random heads that
+have the layer counts of the core (20 draws each; none of the drawn heads is in the base set;
+Table~\ref{tab:mech-fill}). The core alone removes $0.16$ of the ceiling and the non-core heads
+alone $0.00$--$0.02$; the core with random fill removes $0.15$--$0.18$, that is $35\%$, $64\%$ and
+$40\%$ of the full set. So the full effect needs the core together with the setting-specific
+heads, and a set of the same size with random fill does not reach it. Steering comes mostly from
+the core ($0.64$ against $0.73$--$0.88$ for the full sets); the non-core heads add to it only in
+their own combination ($+0.09$ to $+0.24$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Core versus setting-specific heads (199 items). For the fill rows: mean and range over 20
+random fills. The random sets for the single parts score $-0.08$ to $0.07$ (\cers) and $0.00$
+(NCS).}
+\label{tab:mech-fill}
+\input{appendix/tab_mech_fill}
+\end{table}
+
+\paragraph{Knockout against patching.}
+Knockout removes a head's attention to the cell, so a head can fail this test and still carry
+the cell's content. We therefore repeated the necessity test with activation patching: the outputs
+of the heads in a set, at every position after the image block, come from a run in which the cell
+is grayed (a flat mean-colour patch), and all other heads and the image are unchanged. Scores are
+$\mathrm{NCS}$ as for knockout (Table~\ref{tab:mech-patch}, column ``output patch''; 199 items, 30
+random sets; random sets $0.004$--$0.024$ on average, at most $0.109$). All eight query-span and
+output-token sets score $0.96$--$1.00$. The two ordinal last-token sets, which knockout leaves at
+$0.007$ and $0.001$, score $0.97$ and $0.90$; the two referring last-token sets score $0.20$ and
+$0.45$ ($0.02$ and $0.024$ under knockout). Whether last-token sets are necessary therefore depends
+on the test: they are not needed for the model's attention to the cell, but their outputs carry
+the cell's content to the answer.
+
+\paragraph{Where in the head: pattern or values.}
+We split the patch into the two parts of a head's output $W V$ ($W$: attention weights, $V$:
+values), recomputing the output of every head in the set at the text positions. \emph{Values}: the
+head keeps its own weights and reads the values of the grayed run at the image positions.
+\emph{Pattern}: it uses the weights of the grayed run and its own values. \emph{Both} uses both
+parts of the grayed run; it is close to, but not the same as, output patching, because the head keeps its
+own values at the text positions. On the same 100 items the two differ by at most $0.05$ for the eight
+strong sets and by $0.04$--$0.16$ for the last-token sets (``both'' is lower throughout). We required two checks before using the decomposition, run on one item (the first): passing the original
+weights and values must reproduce the unpatched answer exactly, and patching both for all heads of
+the model must remove the effect of the cell. A first version that patched only the values at the
+cell itself failed the second check and was discarded, because later image tokens had already
+copied the cell's content; the version used patches the values at all image positions. With 100
+items and 20 random sets (random means $\le0.004$, maxima $\le0.019$), the pattern alone removes
+$0.55$--$0.86$ of the ceiling for the eight strong sets and the values alone $0.16$--$0.29$;
+the two together give $0.92$--$0.99$ (Table~\ref{tab:mech-patch}). The parts do not add up
+(\texttt{cm-ref-qsp}: $0.86 + 0.29 > 0.99$). The ordinal last-token sets are carried by the
+pattern ($0.88$ and $0.62$) and not by the values ($0.01$ and $0.00$), whereas the referring
+last-token sets stay low in every mode ($\le0.25$). The patched weights and outputs come from a run in which the cell is gray in every layer, so they
+also reflect changes made by earlier layers; the split shows which part of a head's output differs,
+not which head first read the cell. We do not claim that the pattern is the mechanism of the other
+test results. The finding is narrower: under patching, removing the
+heads' attention pattern at the text positions removes more of the cell's influence than removing
+the values they read.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\caption{Necessity of the 12 head-sets under four tests (NCS, fraction of the ceiling). Knockout:
+main table ($R{=}250$). Output patch: $R{=}30$. Decomposed patch: first 100 items, $R{=}20$. Under both
+patching tests every discovered set, including the last-token sets, lies above all random sets
+(rank $p$ at the floor of $0.032$ and $0.048$).}
+\label{tab:mech-patch}
+\input{appendix/tab_mech_patch}
+\end{table}

@@ -1,0 +1,38 @@
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Functional heads.} Some heads perform specific functions: induction heads
+\citep{olsson2022induction}, long-context retrieval heads \citep{wu2024retrieval}, and a few
+critical heads among many prunable ones \citep{michel2019sixteen,voita2019analyzing}. In VLMs,
+visual heads \citep{bi2025unveiling}, localization heads \citep{kang2025localization}, CoRe heads
+\citep{sun2026core}, Gaze Heads \citep{gazeheads2026} and visual retrieval heads \citep{vrh2026}
+are selected by where heads attend; head attribution \citep{kim2025interpreting} instead scores
+each head's contribution to image-to-text information flow. Visual attention sinks
+\citep{kang2025sink} attend heavily to image tokens without carrying task content, so high
+image attention alone does not show use.
+
+\textbf{Validating visual heads.} A clean causal test needs an intervention, a deterministic
+readout, a contrast that cancels the side effects of the intervention, and random baselines
+matched in depth and drawn many times. The two published validations each meet part of this:
+steering read out by an LLM judge in the released code \citep{gazeheads2026} and masking
+\citep{vrh2026}, each against a single random draw. Neither tests the other's heads, so
+it is unknown whether ``gaze'' and ``retrieval'' heads are one mechanism. \cers\ and NCS apply
+both tests to the same heads under the same readout and controls.
+
+\textbf{Causal localization.} Our interventions are standard tools. Causal mediation
+\citep{vig2020causal}, causal tracing \citep{meng2022locating}, activation and path patching
+\citep{wang2023ioi,goldowskydill2023path,heimersheim2024activation,zhang2023best}, interchange
+interventions \citep{geiger2021causal} and causal scrubbing \citep{chan2022scrubbing} contrast
+a component's effect across factual and counterfactual inputs; attribution patching
+\citep{syed2023attribution,kramar2024atp} and circuit discovery \citep{conmy2023acdc} scale
+this up, and MIB \citep{mueller2025mib} benchmarks it. Faithfulness depends on ablation type
+and metric \citep{miller2024faithfulness,zhang2023best}, and localization need not predict
+where an edit works \citep{hase2023localization}. Masking is attention knockout
+\citep{geva2023dissecting} restricted to image attention, as in VLM information-flow studies
+\citep{neo2024towards,zhang2025crossmodal,basu2024understanding}; the matched/mismatched
+contrast resembles semantic image corruption \citep{golovanevsky2025notice}; steering is the
+attention-bias edit of PASTA \citep{zhang2024pasta}. We convert CV-Bench
+\citep{tong2024cambrian}, MMStar \citep{chen2024mmstar}, MathVista \citep{lu2024mathvista},
+CountBenchQA \citep{paiss2023teaching}, SpatialRGPT-Bench \citep{cheng2024spatialrgpt},
+Spatial457 \citep{wang2025spatial457} and VAW \citep{pham2021vaw} into a pointing format
+(\S\ref{sec:benchmark-conversion}).

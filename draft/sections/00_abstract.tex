@@ -1,0 +1,18 @@
+\begin{abstract}
+Many studies now pick out a small group of attention heads in a vision-language model (VLM) and use
+it to steer what the model looks at, or to block an image region from the model. The heads are
+usually found by how much they look at a region, and then checked with one test. We ask how to find
+heads that really do these two jobs, and how to tell. On Qwen3-VL-8B we build 12 ways of finding
+heads, test every group on image grids in which the answer depends on one cell, and compare it with
+250 random groups from the same layers. Three choices decide the outcome. \emph{Where the attention
+is read} decides which heads are found: reading it at the question words or at the answer gives heads
+that block the cell (they remove $18$--$47\%$ of the effect of hiding it in the image, more than every
+random group), while reading it at the last prompt token, as in earlier work, gives heads that barely
+block it ($\le 2.4\%$). \emph{How hard the heads are pushed} decides whether steering can be trusted:
+a gentle push steers the answer with the same heads, but the strong default push cuts the heads off
+from the question, so random heads steer just as well; pushing only by turning down the other cells
+avoids this at any strength. \emph{How many heads are used} differs by job: five heads give half of
+the steering effect, but blocking needs about 63. The results hold on held-out grids, on Qwen3-VL-4B,
+Gemma-4 and Gemma-3n, and on three more datasets. We end with a short recipe for finding and checking
+such heads.
+\end{abstract}

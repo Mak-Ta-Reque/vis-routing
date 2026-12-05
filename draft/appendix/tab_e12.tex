@@ -1,0 +1,24 @@
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Object captioning on 400 COCO photos (E12, Qwen3-VL-8B, 100 heads). Knockout: hide one object box from the heads while the model writes a free caption; \rkc$_\text{cap}$ is the drop in naming that object, as a fraction of the effect of graying the box (607 objects). Steering ($\beta{=}3$): point the heads at one of two objects and ask for the main object (640 objects). Rate = share of answers that lose (knockout) or name only (steering) the object; control = the same edit on another box. $p$ = one-sided rank against 10 layer-matched random groups (lowest possible 0.09).}
+\label{tab:e12}
+\begin{tabular}{l cc c cc c}
+\toprule
+Group & \rkc$_\text{cap}$ [95\% CI] & rate / control & $p$ & \rsc$_\text{cap}$ [95\% CI] & rate & $p$\\
+\midrule
+\texttt{cm-ord-last} & 0.09 [0.07, 0.11] & 10\% / 3\% & 0.09 & 0.78 [0.74, 0.81] & 75\% & 0.09\\
+\texttt{cm-ord-out} & 0.14 [0.12, 0.17] & 15\% / 3\% &  & 0.84 [0.81, 0.88] & 80\% & \\
+\texttt{cm-ord-qsp} & 0.11 [0.09, 0.14] & 12\% / 3\% &  & 0.62 [0.58, 0.66] & 67\% & \\
+\texttt{cm-ref-last} & 0.04 [0.03, 0.06] & 5\% / 2\% &  & 0.22 [0.19, 0.25] & 39\% & \\
+\texttt{cm-ref-out} & 0.09 [0.07, 0.11] & 10\% / 3\% &  & 0.46 [0.43, 0.50] & 58\% & \\
+\texttt{cm-ref-qsp} & 0.13 [0.11, 0.16] & 15\% / 3\% & 0.09 & 0.86 [0.83, 0.89] & 82\% & 0.09\\
+\texttt{co-ord-last} & 0.07 [0.05, 0.10] & 8\% / 2\% &  & 0.67 [0.63, 0.71] & 68\% & \\
+\texttt{co-ord-out} & 0.15 [0.12, 0.18] & 16\% / 3\% & 0.09 & 0.86 [0.83, 0.90] & 81\% & 0.09\\
+\texttt{co-ord-qsp} & 0.13 [0.10, 0.15] & 13\% / 3\% &  & 0.68 [0.64, 0.72] & 70\% & \\
+\texttt{co-ref-last} & 0.05 [0.04, 0.07] & 6\% / 2\% & 0.09 & 0.09 [0.06, 0.12] & 32\% & 0.82\\
+\texttt{co-ref-out} & 0.08 [0.06, 0.10] & 9\% / 2\% &  & 0.27 [0.24, 0.31] & 45\% & \\
+\texttt{co-ref-qsp} & 0.10 [0.08, 0.12] & 11\% / 3\% &  & 0.45 [0.42, 0.49] & 56\% & \\
+\bottomrule
+\end{tabular}
+\end{table}

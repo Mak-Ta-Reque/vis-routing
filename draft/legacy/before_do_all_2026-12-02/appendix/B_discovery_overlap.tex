@@ -1,0 +1,106 @@
+\section{Discovery overlap}
+\label{app:discovery}
+
+\subsection{Noise ceiling}
+\label{app:noise-ceiling}
+
+To tell discovery differences from sampling noise, we recomputed the score of each setting for each
+discovery strip. We used Qwen3-VL-8B with $N{=}400$ strips per corpus. The recomputed top-100
+head groups match the published head groups on $98$--$100$ of $100$ heads. We then drew $200$ random
+half-splits. Within one setting, the top-100 head groups from the two halves share $96.2$--$99.3$
+heads. This is the noise ceiling.
+
+Across settings we compare halves of the same size ($200$ strips). The halves are disjoint when both
+settings use the same corpus. Thus the overlaps within a setting and across settings are directly
+comparable (Table~\ref{tab:noise-ceiling}). A change of the corpus keeps a median of $83.8$ heads
+($78.5$--$90.5$). A change of the query type keeps $54.6$ heads ($35.2$--$78.8$). A change of the
+reading place keeps $48.6$ heads ($35.8$--$79.1$). Every cross-setting overlap is well below its
+ceiling. We did not include the ordinal + answer settings.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Top-100 overlap between two discovery settings at $200$ strips per half (mean
+[$2.5$, $97.5$ percentile] over $200$ half-splits). The table also shows the geometric-mean noise
+ceiling of the two settings and the overlap as a fraction of that ceiling.}
+\label{tab:noise-ceiling}
+\begin{tabular}{llccc}
+\toprule
+What changes & Pair & Shared heads & Ceiling & Fraction \\
+\midrule
+corpus & \texttt{cm-ord-last} vs.\ \texttt{co-ord-last} & $81.2$ [$80$, $83$] & $98.4$ & $0.82$ \\
+corpus & \texttt{cm-ord-qsp} vs.\ \texttt{co-ord-qsp} & $90.5$ [$90$, $91$] & $99.2$ & $0.91$ \\
+corpus & \texttt{cm-ref-last} vs.\ \texttt{co-ref-last} & $83.8$ [$81$, $86$] & $96.6$ & $0.87$ \\
+corpus & \texttt{cm-ref-out} vs.\ \texttt{co-ref-out} & $78.5$ [$76$, $80$] & $97.7$ & $0.80$ \\
+corpus & \texttt{cm-ref-qsp} vs.\ \texttt{co-ref-qsp} & $83.8$ [$82$, $86$] & $97.8$ & $0.86$ \\
+\midrule
+query type & \texttt{cm-ord-last} vs.\ \texttt{cm-ref-last} & $35.2$ [$33$, $37$] & $97.2$ & $0.36$ \\
+query type & \texttt{cm-ord-qsp} vs.\ \texttt{cm-ref-qsp} & $78.8$ [$78$, $80$] & $99.1$ & $0.79$ \\
+query type & \texttt{co-ord-last} vs.\ \texttt{co-ref-last} & $36.5$ [$34$, $38$] & $97.8$ & $0.37$ \\
+query type & \texttt{co-ord-qsp} vs.\ \texttt{co-ref-qsp} & $72.8$ [$71$, $75$] & $97.9$ & $0.74$ \\
+\midrule
+reading place & \texttt{cm-ord-last} vs.\ \texttt{cm-ord-qsp} & $39.6$ [$38$, $40$] & $98.7$ & $0.40$ \\
+reading place & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-qsp} & $45.5$ [$44$, $47$] & $97.6$ & $0.47$ \\
+reading place & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-out} & $50.6$ [$49$, $52$] & $97.1$ & $0.52$ \\
+reading place & \texttt{cm-ref-qsp} vs.\ \texttt{cm-ref-out} & $79.1$ [$78$, $80$] & $98.6$ & $0.80$ \\
+reading place & \texttt{co-ord-last} vs.\ \texttt{co-ord-qsp} & $35.8$ [$35$, $37$] & $98.9$ & $0.36$ \\
+reading place & \texttt{co-ref-last} vs.\ \texttt{co-ref-qsp} & $46.6$ [$45$, $49$] & $96.7$ & $0.48$ \\
+reading place & \texttt{co-ref-last} vs.\ \texttt{co-ref-out} & $51.4$ [$50$, $54$] & $97.1$ & $0.53$ \\
+reading place & \texttt{co-ref-qsp} vs.\ \texttt{co-ref-out} & $69.8$ [$68$, $73$] & $96.9$ & $0.72$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Crossover of query and reading place}
+\label{app:d17}
+
+Table~\ref{tab:crossover-main} holds the corpus and the layout fixed. The corpus has $200$ strips of
+six COCO photos. Each strip has one photo with an object whose category is unique among the six
+panels. Thus a referring query such as ``Find the truck.'' names exactly one panel.
+
+On this corpus we computed all six query $\times$ source combinations. We used the own code of each
+published score and changed only which rows of the attention weights we average. The rectangle of
+each panel is the target box. We compared each top-20 head group with the \emph{native} top-20
+head groups. Each native head group comes from discovery on the corpus of its own method.
+Table~\ref{tab:crossover-main} shows four combinations. Table~\ref{tab:crossover-discovery} shows the
+other two. These overlaps use one discovery run. We did not compute a split-half noise ceiling for
+them.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-20 overlap with the native head groups for the two crossover combinations that are not in
+Table~\ref{tab:crossover-main} ($200$ COCO strips, Qwen3-VL-8B). Bold: the native head group of the
+combination.}
+\label{tab:crossover-discovery}
+\begin{tabular}{lccc}
+\toprule
+Query + reading place & ord-last & ref-qspan & ref-out \\
+\midrule
+ordinal + answer & $8$ & $8$ & $9$ \\
+referring + answer (\virro) & $5$ & $7$ & $\mathbf{13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overlap between the published scores on other models}
+\label{app:visual-verification}
+
+On Qwen3-VL-8B the native ord-last and ref-qspan head groups share $2$ of their top-20 heads
+(Table~\ref{tab:crossover-main}). Figure~\ref{fig:overlap-allmodels} shows the same comparison at
+top-100 on eight further models. Each model uses its own discovery scores.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_head_overlap_all_models.pdf}
+\caption{Top-100 overlap between the native ord-last, ref-qspan and ref-out head groups and a uniform
+random draw of 100 heads, on eight further models. The discovery file used here has ord-last scores only for
+Gemma-4-E4B-it, so its other bars show N/A. Across the seven models with scores, the ord-last/ref-qspan overlap is
+$25$--$86$/100, the ord-last/ref-out overlap is $25$--$89$/100, and the ref-qspan/ref-out overlap is
+$40$--$92$/100. The random draw shares $3$--$76$/100 with ord-last and $1$--$78$/100 with ref-qspan. These values
+follow the size of the head pool, because two random sets of 100 heads share $100\cdot100/N$ heads on
+average. $N$ and this chance level are: Qwen3-VL-2B $448$ ($22$), Qwen3-VL-4B $1152$ ($9$),
+Qwen3-VL-32B $4096$ ($2$), Qwen2-VL-7B $784$ ($13$), Qwen3.5-9B $128$ ($78$), Gemma-4-E4B $336$ ($30$),
+Ovis1.5 $1024$ ($10$), InternVL3.5-14B $1600$ ($6$).}
+\label{fig:overlap-allmodels}
+\end{figure}

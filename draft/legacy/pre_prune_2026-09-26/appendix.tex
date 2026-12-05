@@ -1,0 +1,2621 @@
+\appendix
+
+\section{The 12-setting discovery design: random-control robustness and cross-model findings}
+\label{app:twelvecell-full}
+
+This section is the most important evidence in the appendix and is placed first for that
+reason: it (i) spells out exactly how the $2\times3\times2$ discovery design's $12$
+conditions are constructed, (ii) reports whether each condition's causal evidence survives
+random controls matched on depth \emph{and} on generic image-attention behavior -- not just
+an unmatched random baseline -- and (iii) extends the same \cers/NCS construction across
+every further model this project has evaluated. Two \cers/NCS constructions are used
+(Appendix~\ref{app:cers-ncs-diagram}), never the older free-generation ATE metric: the
+ImageNet $2\times2$ grid for the 12-setting random-control, head-set-size and disjoint-head
+analyses, and the eight-benchmark pointing format for the cross-model results.
+All ImageNet-grid \cers\ values and all attention-matched (Control~B) values in this section are from corrected reruns: an earlier version steered the cell whose index equals the answer letter (the answer's cell for only 23\% of items) and drew Control~B with replacement, letting discovered heads in. Values that could not be rerun are omitted rather than reported.
+
+\subsection{Methodology: selecting the 12 discovery conditions}
+\label{app:twelvecell-method}
+
+A discovery score (Eq.~\ref{eq:discovery}) is not a single fixed procedure -- it bundles
+three independent design choices, each of which a head-finding paper must fix without
+justifying the alternatives. We cross all three factors fully, giving a $2\times3\times2$
+factorial design of $12$ conditions, rather than reporting only the two published papers'
+own native settings:
+
+\begin{itemize}
+\item \textbf{Query type} (2 levels): \emph{ordinal} (\textsc{ord}, ``What is shown in
+panel $N$?'') or \emph{referring} (\textsc{ref}, ``Find the truck.''). Ordinal queries
+address a position in a known layout; referring queries address an object by description,
+with no positional cue.
+\item \textbf{Attention source} $Q_x$ (3 levels): the last prompt token (\textsc{last}),
+the query-span tokens (\textsc{qsp}), or the generated-answer tokens (\textsc{out}) -- i.e.\
+\emph{which} token positions' attention into the image is pooled to build the score
+$M_{\ell,h}$ (Eq.~\ref{eq:discovery}). Gaze Heads and visual-retrieval heads fix this to
+different values (\textsc{last} vs.\ \textsc{qsp}/\textsc{out} respectively) without
+testing the alternative.
+\item \textbf{Discovery corpus} (2 levels): $1\times6$ horizontal strips of either comic
+panels (\textsc{cm}) or COCO photographs (\textsc{co}), each with one uniquely identified
+target region, so both query types are well-posed on both corpora.
+\end{itemize}
+
+Crossing all three factors ($2\times3\times2=12$) isolates each choice's marginal
+contribution instead of only comparing the two papers' bundled, confounded native settings.
+Every condition is named \texttt{<corpus>-<query>-<source>}, e.g.\ \texttt{cm-ref-qsp} =
+comics corpus, referring query, query-span attention source (Table~\ref{tab:ncs-vs-cers});
+Gaze Heads' own setting is \texttt{*-ord-last} (\vir), the visual-retrieval-head score is
+\texttt{*-ref-qsp} (\virrq) or \texttt{*-ref-out} (\virro).
+
+
+
+\subsection{Random-control robustness (E1): does depth alone explain the effect?}
+\label{app:twelvecell-e1}
+
+
+
+Table~\ref{tab:ncs-vs-cers} summarizes the layer-matched comparison. Here we give the full
+construction and both control types, asking for each condition, is \cers/NCS explainable by \emph{where in
+the network} the head-set sits, or by \emph{how much it generically attends to images},
+rather than by anything specific the discovery score measures? For each condition we draw
+$R{=}20$ random control head-sets under two increasingly strict constructions, both built to
+share the real head-set's exact per-layer count histogram (Appendix~\ref{app:algorithm}):
+
+\begin{itemize}
+\item \textbf{Control A (layer-matched):} each control head is drawn uniformly from the same
+layer as the real head it replaces, excluding the real head-set's own heads.
+\item \textbf{Control B (layer- and attention-mass-matched):} as Control A, but each control
+head is additionally drawn from the same quintile of raw image-attention mass as the real
+head it replaces (measured via a one-time probe: mean attention paid to image tokens over
+$200$ unrelated single-image forward passes). This is the stricter test: it rules out
+``these heads just generically look at images a lot'' as an alternative explanation.
+\end{itemize}
+
+For both \cers\ and NCS, the reported $p$-value is the exact permutation $p_{\mathrm{perm}} =
+(b+1)/(R+1)$, where $b$ is the number of the $R$ control head-sets whose real-metric value
+matches or exceeds the discovered head-set's -- at $R{=}20$ the floor is $1/21\approx0.048$,
+achieved when zero controls beat the real head-set.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Random-control robustness, all $12$ conditions complete
+(Qwen3-VL-8B-Instruct, flat top-$100$ heads, $N{=}400$, $R{=}20$ per control type). \cers/NCS
+columns give the real head-set's value with a $95\%$ $t$-interval over the $400$ per-example
+rows; Ctrl A/B columns give that control type's permutation $p$-value
+($p_{\mathrm{perm}}=(b{+}1)/(R{+}1)$, floor $0.048$ at $R{=}20$). Bold marks the two
+headline conditions; see the Holm-correction caveat below the table before treating any
+single cell's $p$-value as independently significant. \cers\ columns are the corrected rerun (cell mapping $\rho$, Eq.~\ref{eq:cers}; corrected
+Control~B). NCS Ctrl~B: corrected rerun. }
+\label{tab:e1-random-control}
+\begin{tabular}{lcccc}
+\toprule
+Condition & \cers\ [95\% CI] & Ctrl A (p) / Ctrl B (p) & NCS [95\% CI] & Ctrl A (p) / Ctrl B (p) \\
+\midrule
+cm-ord-last & $-0.003$ [$-.033$,$.027$] & .43 / .095 & $-0.009$ [$-.021$,$.003$] & 1.00 / 1.00 \\
+cm-ord-out & $0.033$ [$.002$,$.064$] & .24 / .048 & $0.017$ [$-.010$,$.044$] & .048 / .048 \\
+cm-ord-qsp & $0.139$ [$.111$,$.167$] & .33 / .048 & $0.043$ [$.011$,$.075$] & .048 / .048 \\
+cm-ref-last & $-0.303$ [$-.341$,$-.264$] & 1.00 / 1.00 & $0.002$ [$-.029$,$.033$] & .381 / .24 \\
+cm-ref-out & $0.078$ [$.053$,$.103$] & .62 / .24 & $0.030$ [$-.001$,$.062$] & .048 / .048 \\
+\textbf{cm-ref-qsp} & $0.173$ [$.130$,$.216$] & .14 / .095 & $\mathbf{0.116}$ [$.078$,$.155$] & .048 / .048 \\
+co-ord-last & $0.159$ [$.128$,$.191$] & .38 / .86 & $-0.002$ [$-.008$,$.004$] & .857 / .76 \\
+co-ord-out & $0.073$ [$.037$,$.108$] & .43 / .048 & $0.038$ [$.005$,$.071$] & .048 / .048 \\
+co-ord-qsp & $0.169$ [$.138$,$.201$] & .24 / .048 & $0.036$ [$.003$,$.070$] & .048 / .048 \\
+co-ref-last & $-0.132$ [$-.154$,$-.109$] & .81 / .81 & $-0.002$ [$-.035$,$.032$] & .762 / .76 \\
+co-ref-out & $0.102$ [$.079$,$.125$] & .43 / .76 & $0.010$ [$-.018$,$.039$] & .095 / .048 \\
+\textbf{co-ref-qsp} & $0.148$ [$.114$,$.183$] & .43 / .86 & $\mathbf{0.125}$ [$.085$,$.164$] & .048 / .048 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\textbf{Which conditions are robust.} On the corrected \cers, none: no condition beats its
+layer-matched controls (rank $p$ $0.14$--$1.00$), and individual control draws range from
+$-0.34$ to $+0.84$ across the $240$ draws. Against the corrected attention-matched controls,
+four ordinal conditions (\texttt{cm-ord-out}, \texttt{cm-ord-qsp}, \texttt{co-ord-out},
+\texttt{co-ord-qsp}) beat all 20, but those controls are themselves erratic (means $-0.29$ to
+$+0.43$), so we do not read this as evidence of steerability. On NCS
+against layer-matched controls, both headline conditions beat all $20$ draws, and
+\texttt{cm-ref-qsp}/\texttt{co-ref-qsp} are distinguished from the other necessary conditions
+by magnitude ($0.116$/$0.125$ vs.\ $0.036$--$0.043$).
+
+\textbf{Necessity follows the query span.} All four \textsc{qsp} conditions
+(\texttt{cm-ord-qsp}, \texttt{cm-ref-qsp}, \texttt{co-ord-qsp}, \texttt{co-ref-qsp}) produce an
+NCS interval that excludes zero. Of the \textsc{out} conditions only \texttt{co-ord-out} does
+($0.038$), and no \textsc{last} condition does. Attention source, not query type or corpus,
+remains the operative variable (\S\ref{sec:mechanism-main}).
+
+\textbf{Gaze Heads' own native setting is a clean null on necessity, on both corpora.}
+\texttt{cm-ord-last} and \texttt{co-ord-last} both have an NCS interval spanning zero; on
+\texttt{cm-ord-last} every one of the $20$ layer-matched controls ties or beats it
+($p{=}1.00$), and \texttt{co-ord-last} is nearly as clean ($p{=}.857$).
+On the corrected \cers\ neither is steerable beyond its controls either
+($-0.003$, $p{=}.43$; $0.159$, $p{=}.38$).
+
+\textbf{Referring query type alone is not enough, on either corpus.} Both
+\texttt{cm-ref-last} and \texttt{co-ref-last} have NCS intervals that cross zero and fail the
+layer-matched control ($p{=}.381$ and $.762$), despite sharing the referring query type with
+the two headline conditions: it is the query-span attention source, not the referring wording,
+that carries the necessity effect.
+
+\textbf{Attention-matched controls.} The corrected Control~B (no duplicates, no discovered heads, nearest attention quintile in the same layer when a bin is exhausted) removes none of the necessity effects: every set that beats its layer-matched controls on NCS also beats all 20 attention-matched draws, \texttt{co-ref-out} beats only the attention-matched ones, and all four last-token sets fail both ($p\ge0.24$). On \cers\ four ordinal sets beat all 20 attention-matched draws, but those controls are themselves erratic (means $-0.29$ to $+0.43$).
+
+\textbf{A necessary caveat: raw per-cell significance does not survive correction for
+running $12$ tests at $R{=}20$.} Holm-Bonferroni correction across all $12$ conditions'
+layer-matched $p$-values leaves no condition significant at $\alpha{=}0.05$. This is a
+mechanical consequence of the control budget: at $R{=}20$ the smallest achievable $p$-value
+is $1/21\approx0.048$, and Holm's first comparison multiplies it by $12$. A Holm-surviving
+claim needs roughly $R{\gtrsim}240$, so that $1/(R{+}1)$ falls below $0.05/12\approx0.0042$.
+The per-cell result is still the honest descriptive fact -- zero of $20$ layer-matched draws
+beat either headline condition on NCS -- but the claim rests on the pattern across $12$
+independently run conditions and two corpora, not on any single uncorrected $p$-value.
+
+\textbf{Resolved on NCS for the two headline conditions at $R{=}250$.} We reran
+\texttt{cm-ref-qsp} and \texttt{co-ref-qsp} with $R{=}250$ layer-matched controls (same
+protocol, $N{=}400$, top-$100$ heads), so the floor falls to $1/251\approx0.004$
+(Table~\ref{tab:e1-r250}). Both conditions beat all $250$ controls on NCS, lying $17.5$ and
+$19.2$ control standard deviations above the control mean. Holm-correcting the
+layer-matched NCS $p$-values across all $12$ conditions, with these two at $R{=}250$ and the
+other ten at $R{=}20$, both headline conditions survive ($0.004\times12=0.048$,
+$0.004\times11=0.044$); no other condition can, since the other ten are bounded by the
+$R{=}20$ floor. The \cers\ rows and the Control~B column of Table~\ref{tab:e1-r250} used the earlier implementations and are omitted; only NCS against layer-matched controls is shown.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{The two headline conditions against $R{=}250$ layer-matched random controls
+(Qwen3-VL-8B-Instruct, top-$100$ heads, $N{=}400$): control mean $\pm$ std over $250$ draws
+and the permutation $p=(b{+}1)/(R{+}1)$, floor $0.004$.}
+\label{tab:e1-r250}
+\begin{tabular}{lccc}
+\toprule
+Condition & NCS & Control mean $\pm$ std & $p$ \\
+\midrule
+cm-ref-qsp & $0.116$ & $0.002\pm.007$ & $.004$ \\
+co-ref-qsp & $0.126$ & $-0.001\pm.007$ & $.004$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Region-contrast necessity on a leak-audited grid}
+\label{app:clean-grid}
+
+To test necessity with a contrast that cancels generic damage, we built a separate ImageNet
+$2\times2$ grid set and scored all 12 head-sets on it against 100 layer-matched random sets each.
+\textbf{Items.} Classes whose name is shared with another ImageNet class were removed; the rest
+were split into disjoint groups of four, so no class or photo appears twice. Each photo is inset
+in its own $224$-pixel cell of a $448\times448$ canvas, so every cell maps to its own $7\times7$
+block of image tokens. Of the $248$ grids, the $239$ whose four cells the model names correctly when
+asked by position and whose target question it answers correctly were kept; $120$ were drawn at
+random with the target cell and the correct letter balanced. \textbf{Questions.} \cers\ uses
+``Which of the following is shown in this image?'' with the four grid classes as options, all of
+them correct (unsteered $P$(target) $0.23$, chance $0.25$). NCS uses the same question with one
+correct option, the target class plus three classes absent from the grid (unsteered accuracy
+$0.98$; $0.25$ with the target cell grayed, $0.26$ on a gray image, $0.99$ with another cell grayed).
+\textbf{Scores.} \cers\ is the symmetric version of Eq.~\ref{eq:cers}, averaging the correct and
+the distractor option. NCS is $P(c\mid \text{hide }\rho(d)\text{ from }S)-P(c\mid\text{hide
+}\rho(c)\text{ from }S)$, where hiding adds $-\beta$ to $S$'s attention logits on one cell's
+tokens only; both arms apply the same intervention to an equal-sized cell, so generic damage
+cancels within each item, and graying the cell instead of masking gives the attainable maximum,
+$0.716$.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Region-contrast NCS and symmetric \cers\ on the leak-audited grid ($N{=}120$ items,
+Qwen3-VL-8B, flat top-100). $S$: discovered set, with a 95\% $t$-interval over items; random: mean
+[95\% CI] over 100 layer-matched random sets; $p$: rank $p$ (floor $0.010$). The maximum attainable
+NCS is $0.716$.}
+\label{tab:clean-grid}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{NCS (region contrast)} & \multicolumn{3}{c}{\cers\ (symmetric)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Setting & $S$ [95\% CI] & random & $p$ & $S$ [95\% CI] & random & $p$ \\
+\midrule
+cm-ord-last & {.004} [$-$.001, .009] & .000 [.000, .000] & .010 & $-$.010 [$-$.052, .031] & $-$.040 [$-$.078, $-$.003] & .40 \\
+cm-ord-out & {.226} [.157, .294] & $-$.001 [$-$.001, .000] & .010 & .027 [$-$.014, .068] & $-$.102 [$-$.138, $-$.066] & .21 \\
+cm-ord-qsp & {.194} [.129, .259] & .000 [.000, .001] & .010 & .141 [.106, .176] & .067 [.030, .104] & .37 \\
+cm-ref-last & .005 [$-$.004, .014] & .001 [.001, .002] & .11 & $-$.272 [$-$.325, $-$.220] & .271 [.218, .325] & .99 \\
+cm-ref-out & {.247} [.176, .317] & .001 [.000, .001] & .010 & .057 [.026, .087] & .139 [.090, .187] & .64 \\
+cm-ref-qsp & {.381} [.301, .461] & $-$.002 [$-$.002, $-$.001] & .010 & .143 [.083, .202] & $-$.086 [$-$.125, $-$.047] & .16 \\
+co-ord-last & {.001} [.000, .001] & .000 [.000, .000] & .010 & .134 [.090, .178] & .127 [.080, .175] & .47 \\
+co-ord-out & {.268} [.195, .340] & .000 [$-$.001, .000] & .010 & .048 [.001, .095] & $-$.039 [$-$.083, .005] & .32 \\
+co-ord-qsp & {.222} [.154, .290] & .000 [$-$.001, .000] & .010 & .156 [.116, .197] & .004 [$-$.040, .047] & .24 \\
+co-ref-last & .007 [$-$.003, .016] & .001 [.001, .002] & .050 & $-$.096 [$-$.128, $-$.065] & .188 [.128, .248] & .74 \\
+co-ref-out & {.181} [.117, .244] & .000 [.000, .001] & .010 & .084 [.054, .114] & .129 [.093, .165] & .53 \\
+co-ref-qsp & {.333} [.257, .409] & .000 [.000, .000] & .010 & .126 [.076, .176] & .083 [.042, .124] & .33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every query-span and output-token set removes 25--53\% of the attainable effect and exceeds all 100
+random sets, whose values lie within $0.002$ of zero. The last-token sets remove at most $1\%$;
+two of them formally exceed all random sets because the random spread is nearly zero. No set
+steers better than its random sets (rank $p$ $0.16$--$0.99$). Sources:
+\texttt{experiments/70\_clean\_grid/}, \texttt{logs/clean\_grid\_v5/}.
+
+\subsection{Does image attention predict steering?}
+\label{app:mass-cers}
+
+For every head-set scored in Table~\ref{tab:ncs-vs-cers} we took each head's image-attention
+mass (mean attention on image tokens at the last prompt token over $200$ single-image forward
+passes) and summarized the set by the mean, median, minimum, maximum and standard deviation of
+this mass over its $100$ heads. The 20 layer-matched random sets of each setting were
+regenerated from their fixed seeds (their recomputed mean \cers\ matches
+Table~\ref{tab:ncs-vs-cers} in all 12 settings). Table~\ref{tab:mass-cers} gives, per setting,
+the discovered set's mean mass, the random sets' mean mass, and the Spearman correlation between
+each mass statistic and \cers\ across the 20 random sets. Signs are inconsistent across
+settings; one of the $60$ correlations survives Holm correction (\texttt{co-ord-out}, minimum
+mass, $\rho{=}0.71$). Pooled over settings after centering each setting, no statistic
+predicts \cers\ ($|\rho|\le0.09$, all $p>0.15$), and the five together explain $R^2{=}0.03$ of the
+variance. A second run with $100$ layer-matched random sets per setting on the leak-audited grid of
+Appendix~\ref{app:clean-grid} (1{,}200 random sets over 12 settings) gives the same result
+($|\rho|\le0.03$, $R^2{=}0.006$). Discovered sets have $3$--$6\times$ the mean image-attention mass
+of any of their random sets yet steer within the random range. Source:
+\texttt{mass\_vs\_cers\_paper.csv}.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Image-attention mass of head-sets and its relation to \cers. Mass columns: mean over the
+set's heads (random: mean [min, max] over 20 layer-matched sets). $\rho$: Spearman correlation
+between the mass statistic and \cers\ across the 20 random sets.}
+\label{tab:mass-cers}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{2}{c}{mean image-attention mass} & \multicolumn{5}{c}{$\rho$(statistic, \cers) over random sets} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-8}
+Setting & discovered & random & mean & median & min & max & SD \\
+\midrule
+cm-ord-last & 0.188 & 0.041 [0.032, 0.046] & $-$.39 & $-$.54 & $-$.22 & $-$.20 & $-$.14 \\
+cm-ord-out & 0.174 & 0.052 [0.045, 0.062] & $-$.04 & .12 & $-$.01 & .28 & .17 \\
+cm-ord-qsp & 0.187 & 0.046 [0.040, 0.053] & $-$.15 & .02 & $-$.19 & $-$.10 & $-$.29 \\
+cm-ref-last & 0.242 & 0.047 [0.040, 0.061] & .39 & .11 & .26 & .37 & .40 \\
+cm-ref-out & 0.188 & 0.051 [0.043, 0.061] & $-$.37 & $-$.40 & $-$.21 & .01 & $-$.12 \\
+cm-ref-qsp & 0.172 & 0.049 [0.041, 0.056] & $-$.10 & $-$.08 & .13 & $-$.35 & $-$.33 \\
+co-ord-last & 0.178 & 0.041 [0.031, 0.048] & .07 & $-$.18 & .12 & .29 & .15 \\
+co-ord-out & 0.175 & 0.050 [0.044, 0.056] & .16 & .31 & .71 & $-$.03 & $-$.09 \\
+co-ord-qsp & 0.195 & 0.046 [0.042, 0.052] & $-$.19 & .00 & .10 & $-$.14 & $-$.17 \\
+co-ref-last & 0.243 & 0.048 [0.041, 0.056] & $-$.26 & $-$.41 & $-$.07 & .14 & .03 \\
+co-ref-out & 0.177 & 0.053 [0.046, 0.058] & $-$.50 & $-$.30 & .09 & $-$.21 & $-$.45 \\
+co-ref-qsp & 0.165 & 0.056 [0.046, 0.074] & .21 & .02 & .00 & $-$.04 & .07 \\
+\midrule
+pooled (240 sets, centered) & & & $-$.09 & $-$.09 & .06 & $-$.04 & $-$.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Head-set-size sweep (E3): is the effect an artifact of $k{=}100$?}
+\label{app:e3-ksweep}
+
+The query-span necessity effect was first measured at a single head-set size, $k{=}100$.
+We sweep $k\in\{20,40,60,100,140,160\}$ on the two headline
+conditions (\texttt{cm-ref-qsp}, \texttt{co-ref-qsp}), same protocol as
+Table~\ref{tab:e1-random-control} ($R{=}20$, $N{=}400$). NCS grows with $k$ on
+\texttt{cm-ref-qsp} (reaching $0.204$ at $k{=}140$ and $0.162$ at $k{=}160$, the highest values
+in the in-domain ImageNet design) and peaks at $k{=}100$ on \texttt{co-ref-qsp} before dipping
+at $k{=}140$ ($0.125$ to $0.092$) and rising again at $k{=}160$ ($0.142$). The effect is
+already present at $k{=}20$: NCS is $0.036$ (comics) and $0.015$ (COCO), small but above all
+$20$ layer-matched controls on both corpora; the layer-matched control stays near zero at
+every $k$. (no interval is given at $k{=}20$: its per-example file was not retained) Corrected \cers\ at $k{=}20$ is $0.175$ (comics) and $0.193$ (COCO), inside its layer-matched control distribution ($p{=}0.38$, $0.43$), as at $k{=}100$.
+
+
+
+\subsection{Comics/COCO head overlap as a function of $k$, and a disjoint-head evaluation}
+\label{app:disjoint-heads}
+
+\texttt{cm-ref-qsp} and \texttt{co-ref-qsp} are the same query type and attention source
+discovered on two different corpora; at top-$100$ they share $85$ of $100$ heads.
+Figure~\ref{fig:overlap-vs-k} sweeps $k$ from $1$ to $100$ heads and tracks how this overlap
+forms: the two corpora's single top head is literally the same head ($k{=}1$, $100\%$
+overlap); the overlap fraction dips as low as $33\%$ around $k{\approx}3$--$8$ before climbing
+steadily and plateauing near $80$--$85\%$ from $k{\approx}40$ onward. The number of heads
+unique to each corpus grows only slowly, from $6$--$8$ at $k{=}20$--$50$ to $15$ at $k{=}100$,
+while the shared core grows to $85$: the two discovery runs agree on a large, growing core and
+disagree on a small remainder.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_overlap_vs_k.pdf}
+\caption{Left: head counts vs.\ $k$ -- shared (overlap) heads, and each corpus's disjoint
+(unique) head count, which coincide exactly in count (though not in identity) by construction.
+Right: overlap fraction (shared$/k$), showing the $k{=}1$ spike, a trough around
+$k{\approx}3$--$8$, and the plateau from $k{\approx}40$ onward. Qwen3-VL-8B-Instruct,
+\texttt{comics\_referring\_qspan} vs.\ \texttt{coco\_referring\_qspan}.}
+\label{fig:overlap-vs-k}
+\end{figure}
+
+\textbf{Is the necessity carried by the disjoint remainder?} At $k{=}100$, removing the $85$
+shared heads leaves only $15$ corpus-unique heads per corpus. We scored NCS for these two
+$15$-head sets against their own $20$ layer-matched random controls ($N{=}400$, the protocol
+of Appendix~\ref{app:twelvecell-e1}). \texttt{disjoint\_cm} scores ${-}0.001$ $[-.008,.006]$
+($p{=}.77$ vs.\ zero, $p{=}.52$ vs.\ its random controls) and \texttt{disjoint\_co} $0.005$
+$[-.010,.021]$ ($p{=}.52$, $p{=}.14$): both are null. The necessity of the full top-100 sets
+(NCS $0.116$/$0.125$) is carried by the $85$ heads both corpora share, not by either corpus's
+$15$-head remainder. (A low-power $k$-sweep of the same split and the disjoint-set \cers\ values
+used the earlier steering implementation and are omitted.)
+
+\subsection{Discovery noise ceiling: how much do top-100 sets vary by chance?}
+\label{app:noise-ceiling}
+
+To tell genuine discovery differences from sampling noise, we recomputed each setting's score
+per discovery strip (Qwen3-VL-8B-Instruct, $N{=}400$ strips per corpus; recomputed top-100 sets
+match the published ones on $98$--$100$ of $100$ heads) and drew $200$ random half-splits.
+Within a setting, top-100 sets from the two halves share $96.2$--$99.3$ heads (the noise
+ceiling). Across settings we compare halves of the same size ($200$ strips, disjoint halves
+when both settings use the same corpus), so within- and cross-setting overlaps are directly
+comparable (Table~\ref{tab:noise-ceiling}). Changing the corpus keeps a median of $83.8$
+heads ($78.5$--$90.5$), changing the query type $54.6$ ($35.2$--$78.8$), and changing the
+attention source $48.6$ ($35.8$--$79.1$); every cross-setting overlap lies well below its
+ceiling. The ordinal + output-token settings were not included. Source:
+\texttt{logs/persample/qwen3\_vl\_instruct/noise\_ceiling\_summary.csv}.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Top-100 overlap between two discovery settings at $200$ strips per half (mean
+[$2.5$, $97.5$ percentile] over $200$ half-splits), the geometric-mean noise ceiling of the two
+settings, and the overlap as a fraction of that ceiling.}
+\label{tab:noise-ceiling}
+\begin{tabular}{llccc}
+\toprule
+What changes & Pair & Shared heads & Ceiling & Fraction \\
+\midrule
+corpus & \texttt{cm-ord-last} vs.\ \texttt{co-ord-last} & $81.2$ [$80$, $83$] & $98.4$ & $0.82$ \\
+corpus & \texttt{cm-ord-qsp} vs.\ \texttt{co-ord-qsp} & $90.5$ [$90$, $91$] & $99.2$ & $0.91$ \\
+corpus & \texttt{cm-ref-last} vs.\ \texttt{co-ref-last} & $83.8$ [$81$, $86$] & $96.6$ & $0.87$ \\
+corpus & \texttt{cm-ref-out} vs.\ \texttt{co-ref-out} & $78.5$ [$76$, $80$] & $97.7$ & $0.80$ \\
+corpus & \texttt{cm-ref-qsp} vs.\ \texttt{co-ref-qsp} & $83.8$ [$82$, $86$] & $97.8$ & $0.86$ \\
+\midrule
+query type & \texttt{cm-ord-last} vs.\ \texttt{cm-ref-last} & $35.2$ [$33$, $37$] & $97.2$ & $0.36$ \\
+query type & \texttt{cm-ord-qsp} vs.\ \texttt{cm-ref-qsp} & $78.8$ [$78$, $80$] & $99.1$ & $0.79$ \\
+query type & \texttt{co-ord-last} vs.\ \texttt{co-ref-last} & $36.5$ [$34$, $38$] & $97.8$ & $0.37$ \\
+query type & \texttt{co-ord-qsp} vs.\ \texttt{co-ref-qsp} & $72.8$ [$71$, $75$] & $97.9$ & $0.74$ \\
+\midrule
+attention source & \texttt{cm-ord-last} vs.\ \texttt{cm-ord-qsp} & $39.6$ [$38$, $40$] & $98.7$ & $0.40$ \\
+attention source & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-qsp} & $45.5$ [$44$, $47$] & $97.6$ & $0.47$ \\
+attention source & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-out} & $50.6$ [$49$, $52$] & $97.1$ & $0.52$ \\
+attention source & \texttt{cm-ref-qsp} vs.\ \texttt{cm-ref-out} & $79.1$ [$78$, $80$] & $98.6$ & $0.80$ \\
+attention source & \texttt{co-ord-last} vs.\ \texttt{co-ord-qsp} & $35.8$ [$35$, $37$] & $98.9$ & $0.36$ \\
+attention source & \texttt{co-ref-last} vs.\ \texttt{co-ref-qsp} & $46.6$ [$45$, $49$] & $96.7$ & $0.48$ \\
+attention source & \texttt{co-ref-last} vs.\ \texttt{co-ref-out} & $51.4$ [$50$, $54$] & $97.1$ & $0.53$ \\
+attention source & \texttt{co-ref-qsp} vs.\ \texttt{co-ref-out} & $69.8$ [$68$, $73$] & $96.9$ & $0.72$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared versus procedure-specific heads}
+\label{app:shared-unique}
+
+Two discovery settings recover overlapping top-100 sets. To ask whether the heads they
+disagree on form a second mechanism, we split each pair into the heads both select (shared)
+and the heads only one selects (A-only, B-only), and scored each set's NCS against its own
+$20$ layer-matched random controls of the same size ($N{=}400$, same samples as
+Appendix~\ref{app:twelvecell-e1}). The six pairs form three matched comparisons, each made
+once with attention read from the query span and once from the last token
+(Table~\ref{tab:shared-unique}). Shared heads show a necessity effect in all three
+query-span pairs ($+0.029$ to $+0.036$) and in none of the three last-token pairs
+($-0.003$ to $-0.001$); a paired test over the same examples gives a query-span minus
+last-token difference of $+0.039$ ($p{=}0.010$), $+0.035$ ($p{=}0.020$) and $+0.030$
+($p{=}0.035$). The three comparisons share the same 400 test items (their per-item
+differences correlate at $0.70$--$0.80$), so we average them per item rather than pooling
+rows: the mean difference is $+0.035$ ($[0.008, 0.061]$, $p{=}0.01$, $n{=}400$ items). None of
+the $12$ procedure-specific sets shows a necessity effect, but they hold only 9--65 heads
+against 35--91 for the shared sets, and necessity grows with set size
+(Appendix~\ref{app:e3-ksweep}), so these nulls are weak evidence of absence.
+A size-matched comparison (random subsets of the shared heads, one per setting-specific set) has not been run. Sources: \texttt{logs/fullpower\_*\_r20.csv} and
+\texttt{logs/fullpower\_*\_per\_example.csv}. The \cers\ half of this analysis used the earlier steering implementation and is omitted.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{NCS above the mean of 20 layer-matched random controls (paired one-sided $p$ in
+parentheses; bold $p<0.05$) for shared and procedure-specific heads, Qwen3-VL-8B-Instruct,
+top-100 per setting, $N{=}400$. ``Shared / only'' gives the head counts.}
+\label{tab:shared-unique}
+\begin{tabular}{llcccc}
+\toprule
+Comparison & Source & Shared / only & Shared & A-only & B-only \\
+\midrule
+corpus (cm vs co), ordinal & query span & $91$ / $9$ & $\mathbf{+0.036}$ (0.01) & $-0.001$ (0.61) & $+0.001$ (0.35) \\
+corpus (cm vs co), ordinal & last token & $80$ / $20$ & $-0.003$ (0.84) & $-0.003$ (0.84) & $+0.000$ (0.49) \\
+query type (ord vs ref), comics & query span & $79$ / $21$ & $\mathbf{+0.033}$ (0.015) & $+0.010$ (0.2) & $+0.005$ (0.14) \\
+query type (ord vs ref), comics & last token & $35$ / $65$ & $-0.001$ (0.67) & $-0.006$ (0.97) & $+0.005$ (0.37) \\
+position (X vs out), COCO ordinal & query span & $71$ / $29$ & $\mathbf{+0.029}$ (0.026) & $+0.011$ (0.19) & $-0.004$ (0.83) \\
+position (X vs out), COCO ordinal & last token & $51$ / $49$ & $-0.001$ (0.64) & $+0.000$ (0.42) & $+0.013$ (0.17) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Second-model necessity check}
+\label{app:second-model}
+
+We repeated discovery and the layer-matched NCS test for the four ordinal/referring
+$\times$ last-token/query-span cells on COCO strips with two further models ($N{=}400$
+discovery strips, $N{=}400$ evaluation items, top-100 heads, $R{=}20$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Second-model check: NCS of the discovered head-set vs.\ the mean of 20 layer-matched random controls
+(rank $p$), COCO discovery, top-100 heads, $N{=}400$. Bold: above all 20 controls.}
+\label{tab:second-model}
+\begin{tabular}{lccc}
+\toprule
+Cell (COCO) & Qwen3-VL-8B & Qwen3-VL-4B & Qwen2-VL-7B \\
+\midrule
+ordinal + last token & $-0.002$ vs.\ $0.000$ ($.86$) & $0.006$ vs.\ $0.003$ ($.14$) & $-0.002$ vs.\ $0.001$ ($1.00$) \\
+ordinal + query span & $\mathbf{0.036}$ vs.\ $-0.003$ ($.048$) & $-0.005$ vs.\ $0.005$ ($.91$) & $0.001$ vs.\ $0.002$ ($.57$) \\
+referring + last token & $-0.002$ vs.\ $0.002$ ($.76$) & $-0.004$ vs.\ $0.004$ ($.91$) & $\mathbf{0.024}$ vs.\ $0.001$ ($.048$) \\
+referring + query span & $\mathbf{0.125}$ vs.\ $0.000$ ($.048$) & $\mathbf{0.054}$ vs.\ $0.002$ ($.048$) & $\mathbf{0.029}$ vs.\ $0.002$ ($.048$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On Qwen3-VL-4B the referring + query-span effect replicates at about $40\%$ of its size on
+Qwen3-VL-8B, above all 20 controls, and both last-token cells are null; the ordinal +
+query-span effect does not replicate. On Qwen2-VL-7B the referring + query-span effect also replicates ($0.029$, about $23\%$ of
+its Qwen3-VL-8B size, above all 20 controls), both ordinal cells are null, and the referring +
+last-token cell is weakly necessary ($0.024$, above all 20 controls): the query-span advantage
+holds for the referring query, but ``no last-token set is necessary'' does not.
+Only the layer-matched NCS of these runs is reported; their \cers\ and attention-matched parts used the earlier implementations.
+
+\subsection{Cross-model \cers/NCS findings}
+\label{app:twelvecell-crossmodel}
+
+We repeat the pooled out-of-domain \cers/NCS check (Appendix~\ref{app:d20}'s $8$-benchmark
+construction, flat top-$100$ heads) on further model families, applying the same
+\texttt{enable\_thinking=False} fix used throughout this project for reasoning-by-default
+models (verified necessary here too: Qwen3.5-9B's chat template inserts a literal
+\texttt{<think>} token before the forced-letter read position otherwise, scoring the start
+of a reasoning trace rather than an answer).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Pooled out-of-domain \cers, five model families, flat top-$100$ heads.
+Qwen3-VL-8B-Instruct repeated from Table~\ref{tab:d20-cers} for comparison. ``n.s.'':
+$p\geq0.05$ (bootstrap).}
+\label{tab:cersncs-crossmodel}
+\begin{tabular}{lccccc}
+\toprule
+Condition & Qwen3-VL-8B & Qwen3.5-9B & Gemma-4-E4B & Ovis1.5-8B & InternVL3.5-14B \\
+\midrule
+cm-ref-qsp & $0.288$ & $-0.003$ (n.s.) & $0.001$ (n.s.) & $0.012$ & $0.246$ \\
+co-ref-qsp & $0.092$ & $-0.017$ & $-0.005$ & $0.013$ & $0.341$ \\
+co-ord-qsp & $0.271$ & $-0.017$ & $0.0005$ (n.s.) & $0.005$ & $0.228$ \\
+cm-ord-qsp & $0.216$ & $-0.034$ & $0.007$ & $0.014$ & $0.288$ \\
+co-ref-out & $0.150$ & $-0.024$ & $-0.002$ (n.s.) & $0.001$ (n.s.) & $0.379$ \\
+cm-ord-last & $0.115$ & $-0.047$ & $-0.010$ (n.s.) & $0.049$ & $0.205$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Pooled out-of-domain NCS (necessity), same five models and conditions as
+Table~\ref{tab:cersncs-crossmodel}. Qwen3-VL-8B-Instruct's own NCS under this construction is
+in Table~\ref{tab:d20-ncs}. }
+\label{tab:ncscrossmodel}
+\begin{tabular}{lcccc}
+\toprule
+Condition & Qwen3.5-9B & Gemma-4-E4B & Ovis1.5-8B & InternVL3.5-14B \\
+\midrule
+cm-ref-qsp & $0.226$ & $0.366$ & $0.204$ & $0.076$ \\
+co-ref-qsp & $0.217$ & $0.378$ & $0.254$ & $0.081$ \\
+co-ord-qsp & $0.224$ & $0.402$ & $0.211$ & $0.071$ \\
+cm-ord-qsp & $0.218$ & $0.401$ & $0.220$ & $0.084$ \\
+co-ref-out & $0.231$ & $0.388$ & $0.236$ & $0.133$ \\
+cm-ord-last & $0.223$ & $0.022$ (n.s.) & $0.024$ & $0.024$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{A necessity-without-steerability dissociation, sharper than on the primary model, and
+replicated on two more independent architectures.} Qwen3.5-9B, Gemma-4-E4B-it, and
+Ovis1.5-Llama3-8B all show near-null \cers\ across every condition (Ovis1.5's largest value is
+$0.049$, on its own native \texttt{cm-ord-last} setting) -- steering never helps much, and on
+Qwen3.5-9B often actively hurts -- while showing clearly positive, significant NCS on the same
+head-sets: Ovis1.5 reaches NCS $0.20$--$0.25$, in the same range as Qwen3.5-9B and not far
+below Gemma-4's $0.37$--$0.40$. These comparisons are against zero; single random draws on
+these models reach up to $0.088$ \cers\ and $0.097$ NCS, sometimes above the discovered
+head-set. This is the opposite pattern from Qwen3-VL-8B-Instruct, where
+the same conditions are strongly steerable. Steerability and necessity are not two views of
+the same underlying property -- they dissociate in \emph{opposite directions} depending on the
+model, and this dissociation now replicates on three of the four extension-model families
+checked under this construction, not only the two reported at the time of the previous draft.
+
+\textbf{InternVL3.5-14B is the one model checked so far that is both steerable and
+necessary.} Unlike the other three extension models, InternVL3.5-14B shows large, significant
+\cers\ ($0.205$--$0.38$, against up to $0.135$ for a single random draw) together
+with significant, if smaller, NCS ($0.02$--$0.13$) on every condition. It does not show the
+necessity-without-steerability dissociation at all -- both metrics move together, more like
+the primary model than like the other three extension models. Whether this reflects
+InternVL3.5-14B's larger parameter count, its particular vision-language connector, or some
+other architectural difference is not something this evaluation can distinguish, and is flagged
+as an open question for future work.
+
+\textbf{Gemma-4's one clean null replicates its own native setting's known failure.}
+\texttt{cm-ord-last} (Gaze Heads' own convention) is the only condition where Gemma-4 shows
+no necessity effect either ($0.022$, n.s.) -- consistent with Appendix~\ref{app:d3}'s finding
+that \texttt{constrained\_head\_selection} does not transfer to this model on any axis;
+the failure is a property of the model on this convention specifically, not of the
+\cers/NCS construction.
+
+
+\section{The \texttt{constrained\_head\_selection} algorithm}
+\label{app:algorithm}
+
+\begin{algorithm}[h]
+\caption{\texttt{constrained\_head\_selection}: quantile-grouped, per-layer-quota head selection}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} raw per-head score matrix $M \in \mathbb{R}^{L\times H}$ (layers
+$\times$ heads), quantile count $Q$, per-layer quota $k_{\text{per\_layer}}$, allocation
+mode $\in\{\text{fixed}, \text{soft}\}$, selection rule (top-score / systematic-rank /
+random)
+\STATE Partition heads within each layer $\ell$ into $Q$ score-quantile groups using row
+$M_{\ell,:}$ (breaks the global-depth confound: a layer's own score distribution, not its
+absolute score magnitude, determines group membership)
+\FOR{each layer $\ell = 1, \dots, L$}
+  \IF{allocation mode is \textbf{fixed}}
+    \STATE select exactly $k_{\text{per\_layer}}$ heads from layer $\ell$'s top quantile
+    group, by the chosen selection rule
+  \ELSE[\textbf{soft} allocation]
+    \STATE select heads from layer $\ell$ proportionally to its top-quantile group's mean
+    score, allowing $0$ heads in weak layers
+  \ENDIF
+\ENDFOR
+\STATE \textbf{Random-control construction:} draw $R$ layer-matched random head-sets from
+the \emph{same} per-layer count histogram as the selected set, under a $\le50\%$
+pairwise-overlap constraint with the selected set and with each other, retried up to a fixed
+budget
+\STATE \textbf{Return:} selected head-set $S$, control head-sets $\{S_r\}_{r=1}^R$
+\end{algorithmic}
+\end{algorithm}
+
+The fixed-allocation configuration with $k_{\text{per\_layer}}\in\{1,2,3\}$ is used for the
+pointing-suite and free-generation results; the $2\times3\times2$ design
+(Table~\ref{tab:ncs-vs-cers}) and the out-of-domain check use flat top-$k$ instead
+(Appendix~\ref{app:protocol}). The ablation over $k_{\text{per\_layer}}$, allocation mode, and
+selection rule is reported in Appendix~\ref{app:d3}.
+
+\subsection{Full hyperparameter derivation and ablation}
+\label{app:d3}
+
+Appendix~\ref{app:algorithm} states the final form of the selection algorithm; this
+subsection reports how we arrived at it. The starting observation was that selecting
+\emph{exactly one head per layer} by its own layer-local top score ($k_{\mathrm{per\_layer}}=1$,
+$K=$ number of layers) -- rather than a flat top-$k$ over the whole score matrix, which lets
+a handful of favored layers dominate -- produced the single strongest result found anywhere
+in this investigation on Qwen3-VL-8B-Instruct: the resulting head-set beat all $19$
+layer-matched random draws in the original run, before the control-contamination fix below
+(in the corrected run $2/19$ beat it, $p{=}0.10$), while the analogous \emph{bottom}-score-per-layer set was
+statistically indistinguishable from the no-cue baseline (not anti-causal, just
+unremarkable), and randomly-drawn per-layer sets showed enormous variance between these two
+extremes. This refuted a natural hypothesis that causal quality degrades smoothly from
+best to worst within a layer -- instead, causal power concentrates sharply at the very top of
+each layer's own score distribution.
+
+\textbf{Fix: control-contamination.} An early version of \texttt{constrained\_head\_selection}
+sampled random controls from all heads in a layer, including heads already in $S$
+($3.8\%$--$13\%$ contamination across models) -- inflating controls and specifically weakening
+any \emph{null} finding. Fixed by excluding $S$'s own heads from every control draw and
+capping pairwise overlap between control draws; the corrected control-specificity claim is
+real but modest (permutation $p=0.10$--$0.20$, down from an apparent near-perfect separation),
+while the underlying ATE is $+0.378$. We
+report the corrected numbers throughout. 
+
+\textbf{Full hyperparameter ablation} (Qwen3-VL-8B-Instruct, comics discovery, ImageNet
+$2{\times}2$-grid MCQ evaluation): sweeping $k_{\mathrm{per\_layer}}$ from $1$ to $8$ reveals
+a sharp, non-monotonic cliff -- ATE is strongly positive at $k=1$--$3$ (best $+0.33$ at
+$k=3$, $K=108$ heads), collapses to a null effect at $k=5$, and turns negative at $k=8$
+($-0.10$, not significant, $p{=}0.14$). A
+\emph{fixed} per-layer quota (every layer contributes the same number of heads) beats a
+\emph{soft}/adaptive quota (layers can contribute zero heads if their local scores are weak)
+at 4 of 5 matched total head-counts on this model, and the soft variant is negative
+($-0.09$, not significant) at $K=36$ where the fixed variant is near its best. Concentrating the selection
+budget in a hypothesized ``routing-critical'' band of layers ($12$--$17$) rather than
+spreading it uniformly across all layers loses decisively ($+0.07$ vs.\ $+0.33$ ATE at
+matched $K$) -- concentrating the budget where routing intuitively ``should'' live
+underperforms spreading it thin across the whole depth of the network. A rank-depth sweep
+(selecting the $2$nd-, $3$rd-, $4$th-, or $5$th-best head per layer instead of the very best)
+is itself non-monotonic: rank-$1$ (the $2$nd-best head per layer) reaches the same
+significance floor \emph{more cleanly} than the rank-$0$ ($k{=}1$) baseline ($0/19$ controls
+beat it), while rank-$3$ (the $4$th-best) is a sharp, unexplained cliff into significantly
+negative territory. \textbf{This per-layer-quota selection strategy generalizes across grid
+sizes}: both the $k=3$ and rank-$1$ configurations remain positive and significant against
+the no-cue baseline at $3{\times}3$ and $4{\times}4$ grids (not against random controls:
+$p_{\mathrm{perm}}=0.10$--$0.30$), though $k=3$'s advantage shrinks with
+grid difficulty ($+0.33\to+0.29\to+0.17$) while rank-$1$ actually peaks at $3{\times}3$
+($+0.31$) and degrades more gently, overtaking $k=3$ by $4{\times}4$.
+
+\textbf{This selection strategy does not generalize to Gemma-4-E4B-it.} Every axis of the
+ablation above -- $k_{\mathrm{per\_layer}}$, allocation mode, targeted-vs-uniform layer
+concentration -- is uniformly null or harmful for Gemma-4, in both fixed and soft
+allocation, which converge to the same harmful outcome at high $K$. This is not a
+hyperparameter-tuning problem specific to one configuration; it is a property of the model.
+
+\textbf{Other head-search methods.} We also ran the $k_{\mathrm{per\_layer}}\in\{1,3,5,8\}$ sweep for
+\virrq\ and \virro\ and a matched flat-top-$k$ sweep, scored by \cers\ on the ImageNet grid.
+Those runs used the earlier steered-cell mapping and $N{=}40$ items; they are superseded and
+not reported.
+
+
+\section{Evaluation protocol for every reported result}
+\label{app:protocol}
+
+Table~\ref{tab:protocol} lists the settings behind each result, since head-set size,
+selection rule and intervention mode differ between experiments. All interventions use
+$\beta=10^4$ (Eq.~\ref{eq:steer}) unless stated; masking always means $-\beta$ on all image
+tokens for the heads in $S$, in a single forward pass for forced-choice scoring and at every
+decoding step for free generation.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Protocol per result, primary model Qwen3-VL-8B-Instruct unless stated.
+bs = \texttt{boost\_suppress}, at = \texttt{ablate\_target}; $R$ = random draws per head-set.}
+\label{tab:protocol}
+\begin{tabular}{@{}p{3.3cm}p{2.6cm}p{0.9cm}p{3.3cm}p{1.2cm}p{0.5cm}@{}}
+\toprule
+Result & Head-set & Mode & Evaluation data & $N$ & $R$ \\
+\midrule
+Table~\ref{tab:ncs-vs-cers} (12 settings) & flat top-100 & bs / mask & ImageNet $2\times2$ grid (\cers); ImageNet MCQ (NCS) & 400 & 20 (250) \\
+Tables~\ref{tab:crossover-main}, \ref{tab:crossover-discovery} (overlap) & top-20 & -- & 200 COCO strips (discovery only) & 200 & -- \\
+Tables~\ref{tab:promptswap-causal}, \ref{tab:crossover-causal}, \ref{tab:crossmodel} & flat top-20 & bs / mask & 11-task pointing suite & 440 & 1 \\
+Tables~\ref{tab:generalcausal}, \ref{tab:pertask} & flat top-20 & bs / mask & 14-task pointing suite & 1120 & 1 \\
+Table~\ref{tab:necsuff-allmodels} (other models) & flat top-20 & bs / mask & 14-task pointing suite & 1120 & 1 \\
+Table~\ref{tab:comics-ate} & same sweep & bs & ImageNet $2\times2$ grid, free generation & 600 & 50 \\
+Tables~\ref{tab:crossarch-full}, \ref{tab:ate} & $k_{\mathrm{per\_layer}}\in\{1,2,3\}$ & bs & ImageNet $2\times2$ grid, free generation & varies & 9--19 \\
+Table~\ref{tab:signconsistency} (Ovis) & top-20 & bs, at & 6-benchmark pointing grid & 105 & 1 \\
+Tables~\ref{tab:d20-cers}, \ref{tab:d20-ncs} (out-of-domain) & flat top-100 & bs / mask & 8 benchmarks & 1280 / 563 & 1 \\
+Table~\ref{tab:e1-random-control} (E1) & flat top-100 & bs / mask & ImageNet $2\times2$ grid; ImageNet MCQ & 400 & 20+20 \\
+Table~\ref{tab:e1-r250} & flat top-100 & bs / mask & as E1 & 400 & 250+250 \\
+Appendix~\ref{app:e3-ksweep} (E3) & flat top-$k$, $k\in\{20..160\}$ & bs / mask & as E1 & 400 & 20 \\
+Disjoint heads, full power (App.~\ref{app:disjoint-heads}) & shared / unique of top-100 & bs / mask & as E1 & 400 & 20 \\
+Disjoint heads, quick pass & shared / unique, $k\in\{1..100\}$ & bs / mask & as E1 & 20 & 2 \\
+Noise ceiling (12-setting design) & flat top-100 & -- & discovery strips, 200 half-splits & 400 & -- \\
+Stress test (App.~\ref{app:e2-stress}) & 6 head-sets (co-ref-qsp) & mask & ImageNet MCQ + text arm & 400 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{CERS and NCS: a visual walkthrough}
+\label{app:cers-ncs-diagram}
+
+Figure~\ref{fig:cers-ncs-diagram} illustrates both causal tests end to end on real
+example images, contrasting what each one asks. \cers\ (left) asks whether head-set $S$
+can be \emph{directed} to route evidence: the same $S$ is steered once toward the correct
+grid cell and once toward a distractor cell (Eq.~\ref{eq:cers}), and the two forced-choice
+probabilities are subtracted (random controls show this does not remove all generic
+effects, \S\ref{sec:sanity-check}). NCS (right) asks whether $S$ is \emph{needed} when
+relevant evidence is present: the identical whole-image attention masking is applied to a
+matched image (the answer is visible) and a mismatched image (the answer is absent), and the
+two probability drops are subtracted (Eq.~\ref{eq:ncs}). Because the mismatched arm sits at
+chance, its drop is zero in expectation and NCS reduces to the matched drop
+(\S\ref{sec:necessity-method}, Appendix~\ref{app:d19}). Masking here means an additive $-10^4$ bias on the pre-softmax attention logits at
+the masked positions, applied only to the heads in $S$ -- every other head, and the image
+tokens themselves, are left completely untouched (\S\ref{sec:necessity-method}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/appendix/fig_cers_ncs_diagram.pdf}
+\caption{\cers\ vs.\ NCS, illustrated on real example images (not mockups). Left: the
+actual $2\times2$ MCQ grid with the correct cell (A, green) and a distractor cell (B,
+orange), steered via $\mathrm{do}(S,c)$/$\mathrm{do}(S,d)$. Right: the matched
+(target-class-visible, green) vs.\ mismatched (excluded-class, orange) images used for
+NCS, with the whole-image attention-masking intervention indicated below each head-set
+box.}
+\label{fig:cers-ncs-diagram}
+\end{figure}
+
+\section{Dataset and benchmark-conversion details}
+\label{app:datasets}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Source and conversion recipe for every benchmark in the seven-task pointing-grid suite.}
+\label{tab:dataset-detail}
+\begin{tabular}{@{}p{3.2cm}p{4.0cm}p{5.0cm}@{}}
+\toprule
+Benchmark & Source content & Final recipe (after leak audit) \\
+\midrule
+CountBenchQA & counting VQA & same-image overlay (near-miss count distractors) \\
+CV-Bench & single-image MCQ perception & same-image overlay \\
+MathVista & MCQ diagram reasoning & same-image overlay (overlaid answer-choice text) \\
+MMStar & single-image MCQ perception & same-image overlay \\
+Spatial457 & spatial-relation VQA & image-retrieval (near-chance without a leak) \\
+SpatialRGPT-Bench & spatial-relation VQA & image-retrieval (near-chance without a leak) \\
+Attribute identification & VAW attributes + Visual Genome images & same-image overlay (cropped instance, overlaid candidate attribute) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two conversion recipes are used, selected per benchmark by the leak-audit outcome
+(\S\ref{sec:benchmark-conversion}): \textbf{image-retrieval} (distractor cells show
+different photographs, domain-matched where a domain key is available) for benchmarks whose
+baseline already lands near chance under it, and \textbf{same-image overlay} (all cells
+share one base image, differing only in overlaid answer text) for any benchmark that
+remains above chance under image-retrieval -- diagnostic of a native single-image-MCQ format
+whose distractor images would otherwise leak the answer via style rather than content. Every
+benchmark in Table~\ref{tab:dataset-detail} was re-audited after conversion
+(Table~\ref{tab:baselines}): at $N{\approx}84$ the $2$-standard-error band around chance is
+$[0.156, 0.344]$; CountBenchQA, CV-Bench, MathVista and SpatialRGPT-Bench fall inside it,
+MMStar ($0.345$) sits on its edge, and Spatial457 ($0.380$) and attribute identification
+($0.643$) lie outside.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Chance-baseline audit of the \emph{original} seven-benchmark suite,
+Qwen3-VL-8B-Instruct. Four of seven benchmarks are within $2$ standard errors of $4$-way
+chance ($0.25$; band $[0.156,0.344]$ at $N{=}84$) after the same-image overlay fix; MMStar is
+on the boundary, Spatial457 is $2.7$ standard errors above, and
+\textbf{attribute\_identification} is far above ($0.643$, about $8$ standard errors), which
+is why it was later rebuilt with the object-grounded recipe
+(\S\ref{sec:general-causal-revision}) rather than kept under same-image overlay. This audit
+predates, and did not catch, the distractor-\emph{similarity} leak found later via the
+Random-control comparison (\S\ref{sec:general-causal-revision}) -- a chance-level baseline
+rules out an obviously guessable answer, not a subtler shortcut that only a
+random-head-set steering comparison can reveal. The corrected 14-task suite used for all
+pointing-suite results is described in \S\ref{sec:general-causal-revision}.
+The raw output of this baseline audit was not retained, and a later saved six-benchmark summary gives somewhat different values, so these accuracies are approximate.}
+\label{tab:baselines}
+\begin{tabular}{lccc}
+\toprule
+Benchmark & $N$ & Recipe & Baseline acc. \\
+\midrule
+CountBenchQA & 84 & same-image overlay & 0.190 \\
+CV-Bench & 84 & same-image overlay & 0.274 \\
+MathVista & 84 & same-image overlay & 0.333 \\
+MMStar & 84 & same-image overlay & 0.345 \\
+Spatial457 & 82 & image-retrieval & 0.380 \\
+SpatialRGPT-Bench & 82 & image-retrieval & 0.229 \\
+Attribute identification (VAW) & 84 & same-image overlay & $\mathbf{0.643}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Visual verification of the two head populations}
+\label{app:visual-verification}
+
+This appendix asks two questions behind \S\ref{sec:mechanism-main}: \emph{are \vir\ and
+\virrq\ different sets of heads}, and \emph{do they look at different things before any
+intervention is applied}?
+
+\subsection{Are \vir\ and \virrq\ different heads?}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/appendix/fig_head_overlap_heatmap.pdf}
+\caption{Pairwise top-20 head overlap (out of 20) across six discovery-method/corpus
+combinations on Qwen3-VL-8B-Instruct, labeled by attention-source/query-type/corpus
+(\S\ref{sec:mechanism-main}): three \vir\ (ord-last) reproductions on comics, COCO-strip,
+and ImageNet-grid corpora, and three \virrq/\virro\ (ref-qspan / ref-out) reproductions on
+COCO. The two families cluster internally and are mutually near-disjoint: recomputed from
+the saved scores, the three ord-last variants mutually share 16--18/20 heads, the two ref-out
+variants share 9/20 with each other and 5--6/20 with ref-qspan, and every
+ord-last/ref-\{qspan,out\} cell is small (2--5/20).}
+\label{fig:overlap}
+\end{figure}
+
+Figure~\ref{fig:overlap} answers the first question directly: ref-qspan and ord-last share only
+a handful of heads out of their top $20$, while three independently-discovered ord-last
+variants (different corpora, one of them matching a re-implementation of the Gaze Heads
+score) mutually agree on $16$--$18$ of $20$ heads. At top-20 the two families are nearly
+disjoint and sit in different depth bands (recomputed: ref-qspan layers $0$--$35$, ord-last
+layers $20$--$27$), so any causal comparison between them is also a comparison between depth
+bands.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_head_overlap_all_models.pdf}
+\caption{The same pairwise overlap check at top-\textbf{100}, ord-last vs.\ ref-qspan vs.\
+ref-out vs.\ a uniform random draw of 100 heads, computed
+independently on each of eight extension models (\S\ref{app:d11}; Gemma-4-E4B-it has only
+ord-last scores, consistent with its known null/harmful result on the referring-query
+methods, so its ref-qspan/ref-out and Random-vs-ref-qspan bars are marked N/A), using each
+model's own cached discovery scores. Widening from top-20 to top-100 reveals a genuinely
+different, softer picture than the primary model's near-disjoint top-20 pattern
+(Figure~\ref{fig:overlap}): ord-last/ref-qspan overlap is $25$--$86$/100 across the seven
+scored models, ord-last/ref-out is $25$--$89$/100, and ref-qspan/ref-out is $40$--$92$/100
+-- substantial overlap on every model, and on Qwen3.5-9B ($86$/$89$/$92$ respectively) the
+three methods are barely distinguishable at this depth. This does not contradict the top-20
+near-disjoint claim so much as bound its scope: the strongest, most head-set-defining heads
+are cleanly separated between ord-last and ref-qspan, but that separation narrows
+substantially once a much larger, lower-confidence set of heads is included. Random still
+overlaps every other head-set only incidentally even at $k{=}100$ ($0$--$18$/100 with
+ord-last across models, $1$--$16$/100 with ref-qspan -- well below the $25$--$92$/100
+mutual overlap between ord-last/ref-qspan/ref-out themselves on most models), confirming
+the random control remains a genuinely independent draw regardless of how many heads are
+compared.}
+\label{fig:overlap-allmodels}
+\end{figure}
+
+\subsection{Do \vir\ and \virrq\ heads naturally look at different things?}
+
+As a purely observational check, we measured -- with no intervention -- how much attention
+mass the top-20 \virrq\ heads and the top-20 \vir\ heads place on the region containing the
+correct answer, versus the average of the three other regions, on $N{=}30$ examples from the
+legacy Spatial457 pointing task (\vir's largest raw \cers, $0.427$, although this task was
+later excluded because Random matches it, Table~\ref{tab:generalcausal}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/appendix/fig_attention_viz.pdf}
+\caption{Natural attention mass on the correct region vs.
+the other three (mean $\pm$ SEM, $N=30$, Spatial457, no intervention). \vir's attention is
+already significantly biased toward the correct region even before any steering
+($0.288$ vs.\ $0.237$, paired $t=2.94$, $p=0.0064$); \virrq's bias in the same direction is
+smaller and not significant at this sample size ($0.263$ vs.\ $0.246$, $t=1.60$, $p=0.12$).
+($t$ and $p$ as printed by the plotting script; not saved to file.)}
+\label{fig:attnviz}
+\end{figure}
+
+This is consistent with the steering results of \S\ref{sec:main-result}: \vir's heads
+already have a detectable pull toward the answer-bearing region before any intervention,
+and \virrq's pull is weaker and not significant at this small sample size.
+
+\subsection{Gallery: natural attention across all seven tasks}
+\label{app:gallery-natural}
+
+Figure~\ref{fig:attnviz} showed one task in detail; Figure~\ref{fig:gallery-natural} repeats
+the identical, no-intervention measurement on all seven benchmarks in the suite
+($N{=}12$ examples per task), so a reader can see whether the Spatial457 pattern above is
+typical or a lucky draw.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_gallery_natural_attention.pdf}
+\caption{Natural (no-intervention) attention mass on the correct region vs.\ the average of
+the other three, for \virrq\ (blue) and \vir\ (red), on all seven benchmarks
+($N{=}12$/task, mean $\pm$ SEM, real measurements). The dashed line marks the uniform
+value ($0.25$) a head with no positional preference at all would show. \vir's bar for the
+correct region is at or above this line, and above its own ``other regions'' bar, on
+$5$ of $7$ tasks (not CV-Bench or MMStar); \virrq's is more mixed, matching its weaker and less consistent \cers\ in
+Table~\ref{tab:pertask}.}
+\label{fig:gallery-natural}
+\end{figure}
+
+\subsection{Gallery: the effect of steering, example by example, across all seven tasks}
+\label{app:gallery-steering}
+
+Finally, Figure~\ref{fig:gallery-steering} shows the quantity the rest of the paper turns
+into \cers\ (Eq.~\ref{eq:cers}), but broken out per task and per condition rather than
+collapsed into a single number: the model's mean forced probability of the correct letter
+under five conditions -- no steering at all (baseline); \virrq\ steered toward the correct
+region; \virrq\ steered toward a (wrong) distractor region; and the same two conditions for
+\vir. A steerable head-set should push the ``$\to$correct'' bar
+up and the ``$\to$distractor'' bar down, relative to the grey baseline bar; a head-set with
+no real effect should leave all three bars roughly level with baseline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_gallery_steering_effect.pdf}
+\caption{Mean $P(\mathrm{correct})$ under five conditions, per task
+($N{=}12$/task). \vir's ``$\to$correct'' bar (dark red) sits above baseline (grey) and its
+``$\to$distractor'' bar (light red) sits below it, on every task except MathVista (where the
+overlay-based near-miss distractors leave less headroom, consistent with its already-small
+\cers\ in Table~\ref{tab:pertask}); \virrq's two bars (blue tones) are far less consistent --
+on Spatial457 and SpatialRGPT, steering \virrq\ toward the ``correct'' region even
+\emph{lowers} $P(\mathrm{correct})$ below baseline, a concrete, per-task illustration of why
+\virrq's aggregate \cers\ is so much smaller than \vir's.}
+\label{fig:gallery-steering}
+\end{figure}
+
+The exact numbers behind Figure~\ref{fig:gallery-steering} (mean $P(\mathrm{correct})$,
+baseline / \virrq$\to$correct / \virrq$\to$distractor / \vir$\to$correct / \vir$\to$distractor):
+CountBenchQA $0.461/0.540/0.491/0.542/0.343$; CV-Bench $0.400/0.250/0.307/0.494/0.359$;
+MathVista $0.686/0.556/0.588/0.673/0.636$; MMStar $0.338/0.325/0.308/0.596/0.303$;
+Spatial457 $0.597/0.264/0.331/0.745/0.585$; SpatialRGPT $0.632/0.281/0.224/0.783/0.493$;
+VAW attribute identification $0.725/0.617/0.407/0.737/0.383$. \vir$\to$correct raises
+$P(\mathrm{correct})$ above baseline on $6$ of $7$ tasks (all but MathVista) and
+\vir$\to$distractor lowers it on all $7$; \virrq$\to$correct raises $P(\mathrm{correct})$
+only on CountBenchQA and \emph{lowers} it, sometimes sharply, on the other $6$ -- the
+per-example pattern behind \virrq's smaller aggregate \cers. All $84$ individual example rows behind this figure
+(one row per example, every one of the five conditions' probabilities recorded) are released
+in \texttt{logs/steering\_gallery\_per\_example\_qwen3\_vl\_instruct.csv}.
+
+\subsection{Inspection gallery: one worked example per benchmark, image and all}
+\label{app:inspection-gallery}
+
+The galleries above show averages. Figure~\ref{fig:inspect-cvbench} walks through one
+real \cers\ instance and one real NCS pair end to end, with the model's probabilities at every
+step, followed by the aggregate over $N{=}100$ items; the per-benchmark worked examples that
+follow (Figures~\ref{fig:cers-ex-mathvista}--\ref{fig:ncs-ex-imagenet}) show one \cers\ and
+one NCS example for each of eight datasets. 
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_inspect_replacement.pdf}
+\caption{The \cers\ and \textsc{NCS} construction of the general-causal composite
+(Appendix~\ref{app:d12}; each letter labels one cell), walked through
+end-to-end with the model's exact real probability scores at every step, from input to
+final metric value. \textbf{Top row (\cers, one instance)}: a $2{\times}2$ composite of
+four independent, real ImageNet photos (\texttt{build\_composite}); the prompt asks which
+(question, answer) pair matches the image, cell A (``chocolate sauce'') is the target
+(green), and the flat top-20 \texttt{co-ref-qsp} heads are
+boosted toward one cell and suppressed elsewhere. Steering toward the correct cell A gives
+$P(A){=}0.2846$; steering toward a distractor cell B instead gives only $P(A){=}0.0002$ --
+$\cers{=}0.2846-0.0002{=}0.2843$ for this instance, the same contrast Table~\ref{tab:pertask}
+averages over many composites. \textbf{Second row}: the full \textsc{NCS} prompt actually
+sent to the model for the instance below, with the correct option marked -- the same
+question and four candidate strings are shown for both the matched and mismatched images,
+only the image differs. \textbf{Third row (\textsc{NCS}, one illustrative instance)}:
+the same real matched/mismatched image-pair construction as Figure~\ref{fig:cers-ncs-diagram},
+selected from a 100-pair scan for visual clarity (most individual pairs are noisier than
+this one -- see the aggregate below for the unselected number). Masking
+the head-set collapses the matched image's $P(\text{correct}){=}1.000\to0.004$ (necessity
+$0.996$), while the mismatched image, whose own answer is structurally absent from all four
+options, stays pinned at $P{\approx}0.000$ either way (necessity $\approx 0$) --
+$\textsc{NCS}=0.996-(-0.000)=0.996$ on this instance. \textbf{Bottom row}: the same
+construction aggregated over $N{=}100$ independent, unselected pairs -- mean baseline/masked
+probability for the matched and mismatched arms, and the resulting
+$\textsc{NCS}=0.179$, bootstrap 95\% CI $[0.099,0.260]$, $p{\approx}0.000$ (2000 resamples).
+The mismatched-arm baseline mean, $0.249$, lands almost exactly on chance ($0.25$, dashed
+line) -- the design's own sanity check passing cleanly at this sample size, and the reason a
+single instance (third row) is never enough to trust NCS: individual pairs vary far more
+than the aggregate necessity effect itself.}
+\label{fig:inspect-cvbench}
+\label{fig:inspect-spatial457}
+\end{figure}
+
+\textbf{Full worked-example gallery, all eight out-of-domain datasets.} For each dataset,
+Figures~\ref{fig:cers-ex-mathvista}--\ref{fig:cers-ex-imagenet} show one real CERS
+construction example (\textsc{oracle} vs.\ \textsc{floor} prompt, all four grid questions
+visible) and Figures~\ref{fig:ncs-ex-mathvista}--\ref{fig:ncs-ex-imagenet} show one real NCS
+construction example (\textsc{matched} vs.\ \textsc{mismatched} image). \textsc{status=check}
+(vs.\ \textsc{ok}) marks a dataset flagged by the baseline sanity check of
+Appendix~\ref{app:d20} -- shown here is one concrete instance of what that flag looks like at
+the item level, not a cherry-picked failure.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_mathvista.pdf}
+\caption{CERS construction, \texttt{mathvista} (target cell D, \textsc{status=ok}).
+\textsc{oracle}: correctly identifies cell D ($p{=}1.000$). \textsc{floor}: still answers C
+($p{=}0.993$) from text plausibility alone -- illustrating the text-only-shortcut symptom
+this dataset shows in aggregate (\S\ref{sec:mathvista-specific}) even though this particular
+item's oracle check passes.}
+\label{fig:cers-ex-mathvista}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_countbenchqa.pdf}
+\caption{CERS construction, \texttt{countbenchqa} (target cell C, \textsc{status=ok}).
+\textsc{oracle} correctly identifies C ($p{=}1.000$); \textsc{floor} drops to a near-tied,
+low-confidence guess ($p{=}0.620$ on the wrong cell D) -- the intended behavior of a clean
+item.}
+\label{fig:cers-ex-countbenchqa}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_cvbench.pdf}
+\caption{CERS construction, \texttt{cvbench} (target cell D, \textsc{status=check}).
+\textsc{oracle} correctly identifies D ($p{=}1.000$); \textsc{floor} still answers D with
+$p{=}0.963$ -- a near-identical answer without seeing the grid location, the item-level
+signature of the aggregate \textsc{check} flag on this dataset.}
+\label{fig:cers-ex-cvbench}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_mmstar.pdf}
+\caption{CERS construction, \texttt{mmstar} (target cell C, \textsc{status=ok}).
+\textsc{oracle} picks B ($p{=}0.952$) instead of the target C -- an oracle miss on an item
+whose dataset passes the aggregate check; \textsc{floor} shifts to A ($p{=}0.890$).}
+\label{fig:cers-ex-mmstar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_spatialrgpt.pdf}
+\caption{CERS construction, \texttt{spatialrgpt} (target cell D, \textsc{status=check}).
+One instance of the aggregate \textsc{check} flag on this dataset (Appendix~\ref{app:d20});
+see Appendix~\ref{app:d13} for the full per-cell diagnosis of why this dataset's baseline
+behaves unevenly across the four grid cells.}
+\label{fig:cers-ex-spatialrgpt}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_spatial457.pdf}
+\caption{CERS construction, \texttt{spatial457} (target cell B, \textsc{status=check}).}
+\label{fig:cers-ex-spatial457}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_vaw.pdf}
+\caption{CERS construction, \texttt{vaw} (target cell D, \textsc{status=ok}).}
+\label{fig:cers-ex-vaw}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_cers_imagenet.pdf}
+\caption{CERS construction, \texttt{imagenet} (target cell C, \textsc{status=ok}). ImageNet is
+never used for discovery and serves as the clean-design control referenced throughout this
+appendix.}
+\label{fig:cers-ex-imagenet}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_mathvista.pdf}
+\caption{NCS construction, \texttt{mathvista} (correct letter C, \textsc{status=check}).
+\textsc{matched} correctly answers C; \textsc{mismatched} also lands on a high-confidence
+answer despite no option being structurally correct -- the item-level signature of the
+aggregate mismatched-arm \textsc{check} flag on this dataset.}
+\label{fig:ncs-ex-mathvista}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_countbenchqa.pdf}
+\caption{NCS construction, \texttt{countbenchqa} (correct letter B, \textsc{status=ok}).
+\textsc{matched} answers B correctly ($p{=}1.000$); \textsc{mismatched} lands on a different
+letter (D, $p{=}0.981$) with none of the mass on the matched-image answer -- the intended
+clean-item behavior of the mismatched-arm control.}
+\label{fig:ncs-ex-countbenchqa}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_cvbench.pdf}
+\caption{NCS construction, \texttt{cvbench} (correct letter B, \textsc{status=check}).}
+\label{fig:ncs-ex-cvbench}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_mmstar.pdf}
+\caption{NCS construction, \texttt{mmstar} (correct letter D, \textsc{status=ok}).}
+\label{fig:ncs-ex-mmstar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_spatialrgpt.pdf}
+\caption{NCS construction, \texttt{spatialrgpt} (correct letter B, \textsc{status=check}).}
+\label{fig:ncs-ex-spatialrgpt}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_spatial457.pdf}
+\caption{NCS construction, \texttt{spatial457} (correct letter B, \textsc{status=check}).}
+\label{fig:ncs-ex-spatial457}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_vaw.pdf}
+\caption{NCS construction, \texttt{vaw} (correct letter B, \textsc{status=check}).}
+\label{fig:ncs-ex-vaw}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_14bench_example_ncs_imagenet.pdf}
+\caption{NCS construction, \texttt{imagenet} (correct letter C, \textsc{status=ok}).}
+\label{fig:ncs-ex-imagenet}
+\end{figure}
+
+
+
+\section{Cross-architecture results, full detail}
+\label{app:crossarch}
+
+Table~\ref{tab:crossarch-full} lists every model this project ran the free-generation
+causal test on, with the exact measured numbers (not a qualitative summary) and the number
+of layer-matched random controls $R$ actually used for that specific run -- $R$ varies
+across rows because some models were tested at full statistical power ($R=19$) and others
+only at an earlier, smaller, and explicitly lower-power stage ($R\le10$); we keep these
+visibly distinct rather than presenting every row as if it had the same statistical
+backing. ``Controls beating it'' always means the number of the $R$ controls whose accuracy
+exceeded the method's own -- a \emph{smaller} number here is a \emph{stronger} result
+(fewer controls did better than the real head-set).
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Every free-generation causal-test result run in this project, by model, that meets
+this table's own $R{\ge}9$ power bar. ATE = steered accuracy $-$ no-cue baseline. ``CB / $R$''
+= number of the $R$ layer-matched random controls that beat this method (lower is
+stronger). An early-stage, $R\le10$-control ``weak-power sweep'' originally covered
+Gemma-4-E4B-it and Qwen2.5-VL-3B/7B; that sub-standard evidence was replaced rather than
+kept alongside properly-powered results -- Gemma-4-E4B-it already had its own $R{=}19$
+result (retained below), and Qwen2.5-VL-3B/7B were rerun at full $R{=}19$ power
+specifically to replace the dropped weak-power entries. $^\dagger$Qwen3.5-9B enables thinking by default; this
+free-generation result has not been re-verified with thinking disabled. $^\ddagger$Approximate values from the project's run notes; the raw result files were not retained.}
+\label{tab:crossarch-full}
+\begin{tabular}{@{}p{2.3cm}p{3.5cm}p{1.0cm}p{1.0cm}p{1.0cm}p{1.7cm}@{}}
+\toprule
+Model & Discovery / config & No-cue & Steered & ATE & CB / $R$ \\
+\midrule
+Qwen3-VL-8B-Instruct & ImageNet $1{\times}6$ strip, \texttt{constrained} & -- & -- & $+0.466$ & $0/19$ \\
+Qwen3-VL-8B-Instruct & curated comics, \texttt{constrained} & $0.254$ & $0.694$ & $+0.440$ & $0/9$ \\
+Qwen3-VL-8B-Instruct & raw comics, \texttt{constrained} & $0.248$ & $0.438$ & $+0.190$ & $7/19$ \\
+Qwen3-VL-8B-Instruct & comics, \texttt{constrained\_k1} (5-model demo comparison) & -- & -- & $+0.290$ & n.s.\ ($p{=}0.10$) \\
+Qwen3.5-9B$^\dagger$ & comics, restricted to 8 full-attention layers & $0.233$ & -- & $+0.313$ & $2/19$ \\
+Qwen3-VL-8B-Thinking & CoT-trace discovery-timing fix (top-15, $N{=}150$) & $0.280$ & $0.713$ & $+0.433$ & n/a (no controls) \\
+Qwen3-VL-8B-Thinking & final-query discovery (no fix) & $0.280$ & $0.240$ & $-0.040$ & n.s.\ ($p{=}0.45$) \\
+Qwen3-VL-8B-Instruct & CoT-trace discovery ($k_{\mathrm{per\_layer}}{=}3$) & $0.27$ & $0.54$ & $+0.270$ & $4/19$ \\
+Gemma-4-E4B-it & comics, \texttt{constrained\_k1} (5-model demo comparison) & -- & -- & $-0.170$ & $19/19$ (harmful) \\
+Gemma3n-E4B-it & comics, \texttt{constrained\_k1} (5-model demo comparison) & -- & -- & $\approx+0.02^\ddagger$ & n.s. \\
+Gemma3n-E2B-it & comics, \texttt{constrained\_k1} (5-model demo comparison) & -- & -- & $\approx+0.05^\ddagger$ & n.s. \\
+InternVL3.5-4B & \texttt{constrained} & $0.207$ & $0.200$ & $-0.007$ & below control ($R$ not recorded) \\
+InternVL3.5-8B & \texttt{constrained} & $0.237$ & $0.213$ & $-0.024$ & below control ($R$ not recorded) \\
+InternVL3.5-2B & \texttt{constrained}, 80-token generation-budget fix & -- & -- & $-0.267$ & $8/9$ (harmful) \\
+LLaVA-1.5-7B & comics (unmodified, 4/6 panels geometrically cropped) & $0.22$ & $0.12$ & $-0.10$ & $7/19$ \\
+LLaVA-NeXT-7B & comics, \texttt{anyres} panel-visibility fix & $0.25$ & $0.13$ & $-0.12$ & $6/19$ \\
+LLaVA-NeXT-7B & CoT-trace fix (same model) & -- & -- & $-0.09$ & n.s. \\
+LLaVA-NeXT-7B & comics + home-turf discovery combined & -- & -- & $-0.20$ & $16/19$ (harmful) \\
+Qwen2.5-VL-3B & comics, \texttt{constrained} & $0.280$ & $0.300$ & $+0.020$ & $8/19$ \\
+Qwen2.5-VL-7B & comics, \texttt{constrained} & $0.240$ & $0.140$ & $-0.100$ & $18/19$ (harmful) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Reading the table by model: \textbf{Qwen3-VL-8B-Instruct} is positive in every
+configuration but control-beating only in two (ImageNet strip, $0/19$; curated comics,
+$0/9$); on raw comics $7/19$ controls beat it, and the $k_{\mathrm{per\_layer}}{=}1$ demo and
+the CoT-trace configuration are not significant against controls. \textbf{Qwen3-VL-8B-Thinking}
+is positive with its CoT-trace discovery fix (no random controls were run) and null without
+it; Qwen3.5-9B's positive result awaits
+re-verification ($^\dagger$). \textbf{Gemma-4-E4B-it}, \textbf{Gemma3n} and the
+\textbf{LLaVA} family show no positive effect: Gemma-4 is harmful, Gemma3n null, and the LLaVA
+runs are negative in ATE but, at $7/19$ and $6/19$ controls beating them, statistically
+indistinguishable from random except for the combined-discovery run ($16/19$).
+\citet{gazeheads2026} attribute failures of this kind to a vision encoder frozen during
+training; that explanation fits LLaVA but not Qwen2.5-VL-7B or InternVL3.5, which train their
+vision encoders, and differences in image preprocessing (tiling, fixed crops, thumbnails) of
+our $6{:}1$ strip corpus are an equally plausible cause we have not isolated.
+\textbf{InternVL3.5} is harmful at $2$B and slightly below the no-cue baseline at $4$B and
+$8$B ($-0.007$, $-0.024$), under a control whose mean exceeds both. \textbf{Qwen2.5-VL-3B/7B}, originally only an
+early-stage $R\le10$ sweep, were rerun at full $R{=}19$ to resolve this: \textbf{3B} is a
+clean null ($8/19$ beat it -- the earlier weak positive does not survive proper power),
+while \textbf{7B} is confirmed harmful ($18/19$ beat it, same direction as before, now at
+full statistical standard).
+
+\section{Supporting experiments}
+\label{app:fulllog}
+
+This appendix gives the experiments behind the main-text design choices (evaluation format,
+discovery corpus, selection algorithm) and behind the results summarized in
+Table~\ref{tab:robustness}.
+
+\subsection{Establishing the evaluation metric}
+\label{app:d1}
+
+Before any of the main results could be trusted, we had to establish which causal-evaluation
+protocol was reliable at all. We first reproduced \citet{gazeheads2026}'s own pipeline on
+its released comic-strip corpus (discovery on 500 strips, evaluation on a disjoint,
+independently-generated 500-strip held-out set) and compared it against three alternative
+scoring methods for identifying candidate heads (a raw attention-mass score, a rank-mean
+score, and a ``query-following'' score; two further methods, an SNR-based score and a
+negative-entropy score, turned out to be unreliable outliers with distinct failure modes and
+were dropped). The paper's own free-generation VQA protocol, scored by an LLM judge,
+reported gaze heads at $68$--$83\%$ accuracy -- but we found the judge has a built-in
+leniency (it is forced to always pick a panel, and it matches semantically rather than
+exactly), which likely inflates this number. Switching to a strict, deterministic
+\emph{pointing-game} test -- an exact letter match on an ImageNet $2{\times}2$/$3{\times}3$/
+$4{\times}4$ grid MCQ, no LLM judge -- showed a smaller but still real and highly consistent
+effect: the discovered heads beat every one of 5 layer-matched random-control draws at
+every grid size, even though the absolute margin shrank to roughly $0.28$--$0.32$ vs.\ a
+control mean of $0.13$--$0.19$. This comparison is what first established
+\textbf{layer-matched random controls} (drawing control head-sets that match the selected
+set's exact per-layer count histogram, ruling out ``the heads are just deeper in the
+network'' as an explanation) as mandatory rather than optional, and a deterministic
+pointing-game readout (exact-match accuracy, later forced-choice probability) as the
+evaluation format.
+
+\subsection{Discovery-corpus layout is the dominant factor, not content or blur}
+\label{app:d2}
+
+We next asked which \emph{discovery corpus} -- the data used to compute each head's
+attention-mass score in the first place -- produces the most reliable head-set. An
+$8$-variant sweep (comics; ImageNet $2{\times}3$ grid, unblurred/blur-$\sigma3$/blur-$\sigma8$;
+ImageNet $1{\times}6$ horizontal strip; ImageNet $2{\times}6$ grid, blur-$\sigma10$/clean;
+COCO $1{\times}6$ horizontal strip), each evaluated under a properly-powered adaptive
+random-control test (up to $R{=}19$ controls, not the earlier $R{=}5$, since we found $R{=}5$
+results were systematically optimistic -- true beat-rates at $R{=}19$ were $4/19$--$6/19$,
+not the near-zero rates $R{=}5$ samples had implied), converged on a single dominant factor:
+\textbf{a $1$-row horizontal-strip layout gives the best-performing head-sets regardless of
+its photographic content} (comic panels, ImageNet photos, or COCO photos all work comparably;
+at $R{=}19$, $2$--$6$ of $19$ controls beat them, $p{=}0.10$--$0.30$, so none clears
+$p{<}0.05$), while a \textbf{$2$D-grid layout of identical content does worse}, and no
+amount of Gaussian blurring, prompt rewording, or grid-density tuning closes this gap.
+Blur helps \emph{only} when the underlying corpus has a genuine shallow-visual-shortcut
+problem to remove -- it helped the ImageNet grid (whose square cells are otherwise too easy
+to tell apart by low-level cues) but actively \emph{hurt} comics discovery (whose panels
+already require fine-grained detail that blurring destroys), showing that blur is not a
+general-purpose fix but a targeted one. A separate discovery-prompt variant that named the target object directly (``Find the
+\{name\}.'') rather than asking about a position (``What is shown in panel $N$?'') was
+initially found to be actively counterproductive across every domain tried -- Appendix~\ref{app:d17}
+later shows this was the wrong prompt/scoring-convention \emph{pairing}, not a real
+prompt-content effect, once the named-object prompt is paired with its own matching
+attention-source convention.
+
+\subsection{An independent, non-generative confirmation: linear-probe readout and
+intervention-strength saturation}
+\label{app:d5}
+
+Every result elsewhere in this paper reads out the model's answer via either free
+generation (parsed to a letter) or a forced softmax over letter tokens. As an independent
+check using neither, we trained a linear (logistic-regression) probe on the model's last-token
+hidden state under each steering condition, to classify the true target grid cell directly
+from the internal representation, with no text generation involved at all. At this
+paper's default intervention strength, the per-layer-quota selection, a flat top-$k$
+baseline, and even an uncontrolled random head draw \emph{all} reach perfect ($1.000$) probe
+accuracy -- meaning the intervention is strong enough to saturate the readout regardless of
+which heads are used, masking any real quality difference between head-sets. Sweeping the
+intervention strength down (from the default of $10{,}000$ to $0.5$) reveals a discriminating
+regime around strength $\approx1.0$, where probe accuracy cleanly separates the per-layer-quota
+selection ($0.887$) from the flat top-$k$ baseline ($0.807$) and from a weak, uncontrolled
+random draw ($0.553$). Two consequences follow. The default strength, used for every
+\cers\ and ATE number in this paper, partly measures the power of the intervention rather
+than the quality of the head-set, which is consistent with the non-zero random \cers\ of
+\S\ref{sec:sanity-check}. And the head-set ordering is visible at strength $\approx1$ in
+this probe, but we have not re-run \cers\ itself at that strength; doing so is a priority
+check for future work.
+
+\subsection{Dataset revision: closing distractor-construction leakage, full methodology and per-task breakdown}
+\label{app:d12}
+
+Auditing the seven-benchmark suite's construction after the results above were first
+computed revealed that several tasks' manufactured multiple-choice distractors (chosen to
+be \emph{similar} to the correct option, on the reasoning that a harder distractor makes a
+cleaner test) instead leaked exploitable surface cues -- e.g. \emph{spatial457}'s
+category-matched distractor images let a model spot the correct cell via object-presence
+keywords alone, and \emph{MathVista}'s distractor diagrams could be identified via
+which diagram's labeled vertices overlap with letters mentioned in the question, without
+solving any geometry. Repeated attempts to fix this by making distractors \emph{more}
+similar along additional dimensions (color, VAW attribute-type, letter-overlap) reliably
+made the leak worse, not better, a pattern replicated three independent times
+(spatial457, attribute\_identification, MathVista) and reported here as a real, if
+counter-intuitive, empirical finding about this benchmark family.
+
+We therefore replaced the manufactured-distractor design with a task-agnostic
+\emph{general causal visual steering} construction that requires no distractor
+engineering at all: four \emph{independent}, already-solved real examples (own image, own
+question, own ground-truth answer -- never a constructed foil) are composited into one
+$2\times2$ grid; steering toward cell $T$ is scored by the forced four-way softmax
+probability the model assigns to $T$'s own real answer, reusing the identical \cers\
+machinery as the original protocol. This removes the distractor-similarity leak, since
+nothing in the grid was built to look almost-correct; it does not remove text-only
+shortcuts inherited from the source benchmark (Appendix~\ref{app:d13}).
+
+Table~\ref{tab:tasksexplained} gives a plain-language summary of all 14 tasks in the
+corrected suite, for a reader unfamiliar with any of the seven source datasets: what
+question is asked, what the model actually sees, and which construction recipe was used.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{The 14-task corrected suite in plain terms. ``Legacy'' tasks are the original
+seven, re-audited; ``general-causal'' tasks are the redesigned construction
+(\S\ref{sec:general-causal-revision}) built from the same seven source datasets. Every task
+uses the identical $2\times2$-grid \cers\ apparatus (Eq.~\ref{eq:cers}); only how the grid's
+four cells and four candidate answers are built differs.}
+\label{tab:tasksexplained}
+\begin{tabular}{@{}p{2.6cm}p{1.5cm}p{5.7cm}@{}}
+\toprule
+Task & Family & What the model is shown / asked \\
+\midrule
+CV-Bench\_pointing & legacy & Real photo (unmodified); question about counting/relations; wrong-count/relation text overlaid on 3 duplicate copies of the same photo. \\
+MMStar\_pointing & legacy & Same recipe, using MMStar's multi-domain (chart/knowledge/relation) VQA items. \\
+SpatialRGPT\_pointing & legacy & Real photo with two labeled regions; a spatial-relation question (``is region 0 left of region 1?''); distractor answer text overlaid on duplicate copies. \\
+Spatial457\_pointing & legacy & 4 different synthetic (superCLEVR) scene renders shown side by side; question refers to one scene's objects; correct cell = the scene the question is about. \\
+CountBenchQA\_pointing & legacy & Real photo of counted objects, object localized via open-vocabulary detection (LangSAM); ``how many X'' question; candidate counts given as text options, decoupled from the image. \\
+MathVista\_pointing & legacy & 4 different real math-diagram images shown side by side; the correct item's own question/answer-choices asked in text, decoupled from which diagram is shown. \\
+Attribute\_identification & legacy & Real photo (uncropped, VAW), an object's real bounding-box location is the steering target; ``which attribute describes the \{object\}'' with candidate attribute words as text options. \\
+general\_causal\_* (7 tasks, one per source dataset above) & general-causal & 4 \emph{independent}, already-solved real examples (own image, own question, own real answer -- no manufactured distractor) composited $2\times2$; the target cell's own real question is asked, candidate answers = the four cells' own real ground truths. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Re-running the full comparison on the corrected dataset (14 tasks, $N{=}80$/task,
+$N{=}1120$ total for the primary model) gives, pooled over all 14 tasks,
+$\mathrm{CERS}_{\vir}=0.142$ ($95\%$ CI $[0.129,0.156]$) versus
+$\mathrm{CERS}_{\mathrm{Random}}=0.115$ ($[0.101,0.130]$). Although the two marginal
+intervals overlap, both head-sets are scored on the same examples, and the paired difference
+is significant: $0.027$ ($[0.016,0.038]$, paired $t=4.77$, $p=2.1\times10^{-6}$; Wilcoxon
+$p=6\times10^{-12}$). Per task (Table~\ref{tab:generalcausal}), Random matches or exceeds
+\vir\ on \emph{spatial457\_pointing} ($0.427$ vs.\ $0.459$) and \emph{MathVista\_pointing}
+($0.012$ vs.\ $0.028$), and \vir\ is only slightly ahead on
+\emph{attribute\_identification} ($0.017$ vs.\ $0.004$) -- the three tasks flagged above for
+construction shortcuts before this comparison was run. On the other eleven, \vir\ is ahead on
+ten and tied on one (general\_causal\_MathVista, $0.069$ each), with several small gaps
+($0.006$, $0.011$, $0.011$).
+
+Excluding the three flagged tasks gives $\mathrm{CERS}_{\vir}=0.139$ ($[0.125,0.154]$) versus
+$\mathrm{CERS}_{\mathrm{Random}}=0.102$ ($[0.087,0.117]$), a paired difference of $0.037$
+($[0.025,0.049]$, $t=6.36$, $p=3.2\times10^{-10}$, $N=880$). This exclusion rule was not
+specified before the comparison, and it retains general\_causal\_MathVista despite the
+text-only shortcut documented in Appendix~\ref{app:d13}; we therefore report the pooled
+14-task and 11-task numbers side by side, and all 14 tasks individually.
+
+On the pointing suite, necessity is measured as the accuracy lost when $S$ is masked off the image,
+\begin{equation}
+\label{eq:necessity}
+\Delta_{\mathrm{nec}}(S) \;=\; \mathrm{Acc}(\text{baseline}) \;-\; \mathrm{Acc}\big(\text{mask } S\big).
+\end{equation}
+We checked it on this corrected dataset for the primary model: on the clean 11-task subset, \vir's necessity is small but no
+longer exactly zero, $\Delta_{\mathrm{nec}}(\vir)=0.013$ ($95\%$ CI $[0.001,0.025]$,
+$p=0.034$) -- an order of magnitude smaller than \virrq's $\Delta_{\mathrm{nec}}=0.097$
+($95\%$ CI $[0.065,0.128]$, $p=2.1\times10^{-9}$) and \virro's $0.069$ ($p=3.8\times10^{-8}$),
+while Random's necessity remains an exact null ($0.000$, $p=1.00$). \virro's necessity
+($0.069$) is much closer to \virrq's than to \vir's. The pattern ``\vir\ steerable,
+\virrq\ necessary'' therefore survives the correction, with two caveats: \vir's necessity is
+small but no longer zero, and \virrq's steerability ($0.081$) is below the random control's
+($0.102$, Table~\ref{tab:pertask}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{\cers\ (steerability, \texttt{boost\_suppress}) for \vir\ vs.\ the Random control on
+Qwen3-VL-8B-Instruct, corrected 14-task dataset, $N{=}80$/task ($N{=}1120$ total). Bold marks
+the three tasks excluded from the corrected headline figure for documented, unresolved
+residual construction leakage. Random is a single layer-matched draw matched to \vir's
+per-layer histogram; the Gap column is computed from unrounded values.
+This is a single random draw; \S\ref{sec:sanity-check} discusses why single draws are unreliable for steering.}
+\label{tab:generalcausal}
+\begin{tabular}{lccc}
+\toprule
+Task & \vir\ \cers\ & Random \cers\ & Gap \\
+\midrule
+\textbf{spatial457\_pointing} & $\mathbf{0.427}$ & $\mathbf{0.459}$ & $\mathbf{-0.033}$ \\
+\textbf{MathVista\_pointing} & $\mathbf{0.012}$ & $\mathbf{0.028}$ & $\mathbf{-0.016}$ \\
+\textbf{attribute\_identification} & $\mathbf{0.017}$ & $\mathbf{0.004}$ & $\mathbf{0.012}$ \\
+\midrule
+general\_causal\_MathVista & $0.069$ & $0.069$ & $0.000$ \\
+CountBenchQA\_pointing & $0.019$ & $0.013$ & $0.006$ \\
+general\_causal\_CVBench & $0.197$ & $0.186$ & $0.011$ \\
+general\_causal\_MMStar & $0.208$ & $0.196$ & $0.011$ \\
+MMStar\_pointing & $0.229$ & $0.196$ & $0.034$ \\
+SpatialRGPT\_pointing & $0.177$ & $0.133$ & $0.043$ \\
+general\_causal\_VAW & $0.104$ & $0.057$ & $0.047$ \\
+general\_causal\_SpatialRGPT & $0.125$ & $0.074$ & $0.052$ \\
+general\_causal\_Spatial457 & $0.128$ & $0.074$ & $0.054$ \\
+CV-Bench\_pointing & $0.112$ & $0.054$ & $0.058$ \\
+general\_causal\_CountBenchQA & $0.164$ & $0.071$ & $0.093$ \\
+\midrule
+\textbf{All 14 (pooled, diluted)} & $0.142$ & $0.115$ & $0.027$ \\
+\textbf{11 clean (corrected headline)} & $\mathbf{0.139}$ & $\mathbf{0.102}$ & $\mathbf{0.037^{***}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We ran the same measurement on eight further models (Qwen3-VL at 2B/4B/32B, Qwen3.5-9B,
+Qwen2-VL-7B, Ovis1.5-Llama3-8B, InternVL3.5 at 8B/14B) on the identical corrected 14-task
+dataset, $N{=}1120$ each (Table~\ref{tab:necsuff-allmodels}). Random's pooled \cers\ is
+at most $0.003$ on all eight, unlike the primary model's $0.115$. By a paired test \vir\
+clears Random on seven of the eight (all but InternVL3.5-8B, $p{=}0.07$; largest margin
+Qwen3-VL-2B, $+0.20$), though \vir's own \cers\ is near zero on Ovis1.5-Llama3-8B ($-0.001$)
+and InternVL3.5-8B ($0.006$). The control here is a single layer-matched draw matched to
+\vir's per-layer histogram.
+
+\subsection{MathVista specifically resists the general-causal fix: diagnosing a text-only shortcut}
+\label{sec:mathvista-specific}
+\label{app:d13}
+
+The redesign of \S\ref{sec:general-causal-revision} was motivated by, and does close, the
+leak on \emph{spatial457}: the legacy \emph{spatial457\_pointing} task's
+$\vir$-vs-Random gap is $-0.033$ (Random exceeds \vir), while the redesigned
+\emph{general\_causal\_spatial457} task, built from the same underlying scenes with no
+manufactured distractors, flips to $+0.054$ (\vir\ ahead, as expected). For the other task
+pairs the gap stays positive in both constructions (Table~\ref{tab:mathvistafix}), growing for
+VAW, CountBenchQA and SpatialRGPT but shrinking for CV-Bench ($0.058\to0.011$) and MMStar
+($0.033\to0.011$) -- \textbf{MathVista} is the one pair where the gap is $-0.016$ in
+the legacy construction and $-0.000$ in the general-causal redesign: statistically flat in
+\emph{both} versions of the task. This rules out the specific hypothesis that MathVista's
+problem was the letter-labeling shortcut identified in
+\S\ref{sec:general-causal-revision}'s manufactured distractors, since the redesign removes
+that shortcut entirely and the task still shows no separation from Random.
+
+\begin{table}[h]
+\centering
+\small
+\caption{$\vir$$-$Random \cers\ gap, legacy vs.\ general-causal construction of the same
+source dataset, primary model, $N{=}80$/task. MathVista is the only source dataset where
+the redesign does not close the gap.}
+\label{tab:mathvistafix}
+\begin{tabular}{lcc}
+\toprule
+Source dataset & Legacy gap & General-causal gap \\
+\midrule
+Spatial457 & $-0.033$ & $\mathbf{+0.054}$ \\
+\textbf{MathVista} & $\mathbf{-0.016}$ & $\mathbf{-0.000}$ \\
+VAW (attribute) & $+0.012$ & $+0.047$ \\
+CountBenchQA & $+0.006$ & $+0.093$ \\
+CV-Bench & $+0.058$ & $+0.011$ \\
+MMStar & $+0.033$ & $+0.011$ \\
+SpatialRGPT-Bench & $+0.043$ & $+0.052$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We tested, and ruled out, two initial hypotheses before finding the actual mechanism.
+\textbf{Cell-similarity hypothesis (ruled out):} perhaps MathVista's four candidate diagrams
+are more visually similar to each other at the representation level than other tasks',
+leaving nothing for any head-set to differentiate. We measured mean cross-cell cosine
+similarity of an early-mid vision-encoder hidden state across each task's four grid cells
+(Table~\ref{tab:cellsim}): MathVista's cells ($0.84$--$0.89$) are actually \emph{less}
+similar to each other than \emph{spatialrgpt\_pointing}'s or \emph{mmstar\_pointing}'s
+($0.96$ both), which show healthy \cers\ gaps -- the opposite of what this hypothesis
+predicts.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Mean cross-cell cosine similarity (early-mid vision-encoder hidden state, averaged
+over 15 examples/task), Qwen3-VL-8B-Instruct.}
+\label{tab:cellsim}
+\begin{tabular}{lc}
+\toprule
+Task & Mean cross-cell cosine similarity \\
+\midrule
+spatialrgpt\_pointing & $0.962$ \\
+mmstar\_pointing & $0.960$ \\
+general\_causal\_spatialrgpt & $0.871$ \\
+general\_causal\_countbenchqa & $0.847$ \\
+mathvista\_pointing & $0.888$ \\
+general\_causal\_mathvista & $0.840$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Text-only-shortcut hypothesis (confirmed):} we then tested whether the model is
+answering from the question and answer-choice text alone, independent of the image, by
+replacing the real composite image with a blank gray square of identical size (same
+question/options text, otherwise identical prompt) and re-measuring forced-choice accuracy
+with no steering at all (Table~\ref{tab:blankimage}). \emph{general\_causal\_mathvista}'s
+blank-image accuracy ($0.850$) is not merely close to but \emph{exceeds} its real-image
+accuracy ($0.825$); \emph{mathvista\_pointing} drops only modestly ($0.650\to0.575$,
+still far above the $0.25$ chance rate). By contrast, \emph{mmstar\_pointing} drops
+substantially with a blank image ($0.375\to0.275$), confirming it genuinely needs the
+image, consistent with its healthy \cers\ gap.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Blank-image ablation: forced-choice accuracy with the real composite image vs.\ a
+featureless gray square of the same size, identical question/options text, no steering,
+Qwen3-VL-8B-Instruct, $N{=}40$/task.}
+\label{tab:blankimage}
+\begin{tabular}{lccc}
+\toprule
+Task & Real-image acc.\ & Blank-image acc.\ & Drop \\
+\midrule
+general\_causal\_mathvista & $0.825$ & $\mathbf{0.850}$ & $-0.025$ (no drop) \\
+mathvista\_pointing & $0.650$ & $0.575$ & $0.075$ \\
+spatialrgpt\_pointing & $0.900$ & $0.900$ & $0.000$ \\
+mmstar\_pointing & $0.375$ & $0.275$ & $0.100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This resolves the mechanism: MathVista-derived tasks can be solved largely or entirely
+\emph{without using the image}, a known failure mode of math-VQA benchmarks where question
+phrasing and answer-choice plausibility carry most of the signal. If the model is not
+routing visual evidence from the image in the first place, no steering method --
+\vir, \virrq, or a random control alike -- can produce a meaningful \cers\ gap, because
+there is nothing genuinely image-derived for the intervention to redirect. This is not a
+benchmark-construction artifact fixable by better distractor design (as spatial457's was);
+it is a property of the underlying question-answering strategy the model uses on this
+specific source dataset, and we recommend excluding MathVista-derived tasks from
+Random-control steering comparisons on this basis, while still trusting them for
+point-estimate accuracy reporting. \emph{SpatialRGPT-Bench} shows the same blank-image
+insensitivity ($0.900\to0.900$) yet \emph{does} retain a healthy \cers\ gap
+(Table~\ref{tab:generalcausal}), showing that blank-image insensitivity alone is not
+sufficient to predict a broken \cers\ gap. We checked one further candidate explanation for
+this specific difference -- a trivial majority-class answer prior -- and ruled it out for
+both datasets: MathVista's ground-truth answer position is not heavily skewed ($36/26/18/16$
+across the four choice slots, out of $96$ four-choice items), and SpatialRGPT-Bench's
+ground-truth answers open with more than ten distinct phrasings with no single dominant
+class (``No'': $24$, ``Yes'': $17$, ``In fact'': $12$, ``Indeed'': $12$, ``Correct'': $11$,
+out of $130$ items, no majority). Class imbalance is therefore not what separates the two tasks either.
+
+\textbf{Resolution: SpatialRGPT-Bench's blank-image insensitivity is an average over a
+highly uneven task, not a uniform property.} Breaking baseline accuracy down by which grid
+cell holds the correct region (Table~\ref{tab:spatialrgpt-bycell}) shows accuracy is at or
+near ceiling for three of the four cells ($0.96$--$1.00$) but only $0.39$ for the fourth --
+most examples are already solved by a positional/label shortcut regardless of image
+content, exactly like MathVista, but \emph{not all of them}: one cell still requires
+genuine visual reasoning, and baseline-blank-vs-real averaging over all four cells washes
+this out.
+
+\begin{table}[h]
+\centering
+\small
+\caption{SpatialRGPT-Bench baseline accuracy and \cers\ by target cell, primary model,
+$N=80$ total.}
+\label{tab:spatialrgpt-bycell}
+\begin{tabular}{lcccc}
+\toprule
+Target cell & A & B & C & D \\
+\midrule
+Baseline accuracy & $0.39$ & $0.96$ & $1.00$ & $1.00$ \\
+\vir\ \cers\ & $0.223$ & $0.155$ & $0.144$ & $0.193$ \\
+Random \cers\ & $0.176$ & $0.063$ & $0.198$ & $0.110$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cell A -- the one slice not already near ceiling -- shows the largest \vir\ \cers\
+($0.223$), but its margin over Random ($0.047$) is the smallest of the three cells where \vir\
+leads (B: $0.092$, D: $0.083$); in cell C Random exceeds \vir. With $N{=}20$ per cell these
+differences are not reliable. The breakdown does show that SpatialRGPT-Bench is not uniformly
+image-dependent, but it retains at least one genuinely non-trivial slice where real visual
+routing is needed and measurable, unlike MathVista, where the text-only shortcut appears to
+extend across the whole task.
+
+
+\subsection{Why a $2\times2$ grid, and why this design does not favor either head population: full argument}
+\label{app:d15}
+
+\textbf{Why a grid at all.} The evaluator needs a way to ask ``which discrete piece of
+evidence did the model actually use?'' with a clean yes/no answer. A grid of $n$
+mutually-exclusive regions turns that question into a forced choice over $n$ letters, which
+gives a single well-defined number, $P(\text{letter})$, read straight from the model's own
+softmax layer. This is what lets us write \cers\ as a plain subtraction of two probabilities
+(Eq.~\ref{eq:cers}) and test it with an ordinary $t$-test, instead of needing some
+looser, harder-to-verify measure of ``where did the model look.''
+
+\textbf{Why $n=4$ ($2\times2$), not $2$, $9$, or $16$.} Two competing needs decide this.
+A smaller grid ($n=2$) gives a high chance baseline ($0.5$), leaving little room for an
+intervention to show a real effect. A much larger grid ($n=16$, say $4\times4$) drives
+chance down further, but also shrinks each region to very few image tokens, so a head-set's
+attention mass on any one region becomes noisy and harder to measure reliably, and forces
+already-hard benchmarks (MathVista, SpatialRGPT) into an unreasonably fine-grained choice
+their own ground truth was never designed for. $2\times2$ is the smallest grid past $n{=}2$,
+giving a low chance baseline ($0.25$) while keeping each region large enough to carry a
+stable attention signal. The per-layer-quota results carry over to $3\times3$ and
+$4\times4$ grids (Appendix~\ref{app:d3}).
+
+\textbf{Does the format favor one head family?} Two design facts argue against a built-in
+bias: neither family was discovered on this format (\virrq\ on single photographs with one
+box or on strips, \vir\ on $1$-row strips), and every pipeline step is identical for both
+(same top-20 budget, intervention, region-to-token mapping, samples and distractor draws).
+Two facts argue for caution. The random control is not clean on this format
+(\cers\ $0.102$ vs.\ \vir's $0.139$, \S\ref{sec:sanity-check}), so the format does inject a
+generic steering effect that any head-set picks up. And \vir's heads sit later in the network
+than \virrq's, so the steering/masking contrast between them is confounded with depth; we
+have not run a depth-matched comparison.
+
+
+\subsection{Attention source, more than corpus or layout, determines which heads are found}
+\label{app:d17}
+
+\S\ref{app:d2} and Figure~\ref{fig:overlap} raise an obvious question the main text does not
+settle: \vir\ and \virrq\ differ in corpus content (ImageNet/comics vs.\ COCO), spatial layout
+(1-row horizontal strip vs.\ single photo), and query/attention-source convention (ordinal
+panel-query scored from the last prompt token vs.\ referring-expression query scored from the
+query-text or generated-answer tokens) all at once. Which of these three actually drives the
+near-disjoint head populations of Figure~\ref{fig:overlap}?
+
+\textbf{Discovery experiment.} We built a single corpus that holds content and layout fixed:
+$200$ 1-row horizontal strips of six real COCO photos each, one photo per strip containing an
+object with a category unique across all six panels (so a referring-expression query such as
+``Find the truck.'' unambiguously names one panel). On this identical corpus we computed all
+three discovery scores natively: \textbf{\vir{}-strip} (\vir's own ordinal-query, last-token
+score), \textbf{\virrq-strip} and \textbf{\virro-strip} (\virrq's own referring-expression
+query, scored from the query-text tokens or the generated-answer tokens respectively, via
+\texttt{vis\_head.vrh.compute\_vrh\_scores} completely unmodified, with each panel's own
+rectangle standing in for the ground-truth bounding box). Table~\ref{tab:promptswap-discovery}
+reports each strip-discovered top-20 head-set's overlap with the corresponding
+\emph{native} ranking (discovered the normal way, on each method's own native corpus).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-20 head overlap, $N{=}200$ COCO-strip discovery samples, Qwen3-VL-8B-Instruct.
+Diagonal (same scoring method, different corpus/layout) vs.\ off-diagonal (different scoring
+method, now-identical corpus/layout).}
+\label{tab:promptswap-discovery}
+\begin{tabular}{lccc}
+\toprule
+Hstrip-discovered ranking & vs.\ \vir{}-native & vs.\ \virrq-native & vs.\ \virro-native \\
+\midrule
+\vir{}-strip & $\mathbf{19/20}$ & $2/20$ & $5/20$ \\
+\virrq-strip & $2/20$ & $\mathbf{13/20}$ & $5/20$ \\
+\virro-strip & $5/20$ & $7/20$ & $\mathbf{13/20}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every diagonal entry dominates its row's off-diagonal entries by a wide margin, despite
+identical corpus and layout across all three rows. \vir{}-strip resembles native \vir\ (found
+on ImageNet/comics strips) far more than it resembles native \virrq/\virro, and vice versa
+for both \virrq/\virro\ query variants. This directly reconciles \S\ref{app:d2}'s earlier, weaker finding that
+a named-object (``Find the \{name\}.'') prompt was ``actively counterproductive'' for
+discovery: that test paired a referring-expression prompt with \vir's own last-token scoring
+convention, the wrong pairing; here, the same referring-expression prompt succeeds cleanly
+once paired with \virrq/\virro's own query-token/output-token attention-source conventions. Corpus
+content and spatial layout are not the operative variable in either case -- the
+query-content/attention-source \emph{pairing} is.
+
+\textbf{Causal-behavior experiment.} Discovery overlap alone does not establish that the
+strip-discovered head-sets \emph{behave} causally like their native counterparts. We
+selected each strip ranking's own top-20 heads and a layer-matched Random-strip control,
+and ran them through the identical \cers/necessity pipeline (Eq.~\ref{eq:cers},
+Eq.~\ref{eq:necessity}) used for every other result in this paper, on the corrected 11-task
+clean suite ($N{=}40$/task, $n{=}440$).
+
+\begin{table}[h]
+\centering
+\small
+\caption{\cers\ (steerability) and necessity, strip-discovered head-sets vs.\ their native
+counterparts, corrected 11-task clean suite, Qwen3-VL-8B-Instruct.}
+\label{tab:promptswap-causal}
+\begin{tabular}{lcc}
+\toprule
+Head-set & \cers\ (steerability) & $\Delta_{\mathrm{nec}}$ (necessity) \\
+\midrule
+\vir{}-strip & $0.122$ & $0.007$ \\
+\vir\ (native) & $0.139$ & $0.013$ \\
+\midrule
+\virrq-strip & $0.073$ & $0.130$ \\
+\virrq\ (native) & $0.081$ & $0.097$ \\
+\midrule
+\virro-strip & $0.124$ & $0.052$ \\
+\midrule
+Random-strip & $-0.007$ & $-0.002$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vir{}-strip and \virrq-strip -- discovered on the \emph{identical} images -- closely
+reproduce their native counterparts' causal signatures: \vir{}-strip is highly steerable and
+essentially non-necessary, matching native \vir; \virrq-strip is more modestly steerable
+but substantially necessary, matching native \virrq. Random-strip is a clean null on both
+axes. So on this corpus the scoring convention, not the images, determines both which heads
+are found and their causal profile.
+\virro-strip is the one partial exception, showing both substantial steerability ($0.124$,
+\vir-like) and moderate necessity ($0.052$, intermediate) rather than cleanly dissociating --
+consistent with the broader observation that \virro\ does not always cleanly separate from
+\vir\ even on its own native corpus.
+
+\textbf{Mechanism-isolation experiment: does ``the prompt'' mean query content, or
+attention-source token, or both?} The result above leaves ``the prompt'' underspecified: \vir\
+and \virrq's native conventions each bundle two design choices that always travel together --
+\emph{query content} (ordinal panel-query vs.\ referring-expression query) and
+\emph{attention-source token} (last prompt token vs.\ query-span tokens vs.\ generated-answer
+tokens). We isolate these by crossing them on the identical $N{=}200$ COCO-strip corpus
+used above. \vir's own native cell is ordinal query + last-token attention;
+\virrq/\virro's native cells are referring-expression query + query-span/output-token
+attention -- three of the six cells of a $2\times3$ design. We compute the remaining three:
+\textbf{ordinal-qspan} (\vir's ordinal query, but attention read from the query-span tokens
+instead of the last token), \textbf{ordinal-out} (\vir's ordinal query, attention from the
+generated-answer tokens), and \textbf{referring-last} (\virrq's referring-expression query,
+attention from the last prompt token instead of the query span -- the exact combination
+\S\ref{app:d2} flagged as ``counterproductive'' for discovery quality, tested here directly
+rather than only qualitatively). Discovery scoring reuses \vir's and \virrq's own scoring
+primitives unmodified (only the attention-source slicing differs per cell); the causal
+evaluation reuses the identical \cers/necessity pipeline as every other result in this paper,
+$N{=}40$/task on the corrected 11-task clean suite ($n{=}440$). Code:
+\texttt{experiments/60\_mechanism\_query\_vs\_attnsource\_crossover.py}.
+
+Table~\ref{tab:crossover-main} reports four of the six cells; the remaining two are:
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-20 discovery overlap, the two crossover cells not in
+Table~\ref{tab:crossover-main}, $N{=}200$ COCO-strip samples, Qwen3-VL-8B-Instruct. Bold
+marks the cell's own native match.}
+\label{tab:crossover-discovery}
+\begin{tabular}{lccc}
+\toprule
+Crossover cell (query + attention-source) & vs.\ \vir{}-native & vs.\ \virrq-native & vs.\ \virro-native \\
+\midrule
+ordinal + output-token & $8$ & $8$ & $9$ \\
+referring + output-token (\virro's native cell) & $5$ & $7$ & $\mathbf{13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{\cers\ (steerability) and necessity, the three new crossover cells vs.\ a
+layer-matched Random-crossover control, corrected 11-task clean suite, $N{=}40$/task,
+$n{=}440$, Qwen3-VL-8B-Instruct.}
+\label{tab:crossover-causal}
+\begin{tabular}{lcc}
+\toprule
+Crossover cell & \cers\ (steerability) & $\Delta_{\mathrm{nec}}$ (necessity) \\
+\midrule
+ordinal + query-span & $0.153$ & $0.055$ \\
+ordinal + output-token & $0.176$ & $0.077$ \\
+referring + last-token & $0.111$ & $0.025$ \\
+Random-crossover & $0.014$ & $0.036$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Result.} The informative cell is \textbf{ordinal + query-span}: it keeps \vir's
+query text but reads attention from the query-span tokens. It resembles native \virrq\ and
+\virro\ ($10/20$, $14/20$) more than native \vir\ ($7/20$,
+Table~\ref{tab:crossover-main}), so changing only the attention source moves the head-set
+toward the other population. Query content also matters: with the source fixed at the last
+token, switching the query from ordinal to referring lowers overlap with native \vir\ from
+$19$ to $5$. The attention source is the larger lever, not the only one. Necessity follows
+the source (Table~\ref{tab:crossover-causal}): the two ordinal cells read from non-last
+sources have $\Delta_{\mathrm{nec}}=0.055$ and $0.077$, vs.\ $0.013$ for native \vir\ and
+$0.097$ for native \virrq; the random crossover control has $0.036$, so only the $0.077$
+cell is clearly above it, and with one random draw we cannot attach a permutation $p$.
+\cers\ does not track either axis: every crossover cell has $0.111$--$0.176$, including
+referring + last-token, the pairing \S\ref{app:d2} found weak as a discovery heuristic. No
+split-half noise ceiling was computed for the overlap counts, so differences of a few heads
+(e.g.\ $7$ vs.\ $10$) should be read cautiously.
+
+\textbf{Robustness check 1: is \virro's blended profile just a top-20 artifact?} We repeated
+the causal evaluation for \virro-strip's own top-$k$ head-set at $k\in\{10,20,40,60\}$
+(Table~\ref{tab:vrhout-blend}). Both \cers\ and necessity stay simultaneously elevated at
+every $k$ -- necessity actually \emph{increases} with $k$ ($0.050\to0.052\to0.105\to0.127$)
+rather than washing out, so \virro's blended profile is not specific to $k{=}20$ (no
+size-matched random control was run for this sweep).
+
+\begin{table}[h]
+\centering
+\small
+\caption{\virro-strip's \cers/necessity across head-set size, Qwen3-VL-8B-Instruct,
+$N{=}40$/task, corrected 11-task clean suite.}
+\label{tab:vrhout-blend}
+\begin{tabular}{lcccc}
+\toprule
+Top-$k$ & $10$ & $20$ & $40$ & $60$ \\
+\midrule
+\cers\ & $0.116$ & $0.142$ & $0.221$ & $0.160$ \\
+$\Delta_{\mathrm{nec}}$ & $0.050$ & $0.052$ & $0.105$ & $0.127$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Robustness check 2: does the attention-source finding generalize beyond the primary
+model?} We repeated the native-cell discovery and causal evaluation on two further Qwen-family
+models, Qwen3-VL-4B and the earlier-generation Qwen2-VL-7B, using the identical $200$-strip
+corpus; the decisive ordinal + query-span crossover cell was not run on these models (Table~\ref{tab:crossmodel}). On both, \vir{}-strip reproduces
+that model's own native \vir\ profile most closely (low or negative necessity in both
+cases), and \virrq-strip reproduces the qualitative \virrq\ signature (lower \cers, higher
+necessity) on both -- in fact \emph{more cleanly} than either model's own native \virrq\
+discovery did (Qwen3-VL-4B native \virrq\ necessity $0.013$ vs.\ strip's $0.120$;
+Qwen2-VL-7B native \virrq\ necessity $-0.003$ vs.\ strip's $0.066$), suggesting the
+strip-based discovery recipe may isolate \virrq's causal signature \emph{more} reliably than
+\virrq's own native corpus on both models tested. On Qwen3-VL-4B, however, Random-strip's
+\cers\ ($0.070$) equals \virrq-strip's ($0.068$), so only the necessity side of the
+signature is distinguishable from random there.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Cross-model check, two further architectures, $N{=}40$/task, corrected 11-task
+clean suite. Native reference values from Appendix~\ref{app:d11} in parentheses.}
+\label{tab:crossmodel}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Qwen3-VL-4B} & \multicolumn{2}{c}{Qwen2-VL-7B} \\
+Head-set & \cers\ & $\Delta_{\mathrm{nec}}$ & \cers\ & $\Delta_{\mathrm{nec}}$ \\
+\midrule
+\vir{}-strip & $0.117$ ($0.127$) & $-0.005$ ($0.000$) & $0.081$ ($0.066$) & $-0.016$ ($-0.007$) \\
+\virrq-strip & $0.068$ ($0.189$) & $0.120$ ($0.013$) & $0.084$ ($0.027$) & $0.066$ ($-0.003$) \\
+\virro-strip & $0.132$ ($0.066$) & $0.023$ ($0.028$) & $0.115$ ($0.025$) & $0.023$ ($0.018$) \\
+Random-strip & $0.070$ ($-0.010$) & $-0.005$ ($0.000$) & $-0.016$ ($-0.056$) & $-0.007$ ($-0.007$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion.} With corpus and layout held fixed, the token position attention is read
+from during discovery is the main determinant of which heads a score returns and of whether
+masking them hurts; query content has a smaller effect. This is a statement about the
+discovery scores, established on one model, with the native-cell pattern repeated on two
+other Qwen models. It is not yet a mechanistic account of \emph{why} the source matters.
+Full corpus-construction code, per-example CSVs, and raw discovery scores for
+all experiments in this subsection are released alongside
+\texttt{vir\_vrh\_prompt\_swap\_coco\_hstrip.ipynb} (the original prompt-swap notebook) and
+\texttt{experiments/60\_mechanism\_query\_vs\_attnsource\_crossover.py} (the crossover
+script and its \texttt{--extra \{vrhout\_blend, cross\_model\}} follow-ups, both reported
+above in full).
+
+\subsection{Prompt-phrasing ablation: discovery attention score does not track causal ATE}
+\label{app:promptphrasing}
+
+The crossover above isolates query \emph{type} (ordinal vs.\ referring) and attention
+\emph{source} as the operative discovery-score choices. A finer-grained question remains:
+holding query type, attention source, corpus, and head-selection method
+(\texttt{constrained\_head\_selection}, $k_{\mathrm{per\_layer}}{=}3$, 108 heads) all fixed, does the
+exact \emph{wording} of the query prompt change which heads are found, and does whatever
+wording maximizes the discovery attention score also maximize the resulting head-set's
+causal effect? We tested $18$ phrasings of the same referring-style query (e.g.\
+\texttt{bare}: ``Find the \{name\}.''; \texttt{verbose\_framing}: ``Look carefully at this
+picture. Find the \{name\}. Answer briefly.''; \texttt{is\_there}: ``Is there a
+\{name\} in the image?''; full list and exact wording in
+\texttt{prompt\_phrasing\_vis\_head\_vs\_causal\_ate.ipynb}) on the ImageNet $2\times2$-grid
+task, $N{=}300$ discovery samples and $N{=}300$ causal MCQ samples per phrasing,
+$R{=}19$ layer-matched random controls (permutation floor $1/20=0.05$), Qwen3-VL-8B-Instruct.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Discovery attention score vs.\ causal ATE, by prompt phrasing (a representative
+subset of the $18$ tested; full table in the released notebook). ``Beat'' = number of the
+$19$ layer-matched random controls that matched or exceeded this phrasing's ATE (lower is
+stronger); no phrasing clears the $R{=}19$ significance floor ($1/20$).}
+\label{tab:promptphrasing}
+\begin{tabular}{lcccc}
+\toprule
+Phrasing & Discovery score & ATE & $p_{\mathrm{mcnemar}}$ & Beat / $19$ (perm.\ $p$) \\
+\midrule
+verbose\_framing & $\mathbf{0.0469}$ (highest) & $0.127$ & $3.3\times10^{-4}$ & $7$ ($0.40$) \\
+bare & $0.0298$ & $\mathbf{0.330}$ (highest) & $3.4\times10^{-18}$ & $6$ ($0.35$) \\
+please\_find & $0.0255$ & $0.253$ & $5.3\times10^{-13}$ & $5$ ($0.30$) \\
+look\_carefully & $0.0249$ & $0.237$ & $5.3\times10^{-12}$ & $5$ ($0.30$) \\
+find & $0.0261$ & $0.220$ & $2.7\times10^{-10}$ & $4$ ($0.25$) \\
+is\_there & $0.0190$ (lowest) & $0.230$ & $2.3\times10^{-10}$ & $6$ ($0.35$) \\
+classify & $0.0231$ & $0.083$ & $1.9\times10^{-2}$ & $11$ ($0.60$) \\
+which\_one & $0.0234$ & $0.130$ & $9.7\times10^{-5}$ & $12$ ($0.65$, worst) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Discovery attention score and causal ATE need not agree.} \texttt{verbose\_framing}
+has the highest discovery attention score of all $18$ phrasings ($0.047$, about $1.6\times$
+the next-highest) but one of the weaker causal effects (ATE $0.127$) and a middling
+permutation result ($7/19$ beat it). \texttt{bare} -- the shortest, plainest phrasing -- has
+the second-highest discovery score ($0.030$) and the single highest causal ATE tested
+($0.330$), so the dissociation rests on \texttt{verbose\_framing} alone. This is the same dissociation pattern this
+paper documents repeatedly between what a discovery score measures and what a causal
+intervention finds (\S\ref{sec:mechanism-main}), now shown to hold even when every other
+design choice (query type, attention source, corpus, selection method) is held fixed and
+only the surface wording of the prompt varies.
+
+\textbf{No phrasing clears the random-control bar.} Every one of the $18$ phrasings' best
+permutation $p$-value is well above the $0.05$ floor ($0.25$ best, $0.65$ worst) -- unlike
+the two headline conditions of the $12$-setting design (Appendix~\ref{app:twelvecell-e1}),
+which clear this exact floor decisively. Prompt phrasing, holding everything else fixed, is
+not sufficient on its own to produce control-beating causal evidence at this sample size;
+the attention-source and query-type choices isolated above remain the larger, more reliable
+levers.
+
+\textbf{The same discovery score and causal effect both grow with training stage.} A
+separate check replays the two phrasings with the strongest causal effect from an earlier,
+smaller ($10$-phrasing, pointing-game-accuracy) version of this sweep -- \texttt{find} and
+\texttt{identify} -- across three training stages of the \emph{same} base checkpoint
+(Qwen2-VL-7B): \textbf{base} (no instruction tuning), \textbf{instruct}
+(Qwen2-VL-7B-Instruct), and \textbf{agentic} (UI-TARS-7B-DPO, a GUI-agent fine-tune of the
+same base), $N{=}600$ discovery and causal samples per (stage, phrasing) cell.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Discovery attention score and causal steering, same two phrasings across three
+training stages of Qwen2-VL-7B. ``loc-cue'' = accuracy given the target region's bounding
+box directly in the prompt (an instruction-following ceiling, not a head-routing effect).
+$p(s,b)$ = steered vs.\ baseline; $p(s,l)$ = steered vs.\ location-cue (both McNemar).}
+\label{tab:phrasing-training-stage}
+\begin{tabular}{llcccccc}
+\toprule
+Stage & Phrasing & Discovery score & Baseline & Loc-cue & Steered & $p(s,b)$ & $p(s,l)$ \\
+\midrule
+base & find & $0.0319$ & $0.197$ & $0.057$ & $0.225$ & $0.065$ & $6.1\times10^{-17}$ \\
+base & identify & $0.0309$ & $0.197$ & $0.057$ & $0.238$ & $0.009$ & $8.9\times10^{-19}$ \\
+instruct & find & $0.0380$ & $0.217$ & $\mathbf{0.952}$ & $0.260$ & $0.013$ & $8.1\times10^{-92}$ \\
+instruct & identify & $0.0420$ & $0.217$ & $\mathbf{0.952}$ & $0.275$ & $6.3\times10^{-4}$ & $7.4\times10^{-90}$ \\
+agentic & find & $\mathbf{0.0474}$ & $0.262$ & $0.928$ & $\mathbf{0.393}$ & $1.6\times10^{-9}$ & $4.5\times10^{-70}$ \\
+agentic & identify & $0.0491$ & $0.262$ & $0.928$ & $0.310$ & $0.004$ & $8.3\times10^{-82}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Unlike the phrasing ablation above, discovery score and causal effect track each
+other closely across training stage}: both rise by roughly $1.5\times$ from base to agentic (discovery
+score $0.031$--$0.032\to0.047$--$0.049$; steered accuracy $0.225$--$0.238\to0.310$--$0.393$).
+This is not in tension with the phrasing ablation's dissociation finding -- the two
+experiments vary different things. Holding the model fixed and varying only surface wording
+(Appendix~\ref{app:promptphrasing}) dissociates discovery score from causal effect; holding
+the wording fixed and varying training stage, both move together, plausibly because
+instruction/agentic tuning strengthens the same underlying image-routing mechanism the
+discovery score is trying to measure, rather than because a stronger score is causally
+special on its own. \textbf{The location-cue condition also reveals a training-stage effect
+unrelated to head-routing}: it jumps from $0.057$ (base; far below chance, since the base
+model rarely emits a parseable answer) to
+$0.928$--$0.952$ (instruct/agentic) -- a large, general instruction-following gain, not a
+head-discovery effect -- and steered accuracy, while improving with training stage, never
+approaches this ceiling at any stage, underscoring that steering recovers only part of what
+explicit instruction-following can achieve.
+
+\textbf{A related MCQ prompt-format bug, found and fixed.} An earlier prompt-format search
+(\texttt{mcq\_prompt\_format\_search.ipynb}) asked ``What is in this image? A) cat B) dog
+C) fish D) bird'' of a $2{\times}2$-grid image containing four \emph{different} objects at
+once, without ever naming which cell the question was about -- an ill-posed question with
+no single correct answer from the image alone, whose near-chance results reflected the
+prompt bug, not a model capability limit. The fixed version
+(\texttt{mcq\_prompt\_format\_search\_v2\_located.ipynb}) names the target cell's location
+before asking (word-position, e.g.\ ``top-left''; row/col; or bounding box), tested on
+Gemma-3-4B (base and instruct) and LLaVA-1.5/1.6-7B, $N{=}24$/format. The best format
+(\texttt{verbose\_word\_position}) reaches $0.63$--$0.75$ accuracy (chance $=0.25$) on every
+instruct/chat-tuned model tested. \textbf{Gemma-3-4B-pt (base, no instruction tuning)
+scores exactly $0$ and is $100\%$ unparseable (\texttt{24/24}) on every one of the six
+formats tested}, regardless of phrasing -- the model simply continues the prompt as
+free text (e.g.\ answering ``\textbackslash n\textbackslash nWhich of the following is
+shown'') rather than emitting a letter at all. This is a capability gap in
+instruction-following/output-formatting, not evidence about visual head-routing, and is a
+concrete illustration of why this project's cross-architecture results
+(Appendix~\ref{app:d11}, \ref{app:crossarch}) are read only on models confirmed to produce
+parseable output under the task's prompt format -- a base checkpoint's null or harmful
+causal result could otherwise be silently confounded with this kind of formatting failure
+rather than reflecting anything about its attention heads.
+
+\subsection{A domain-independent replication: unified discovery on a comics-strip corpus}
+\label{app:d18}
+
+Appendix~\ref{app:d3}'s unified-discovery finding (\virrq\ dominates once \vir\ and \virrq\
+are forced onto an identical discovery corpus) was established on COCO-strip. To check
+this is not specific to that one corpus, we repeat the identical unified-discovery
+protocol on an unrelated domain: a $500$-strip comics corpus (\texttt{baulab/openai-comic-strips},
+its full curated size), evaluated on the same ImageNet $2\times2$ pointing-grid MCQ task
+(Appendix~\ref{app:d3}). Comic panels carry no COCO-style object/category ground truth, so
+two adaptations are made, both explicitly disclosed rather than hidden: (i) each target
+panel's referring-expression category is a short (2--4 word) caption generated by the same
+model on that panel, used in place of a COCO category name; (ii) the ``ground-truth bbox''
+\virrq\ scores against is the target panel's own rectangle within the strip, not a tight
+object box -- a coarser signal than COCO's real annotations, since it asks whether attention
+concentrates on the right \emph{panel} rather than the right \emph{object}, which brings
+\virrq's task closer to \vir's own ordinal-panel framing than the COCO-strip comparison does.
+Both adaptations weaken this appendix's evidentiary value relative to
+Appendix~\ref{app:d3}'s COCO-strip result, and it should be read as a directional
+robustness check, not a replacement for it.
+
+ATE (free generation, $R{=}50$ controls, $N{=}600$) is swept over head-set size, at flat
+top-$k$ ($k\in\{10,20,50,100\}$) and under \texttt{constrained\_head\_selection}
+($k_{\mathrm{per\_layer}}\in\{1,3,5,8\}$), for all three methods (Table~\ref{tab:comics-ate}).
+A companion \cers\ sweep ($N{=}40$) used the earlier steered-cell mapping and is omitted.
+
+\begin{table}[h]
+\centering
+\small
+\caption{ATE (free-generation, steered $-$ no-cue), comics-strip unified discovery,
+Qwen3-VL-8B-Instruct, $R{=}50$ controls, $N{=}600$. Baseline (no-cue) accuracy $=0.268$,
+within sampling error of chance ($0.25$).}
+\label{tab:comics-ate}
+\begin{tabular}{lccccc}
+\toprule
+& & \multicolumn{2}{c}{Flat top-$k$} & \multicolumn{2}{c}{Constrained ($k_{\mathrm{per\_layer}}$)} \\
+Method & best setting & ATE & $p_{\mathrm{perm}}$ & ATE & $p_{\mathrm{perm}}$ \\
+\midrule
+\vir\ & $k{=}20$ / $k_{\mathrm{pl}}{=}3$ & $0.290$, $p{<}.001$ & $0.118$ & $\mathbf{0.377}$, $p{<}.001$ & $0.118$ \\
+\virrq\ & $k{=}50$ / $k_{\mathrm{pl}}{=}1$ & $0.283$, $p{<}.001$ & $0.255$ & $0.275$, $p{<}.001$ & $0.157$ \\
+\virro\ & $k{=}50$ / $k_{\mathrm{pl}}{=}1$ & $\mathbf{0.313}$, $p{<}.001$ & $0.137$ & $0.343$, $p{<}.001$ & $0.098$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two findings from Appendix~\ref{app:d3}'s COCO-strip result recur on this unrelated
+corpus and under a free-generation metric: (1) \textbf{the per-layer cliff}: under
+constrained selection every method weakens or reverses at $k_{\mathrm{per\_layer}}{\ge}5$ --
+most starkly \virrq\ at $k_{\mathrm{per\_layer}}{=}8$ under ATE, where $49$ of $50$ random
+controls score at least as high as the discovered head-set ($p_{\mathrm{perm}}{=}0.98$); under flat top-$k$ there
+is no such cliff; (2) \textbf{no method clears the random-control bar
+decisively even at $N{=}600$}: the best permutation $p$-value among conditions with
+positive ATE in Table~\ref{tab:comics-ate} is $.098$ (\virro, constrained
+$k_{\mathrm{per\_layer}}{=}1$),
+confirming Appendix~\ref{app:d7}'s standing caveat is not a small-sample artifact -- beating
+a well-matched random control remains the hardest bar in this paper's evaluation, also on
+an unrelated discovery domain.
+
+\subsection{NCS: matched and mismatched arms, and design history}
+\label{app:d19}
+
+Table~\ref{tab:ncs-arm-audit} splits each NCS value into its two arms, using an independent
+$N{=}400$ replicate of the 12 settings of Table~\ref{tab:ncs-vs-cers} (same head-sets; values
+differ by at most $0.006$). The unmasked baselines are shared across settings: $P(\text{correct})=0.995$
+($[0.988,0.999]$) for matched images and $0.217$ ($[0.185,0.252]$) for mismatched images.
+The mismatched arm is bimodal per example (median $0.007$; $62\%$ of examples below $0.05$,
+$20\%$ above $0.5$), and masking moves individual mismatched examples substantially (mean
+absolute change $0.14$--$0.21$ in the non-\textsc{last} settings), but these moves cancel: the
+mean mismatched drop is within $\pm0.013$ of zero with an interval including zero in every
+setting. NCS therefore equals the matched drop up to noise, with an interval $1.5$--$7\times$
+wider (median $2.2\times$); on the matched drop alone 9 of 12 intervals exclude zero, on NCS
+5 of 12. An earlier accuracy-based version of this design did show a mismatched-arm
+contribution of about $-0.05$ for \virrq; it disappears with the continuous readout.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{NCS split into arms, all 12 settings of Table~\ref{tab:ncs-vs-cers} ($N{=}400$,
+top-100 heads). $P$ renormalized over the four letters; drops are baseline minus masked, and
+the matched drop is $\Delta_{\mathrm{nec}}$ on the probability scale. $95\%$ percentile
+bootstrap intervals, $2{,}000$ resamples.}
+\label{tab:ncs-arm-audit}
+\begin{tabular}{lccccc}
+\toprule
+Setting & $P_{\text{mask}}$ matched & Matched drop & $P_{\text{mask}}$ mism. & Mism.\ drop & NCS \\
+\midrule
+cm-ord-last & $0.996$ & $-0.002$ {\tiny[-0.005,0.001]} & $0.212$ & $0.005$ {\tiny[-0.006,0.017]} & $-0.007$ {\tiny[-0.019,0.004]} \\
+cm-ord-out & $0.973$ & $0.022$ {\tiny[0.009,0.036]} & $0.213$ & $0.005$ {\tiny[-0.019,0.028]} & $0.017$ {\tiny[-0.010,0.045]} \\
+cm-ord-qsp & $0.967$ & $0.028$ {\tiny[0.015,0.042]} & $0.230$ & $-0.013$ {\tiny[-0.042,0.018]} & $0.040$ {\tiny[0.009,0.070]} \\
+cm-ref-last & $0.990$ & $0.004$ {\tiny[-0.000,0.010]} & $0.217$ & $0.000$ {\tiny[-0.030,0.031]} & $0.004$ {\tiny[-0.027,0.034]} \\
+cm-ref-out & $0.963$ & $0.032$ {\tiny[0.017,0.048]} & $0.216$ & $0.002$ {\tiny[-0.025,0.030]} & $0.030$ {\tiny[-0.001,0.059]} \\
+cm-ref-qsp & $0.885$ & $0.110$ {\tiny[0.083,0.135]} & $0.220$ & $-0.003$ {\tiny[-0.034,0.029]} & $0.113$ {\tiny[0.074,0.153]} \\
+co-ord-last & $0.995$ & $-0.001$ {\tiny[-0.002,0.000]} & $0.217$ & $0.000$ {\tiny[-0.006,0.005]} & $-0.001$ {\tiny[-0.006,0.005]} \\
+co-ord-out & $0.956$ & $0.039$ {\tiny[0.022,0.056]} & $0.218$ & $-0.000$ {\tiny[-0.028,0.028]} & $0.039$ {\tiny[0.007,0.071]} \\
+co-ord-qsp & $0.960$ & $0.035$ {\tiny[0.020,0.051]} & $0.219$ & $-0.002$ {\tiny[-0.031,0.029]} & $0.036$ {\tiny[0.002,0.069]} \\
+co-ref-last & $0.987$ & $0.008$ {\tiny[0.001,0.017]} & $0.208$ & $0.009$ {\tiny[-0.023,0.042]} & $-0.001$ {\tiny[-0.035,0.031]} \\
+co-ref-out & $0.984$ & $0.011$ {\tiny[0.001,0.021]} & $0.216$ & $0.001$ {\tiny[-0.025,0.028]} & $0.010$ {\tiny[-0.019,0.038]} \\
+co-ref-qsp & $0.883$ & $0.112$ {\tiny[0.088,0.136]} & $0.230$ & $-0.013$ {\tiny[-0.045,0.020]} & $0.125$ {\tiny[0.086,0.163]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Design history.} An earlier version of this design at top-20 heads ($N{=}600$,
+accuracy readout, comics and ImageNet-strip discovery corpora) gave no setting whose NCS
+interval excluded zero; the size was then raised to 100. In the current design, NCS at
+$k{=}20$ is small but above all layer-matched controls (Appendix~\ref{app:e3-ksweep}). An
+earlier pilot used a blank canvas for the mismatched condition and was replaced by real
+photos of excluded classes. Appendix~\ref{app:twelvecell-e1} reports layer-matched
+random-control comparisons for all 12 settings, and Appendix~\ref{app:e3-ksweep} the
+$k\in\{20,40,60,100,140,160\}$ sweep on the two headline conditions.
+Attention-matched (Control~B) comparisons, from the corrected rerun, are in Table~\ref{tab:e1-random-control}.
+
+\subsection{Necessity stress test (E2): do generically damaging head-sets score as necessary?}
+\label{app:e2-stress}
+
+Because the mismatched arm cannot cancel generic damage (\S\ref{sec:necessity-method}), a
+positive NCS could in principle come from any head-set whose masking breaks the forward pass.
+We tested this directly on the strongest setting, \texttt{co-ref-qsp} (Qwen3-VL-8B-Instruct,
+$N{=}400$, same samples and scoring as Appendix~\ref{app:twelvecell-e1}), against five
+head-sets built to cause generic damage: the $100$ heads with the most attention on the first
+prompt token (attention sinks), the $100$ with the most attention on text tokens, all heads
+of three contiguous layers ($96$ heads), and uniformly random sets of $200$ and $400$ heads.
+We also computed NCS-v2, which replaces the mismatched arm with a text-solvable
+multiple-choice question shown with an irrelevant photo: masking a routing head-set's image
+attention should hurt the matched arm and leave this arm untouched. To check that this arm
+can register generic damage, we also masked each head-set's attention to \emph{text} on it.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Necessity stress test on \texttt{co-ref-qsp}. Matched and mismatched drops are the
+decrease in $P(\text{correct})$ when the head-set's image attention is masked; text-arm drops
+are the decrease on the text-solvable arm when its image (NCS-v2 arm) or text attention is
+masked. Source: \texttt{logs/e2\_e2\_coref\_qsp\_summary.csv}.}
+\label{tab:e2-stress}
+\begin{tabular}{lcccccc}
+\toprule
+Head-set & Heads & Matched drop & Mismatched drop & NCS & NCS-v2 & Text-arm drop (text masked) \\
+\midrule
+Discovered (\virrq) & 100 & $0.112$ & $-0.013$ & $\mathbf{0.125}$ & $\mathbf{0.112}$ & $0.645$ \\
+Attention sinks & 100 & $0.002$ & $-0.005$ & $0.007$ & $0.002$ & $0.012$ \\
+Text-heavy heads & 100 & $0.002$ & $-0.003$ & $0.005$ & $0.002$ & $0.415$ \\
+Whole layers & 96 & $0.005$ & $0.006$ & $-0.001$ & $0.005$ & $0.232$ \\
+Random, 200 heads & 200 & $0.006$ & $-0.014$ & $0.020$ & $0.006$ & $0.718$ \\
+Random, 400 heads & 400 & $0.010$ & $-0.015$ & $0.025$ & $0.010$ & $0.776$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every generic-damage head-set scores NCS $-0.001$ to $0.025$ and NCS-v2 $0.002$--$0.010$,
+against $0.125$ and $0.112$ for the discovered set, even though masking the text attention of
+all but the sink heads lowers accuracy on the text-solvable arm by $0.23$--$0.78$: these
+head-sets can cause damage, but masking their image attention does not remove the answer.
+
+\textbf{Image-heavy heads.} The 100 heads with the most attention on image tokens (mean over
+$200$ single-image forward passes, measured at the last prompt token) score NCS $-0.002$
+($[-0.030, 0.026]$) against a layer-matched control mean of $-0.001$ ($p{=}0.71$, $R{=}20$)
+and an attention-matched mean of $0.002$ ($p{=}0.76$). They share $38$--$48$ of their $100$
+heads with the four query-span head-sets and $61$--$63$ with the two referring + last-token
+sets. Source: \texttt{logs/e1fixed\_ncs\_qwen3\_vl\_instruct\_massctrl.csv}.
+Masking the discovered set's image attention leaves the text-solvable arm essentially
+untouched ($<10^{-5}$), so NCS-v2 here equals the matched drop. Two limits: the test covers
+one setting, and the random sets are uniform rather than layer-matched, so it complements
+rather than replaces the layer-matched controls of Appendix~\ref{app:twelvecell-e1}.
+
+\subsection{Out-of-domain check on eight benchmarks}
+\label{app:d20}
+
+This appendix evaluates the head-sets of Table~\ref{tab:ncs-vs-cers} on benchmarks that share
+no images or prompts with the discovery corpora. We use the four query-span head-sets
+(flat top-100; referring and ordinal query, comics and COCO corpus), each against a single
+layer-matched random draw, on eight
+datasets: MathVista, CountBenchQA, CVBench, MMStar, SpatialRGPT, Spatial457, VAW-attribute,
+and ImageNet (300 distinct classes, added as a maximally answer-diverse control). \cers\ uses
+the same $2\times2$ general-causal composite construction as the main-text benchmark
+(Appendix~\ref{app:d12}), extended so every MCQ option is a full (question, answer) pair
+rather than a bare answer string; NCS uses the same matched/mismatched single-image design as
+\S\ref{sec:ncs-main-result}, with distractor options constrained to match the correct
+answer's coarse type (boolean, numeric, or free text). The NCS pair builder targets 80 pairs
+per dataset and skips a draw when too few type-matched distractors or no valid mismatched
+image exist, giving 563 pairs in total (MMStar 74, SpatialRGPT 54, Spatial457 35, all others
+80); no filtering on model correctness is applied.
+
+A baseline audit ($N{=}400$/dataset, Table~\ref{tab:d20-audit}) run before the head-set
+evaluation found that five datasets still leak. For \cers, the ``oracle'' condition (grid cell
+named in the prompt) should approach $1$ and the ``floor'' condition (blank image) should sit
+at $0.25$; for NCS the mismatched condition should sit at $0.25$. SpatialRGPT's oracle is only
+$0.28$ (region markers do not survive compositing), CVBench's and Spatial457's are $0.63$ and
+$0.57$, and the NCS mismatched arm is far above chance on MathVista ($0.73$), CVBench
+($0.61$), Spatial457 ($0.53$), SpatialRGPT ($0.47$) and VAW ($0.47$). Causes include skewed
+answer vocabularies (CVBench's answer is ``1'' on about $80\%$ of items), boolean-heavy
+answer spaces (Spatial457's answer is ``False'' on $53\%$ of items), and duplicate or
+near-synonymous options
+produced by the type-matched distractor sampler (e.g.\ CVBench options ``2 / 1 / 2 / 2'').
+Content-free calibration \citep{zhao2021calibrate} brings the mismatched arm near chance with
+the matched arm above it for four of five failing datasets (MathVista, CVBench, Spatial457,
+VAW) but leaves SpatialRGPT broken. We report the uncalibrated pipeline; because the mismatched arm is not at
+chance on these datasets, the argument that leaks cancel in the real-vs.-random contrast is an
+assumption, not something we have verified.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Out-of-domain baseline audit, Qwen3-VL-8B-Instruct, $N{=}400$/dataset. Oracle:
+target cell named in the prompt (expect $\approx1$). Floor: blank image (expect $0.25$).
+Matched/mismatched: NCS arms without intervention (expect $\approx1$ / $0.25$).}
+\label{tab:d20-audit}
+\begin{tabular}{lcccc}
+\toprule
+Dataset & \cers\ oracle & \cers\ floor & NCS matched & NCS mismatched \\
+\midrule
+MathVista & $0.885$ & $0.275$ & $0.870$ & $\mathbf{0.730}$ \\
+CountBenchQA & $0.950$ & $0.302$ & $0.897$ & $0.220$ \\
+CVBench & $\mathbf{0.632}$ & $0.268$ & $0.740$ & $\mathbf{0.605}$ \\
+MMStar & $0.815$ & $0.273$ & $0.935$ & $0.367$ \\
+SpatialRGPT & $\mathbf{0.282}$ & $0.230$ & $0.492$ & $\mathbf{0.470}$ \\
+Spatial457 & $\mathbf{0.573}$ & $0.217$ & $0.735$ & $\mathbf{0.527}$ \\
+VAW & $0.807$ & $0.253$ & $0.780$ & $\mathbf{0.468}$ \\
+ImageNet & $0.993$ & $0.237$ & $1.000$ & $0.247$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Out-of-domain \cers, pooled across all 8 datasets, Qwen3-VL-8B-Instruct
+($N{=}1280$/head-set, flat top-100 heads). Each real head-set is followed by its single
+layer-matched random draw. $p$-values are over examples for fixed head-sets and overstate
+certainty.}
+\label{tab:d20-cers}
+\begin{tabular}{lccc}
+\toprule
+Head-set & \cers\ [95\% CI] & $p$ \\
+\midrule
+cm-ref-qsp & $\mathbf{0.288}$ [$0.272$, $0.304$] & ${<}10^{-180}$ \\
+\quad Random control & $-0.117$ [$-0.135$, $-0.100$] & ${<}10^{-30}$ \\
+co-ref-qsp & $0.092$ [$0.078$, $0.107$] & ${<}10^{-30}$ \\
+\quad Random control & $0.009$ [$-0.004$, $0.021$] & $0.163$ (n.s.) \\
+co-ord-qsp & $0.271$ [$0.257$, $0.286$] & ${<}10^{-200}$ \\
+\quad Random control & $-0.141$ [$-0.158$, $-0.124$] & ${<}10^{-50}$ \\
+cm-ord-qsp & $0.216$ [$0.202$, $0.229$] & ${<}10^{-160}$ \\
+\quad Random control & $-0.100$ [$-0.115$, $-0.085$] & ${<}10^{-30}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Out-of-domain NCS, pooled across all 8 datasets, Qwen3-VL-8B-Instruct
+($N{=}563$ pairs, unevenly distributed over datasets; single random draw per head-set).}
+\label{tab:d20-ncs}
+\begin{tabular}{lccc}
+\toprule
+Head-set & NCS [95\% bootstrap CI] & $p$ \\
+\midrule
+cm-ref-qsp & $\mathbf{0.225}$ [$0.188$, $0.264$] & ${<}0.001$ \\
+\quad Random control & $0.020$ [$0.001$, $0.039$] & $0.039$ \\
+co-ref-qsp & $0.211$ [$0.175$, $0.249$] & ${<}0.001$ \\
+\quad Random control & $0.023$ [$0.008$, $0.037$] & $0.006$ \\
+co-ord-qsp & $0.161$ [$0.127$, $0.196$] & ${<}0.001$ \\
+\quad Random control & $0.011$ [$-0.003$, $0.026$] & $0.132$ (n.s.) \\
+cm-ord-qsp & $0.143$ [$0.109$, $0.176$] & ${<}0.001$ \\
+\quad Random control & $0.017$ [$0.004$, $0.029$] & $0.005$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Findings.} Each real head-set's \cers\ and NCS interval lies above its random
+draw's. cm-ref-qsp is strongest on both axes (\cers\ $0.288$, NCS $0.225$), and the two
+ordinal + query-span head-sets also transfer (\cers\ $0.22$--$0.27$, NCS $0.14$--$0.16$),
+consistent with the attention-source result of Appendix~\ref{app:d17}. Three caveats limit
+what this shows. (i) Three of four random draws have strongly \emph{negative} \cers\ ($-0.10$
+to $-0.14$): steering random heads toward the target lowers the target's probability. A null
+head-set should score about zero, so this is an unexplained asymmetry that widens every
+real-vs.-random gap by $0.10$--$0.14$; relative to zero the real head-sets' \cers\ is
+$0.09$--$0.29$. (ii) Three of four random draws have NCS significantly above zero
+($0.017$--$0.023$), so this suite does not give NCS a clean null either, and each comparison
+rests on a single random draw. (iii) Five datasets fail the audit
+(Table~\ref{tab:d20-audit}); SpatialRGPT and MathVista have the weakest real-vs.-random
+margins, and ImageNet, the one dataset that passes cleanly and has 300 distinct answer
+classes, shows the largest real-vs.-random separation on \cers; on NCS the largest is
+CountBenchQA. A large share of the pooled NCS
+real-vs.-random difference comes from CountBenchQA. The per-example outputs and the worked
+audit examples (prompt, predicted letter, full output distribution) are included in the
+released materials.
+
+\section{Random-control behavior, other models, and per-task results}
+\label{app:supplementary}
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Further checks (primary model unless stated). ``+'' supports, ``$-$'' weakens,
+``$\circ$'' neutral for the claim that the two head families differ in steerability and
+necessity.}
+\label{tab:robustness}
+\begin{tabular}{@{}p{3.1cm}p{8.4cm}cp{1.0cm}@{}}
+\toprule
+Check & Result & & App. \\
+\midrule
+Isolation (blind all heads except $S$) & $-0.108$ / $-0.113$ / $-0.118$ for \virrq/\vir/Random: does not discriminate & $\circ$ & \ref{app:d14-isolation} \\
+Discovery-corpus layout & $1$-row strips give the best \vir\ sets (2--6 of 19 controls beat them); a 2D grid does worse & $\circ$ & \ref{app:d2} \\
+Per-layer quota & best at $k_{\mathrm{per\_layer}}{=}1$--$3$; permutation $p=0.10$--$0.20$ & $\circ$ & \ref{app:d3}, \ref{app:d18} \\
+Other models, 14-task suite & \vir\ \cers\ $>0$ on 7 of 8 validly scored models & + & \ref{app:d11} \\
+Free generation, 13 checkpoints & positive on Qwen3-VL-8B (Instruct, Thinking); null or harmful on Gemma, InternVL3.5, LLaVA and Qwen2.5-VL & $-$ & \ref{app:crossarch} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This appendix collects a random-control anomaly, the cross-model steerability/necessity
+table, the isolation test and other checks summarized in Table~\ref{tab:robustness}, and the
+per-task breakdown of the pointing suite.
+
+\subsection{The random-control anomaly under full-depth-coverage selection, and its
+fix}
+\label{app:d7}
+
+The numbers in this subsection come from the project's run notes; the raw result files were not retained. At a small full-depth quota ($k_{\mathrm{per\_layer}}=2$, $72$
+heads spanning all $36$ layers, Qwen3-VL-4B), the layer-matched Random control showed the \emph{largest}-magnitude
+effect of all four methods on every steering-based evaluation (e.g.\ ImageNet-grid ATE:
+\vir\ $=0.00$, \virrq\ $=0.23$, \virro\ $=0.10$, Random $=0.55$) but stayed smallest on
+masking-based evaluations, as a valid null should. Root cause: \texttt{boost\_suppress}
+steering at a small head-count spread across \emph{every} layer injects a directional bias
+that compounds through the full residual-stream depth regardless of which heads are chosen
+-- an artifact of touching every layer uniformly, not of head quality. \textbf{Fix}:
+replacing \texttt{boost\_suppress} with \texttt{ablate\_target} (suppress only the target
+region) restores Random to smallest-magnitude on every evaluation and collapses a repeated
+$5$-draw Random diagnostic to noise around zero (mean $-0.018$, s.d.\ $0.026$). The
+free-generation and pointing-suite results that use \texttt{boost\_suppress} with
+$k_{\mathrm{per\_layer}}\in\{1,2,3\}$ (Appendix~\ref{app:protocol}) are in the regime where
+this anomaly can occur, which is one plausible contributor to the non-zero random \cers\ of
+\S\ref{sec:sanity-check}; we have not re-run them under \texttt{ablate\_target}.
+
+\subsection{Sufficiency and necessity across every available model}
+\label{app:d11}
+
+Does the ``\vir\ steerable, \virrq\ necessary'' pattern of \S\ref{sec:main-result} appear on
+other models? We ran the identical \cers\ (Eq.~\ref{eq:cers}) and necessity
+(Eq.~\ref{eq:necessity}) measurement on the corrected 14-task suite for every other model with
+cached \vir, \virrq\ and \virro\ head-sets: Qwen3-VL at $2$B/$4$B/$32$B, Qwen2-VL-$7$B,
+Qwen3.5-$9$B, InternVL3.5 at $8$B/$14$B and Ovis1.5-Llama3-$8$B, with one layer-matched
+random draw each ($N{=}1120$ per model, flat top-20 heads). The $32$B and $14$B models were
+loaded in 4-bit (NF4), a numerical difference from the bf16 runs elsewhere.
+\textbf{Qwen3.5-9B's original run was invalidated by a thinking-mode bug, now fixed and
+rerun.} Its chat template enables thinking by default; the original script did not disable
+it, so the forced-letter readout scored the first token of a reasoning trace rather than the
+answer letter, producing a near-chance baseline ($0.24$) that was a symptom of the bug, not
+of the model. Using \texttt{is\_reasoning\_by\_default} to pass \texttt{enable\_thinking=False}
+for this model specifically (a fix already applied and verified in the separate out-of-domain
+8-benchmark pipeline, Appendix~\ref{app:twelvecell-crossmodel}), the corrected rerun gives a
+sensible baseline accuracy ($0.56$) and is included below.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{\cers\ (steerability) and necessity, every available model beyond the primary
+Qwen3-VL-8B-Instruct result, corrected 14-task suite, $N=1120$/model (all 14 tasks pooled,
+including the three flagged tasks), flat top-20 heads, one random draw per model. Bold marks
+$p<0.05$ in either direction (one-sample $t$-test against zero, uncorrected); under Holm
+correction across the necessity cells six remain significant (Qwen3-VL-2B \virrq/\virro,
+InternVL3.5-14B \virrq, Ovis1.5 \virro, Qwen3.5-9B \virrq/\virro). ``4-bit'' marks the two
+models loaded in quantized precision. Qwen3.5-9B's row is the corrected rerun (see text);
+its original run was invalidated by a thinking-mode bug and is not shown.}
+\label{tab:necsuff-allmodels}
+\begin{tabular}{@{}p{2.5cm}p{1.0cm}p{1.5cm}p{1.5cm}p{1.5cm}p{1.5cm}@{}}
+\toprule
+Model & Base.\ acc & \vir\ & \virrq\ & \virro\ & Random \\
+\midrule
+\multicolumn{6}{l}{\textit{CERS (steerability)}} \\
+\midrule
+Qwen3-VL-2B & $0.492$ & $\mathbf{0.161}$ & $\mathbf{0.033}$ & $\mathbf{0.022}$ & $\mathbf{-0.041}$ \\
+Qwen3-VL-4B & $0.521$ & $\mathbf{0.127}$ & $\mathbf{0.189}$ & $\mathbf{0.066}$ & $\mathbf{-0.010}$ \\
+Qwen2-VL-7B & $0.487$ & $\mathbf{0.066}$ & $\mathbf{0.027}$ & $\mathbf{0.025}$ & $\mathbf{-0.056}$ \\
+Qwen3-VL-32B (4-bit) & $0.537$ & $\mathbf{0.122}$ & $\mathbf{0.168}$ & $\mathbf{0.116}$ & $\mathbf{-0.020}$ \\
+InternVL3.5-8B & $0.527$ & $\mathbf{0.006}$ & $\mathbf{0.019}$ & $\mathbf{0.075}$ & $\mathbf{0.003}$ \\
+InternVL3.5-14B (4-bit) & $0.483$ & $\mathbf{0.102}$ & $\mathbf{0.150}$ & $\mathbf{0.159}$ & $\mathbf{-0.054}$ \\
+Ovis1.5-Llama3-8B & $0.478$ & $-0.001$ & $\mathbf{0.032}$ & $\mathbf{0.031}$ & $\mathbf{-0.030}$ \\
+Qwen3.5-9B & $0.557$ & $\mathbf{0.058}$ & $\mathbf{0.070}$ & $\mathbf{0.139}$ & $\mathbf{-0.080}$ \\
+\midrule
+\multicolumn{6}{l}{\emph{Necessity $\Delta_{\mathrm{nec}}$}} \\
+\midrule
+Qwen3-VL-2B & -- & $0.004$ & $\mathbf{0.049}$ & $\mathbf{0.040}$ & $\mathbf{0.009}$ \\
+Qwen3-VL-4B & -- & $0.000$ & $0.013$ & $\mathbf{0.028}$ & $0.000$ \\
+Qwen2-VL-7B & -- & $-0.007$ & $-0.003$ & $0.018$ & $-0.007$ \\
+Qwen3-VL-32B (4-bit) & -- & $-0.004$ & $\mathbf{0.021}$ & $0.003$ & $\mathbf{0.008}$ \\
+InternVL3.5-8B & -- & $-0.002$ & $0.014$ & $\mathbf{0.029}$ & $-0.002$ \\
+InternVL3.5-14B (4-bit) & -- & $-0.010$ & $\mathbf{0.046}$ & $0.018$ & $0.005$ \\
+Ovis1.5-Llama3-8B & -- & $-0.004$ & $0.004$ & $\mathbf{0.069}$ & $-0.001$ \\
+Qwen3.5-9B & -- & $0.003$ & $\mathbf{0.078}$ & $\mathbf{0.065}$ & $-0.002$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Steerability.} \vir's \cers\ is significantly positive on seven of the eight reported
+models (not Ovis1.5-Llama3-8B), and Random's \cers\ is negative or $\le 0.003$ on all eight.
+The margin over Random is clear on Qwen3-VL-2B/4B/32B, InternVL3.5-14B, and Qwen3.5-9B (the
+largest margin of any model: \vir\ $0.058$ vs.\ Random $-0.080$), modest on Qwen2-VL-7B, and
+negligible on InternVL3.5-8B (\vir\ $0.006$ vs.\ Random $0.003$). Random's negative \cers\ on
+most models means gaps measured against it are larger than gaps measured against zero.
+
+\textbf{Necessity.} Uncorrected, \virrq\ clears $p<0.05$ on four of eight models
+(Qwen3-VL-2B, Qwen3-VL-32B, InternVL3.5-14B, Qwen3.5-9B) and \virro\ on five (Qwen3-VL-2B,
+Qwen3-VL-4B, InternVL3.5-8B, Ovis1.5-Llama3-8B, Qwen3.5-9B), while \vir\ clears it on none;
+Qwen3.5-9B is the only model where both \virrq\ and \virro\ clear necessity together, echoing
+the out-of-domain 8-benchmark finding (Appendix~\ref{app:twelvecell-crossmodel}) that this
+model dissociates steerability from necessity less cleanly than most others checked. Random is itself
+significantly positive on Qwen3-VL-2B and Qwen3-VL-32B. Effect sizes are small
+($0.01$--$0.08$) and most cells do not survive multiple-comparison correction, so we read
+this only as directionally consistent with the primary model (\virrq/\virro\ necessary, \vir\
+not).
+
+\textbf{Discovery-score magnitude and steerability.} We checked
+whether each model's raw discovery-time \vir\ score (before any downstream causal
+evaluation) predicts its \cers\ outcome. Table~\ref{tab:discovery-predict} reports each
+model's top-20 mean raw attention-mass score (the same quantity ranked by
+\texttt{rank\_vrh\_heads} at discovery time) alongside its pooled \cers.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Discovery-time score magnitude vs.\ downstream \cers, nine validly scored
+models, all discovered on the same unified corpus. Pearson $r=0.45$ ($p=0.22$); on log score
+$r=0.73$ ($p=0.024$); Spearman $\rho=0.67$ (exact $p=0.059$). Without the two near-null
+models the association disappears ($r=0.19$, $p=0.68$). An earlier version used the primary
+model's ImageNet-strip score ($3.877$) instead of its unified-corpus score, and omitted
+Qwen3.5-9B.}
+\label{tab:discovery-predict}
+\begin{tabular}{lccc}
+\toprule
+Model & Baseline acc.\ & Top-20 mean discovery score & \cers\ \\
+\midrule
+Qwen3-VL-8B (primary) & $0.55$ & $0.648$ & $0.142$ \\
+Qwen3-VL-32B & $0.54$ & $2.666$ & $0.122$ \\
+InternVL3.5-14B & $0.48$ & $1.003$ & $0.102$ \\
+Qwen3-VL-4B & $0.52$ & $0.612$ & $0.127$ \\
+Qwen3-VL-2B & $0.49$ & $0.538$ & $0.161$ \\
+Qwen2-VL-7B & $0.49$ & $0.400$ & $0.066$ \\
+Ovis1.5-Llama3-8B & $0.48$ & $\mathbf{0.197}$ & $-0.001$ \\
+InternVL3.5-8B & $0.53$ & $\mathbf{0.097}$ & $0.006$ \\
+Qwen3.5-9B (corrected rerun) & $0.56$ & $0.426$ & $0.058$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two near-null models, Ovis1.5-Llama3-8B and InternVL3.5-8B, have a much weaker raw
+discovery signal (top-20 mean $<0.2$) than the others ($0.4$--$2.7$), i.e.\ no head
+concentrates attention on the queried region as strongly. With nine models the association
+is suggestive (significant on the log scale and borderline by rank) and not a mechanistic
+account.
+
+All models' full per-example rows (every condition's probability and masked-accuracy
+outcome, one row per example) are released as
+\texttt{logs/necsuff\_\textless model\textgreater\_per\_example.csv}, and the exact
+discovery and evaluation scripts used to produce them (identical code for every model,
+differing only in the model key and, for the two 4-bit models, a quantization flag) are
+released alongside the paper's code.
+
+\subsection{Isolation test, earlier replications, sign consistency, and layout}
+\label{app:d14-isolation}
+
+We also measured an isolation test closer to circuit-style sufficiency: blind \emph{every
+head except} $S$ to the image and record accuracy relative to baseline. It does \emph{not}
+discriminate between head-sets -- \virrq, \vir\ and the random control all lose about the
+same ($-0.108$, $-0.113$, $-0.118$, overlapping $95\%$ CIs). Blinding all but $\sim$20--100
+heads removes most of the network's image access regardless of which heads are kept, so this
+version of the test mainly measures how much any small head-set can carry. None of our
+head-sets is shown to be sufficient in this stronger sense.
+
+\textbf{Independent replication: cross-suite masking vs.\ pointing-grid steering.}
+\label{app:d14-crosssuite}
+
+Prior to the single-suite analysis above, the same qualitative reversal was independently
+observed by running \vir\ and \virrq\ through two \emph{different} benchmark suites and
+causal-test formats: a masking-based necessity test on RefCOCO plus six real-photograph VQA
+benchmarks ($N{=}40$ per benchmark, top-20 heads, $R{=}19$; \virrq\ degrades accuracy by
+$2.5$--$25$ points on six of seven tasks but improves it on SpatialRGPT, while \vir\ moves it
+by $-2.5$ to $+5$ points) , and a steering-based
+steerability test on the earlier pointing-grid protocol (\vir\ wins on all tasks). The same
+direction appears within one suite in \S\ref{sec:main-result}; both suites share the random
+control caveats of \S\ref{sec:sanity-check}.
+
+\textbf{Sign-consistency under both intervention directions (cross-architecture check).}
+\label{app:d14-signconsistency}
+
+As a further robustness check, we ran both intervention directions -- \texttt{boost\_suppress}
+(the steering direction formalized in Eq.~\ref{eq:cers}) and \texttt{ablate\_target}
+(suppress only the targeted region, a complementary necessity probe) -- through the
+identical pointing-grid \cers\ apparatus on a \emph{different} architecture,
+Ovis1.5-Llama3-8B, to check the sign pattern is not model-specific.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Sign consistency of \cers\ under both intervention directions, Ovis1.5-Llama3-8B,
+$N=105$ (six-benchmark pointing-grid task). Values from the project's run notes; the raw result files were not retained.}
+\label{tab:signconsistency}
+\begin{tabular}{lcc}
+\toprule
+Head-set & \texttt{boost\_suppress} (steerability) & \texttt{ablate\_target} (necessity-adjacent) \\
+\midrule
+\vir\ & $+0.052$, $p{<}10^{-4}$ & $-0.030$, $p{<}10^{-4}$ \\
+\virrq\ (input-query) & $+0.021$, $p{=}2\!\times\!10^{-4}$ & $-0.013$, n.s.\ ($p{=}0.11$) \\
+\virro\ (output-query) & $+0.012$, $p{=}0.004$ & $-0.022$, $p{=}0.044$ \\
+Random & $+0.028$, $p{=}1\!\times\!10^{-4}$ & $-0.005$, $p{=}0.039$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vir\ shows the expected sign flip -- boosting the targeted region helps, ablating it hurts;
+\virrq's ablation effect is not significant. The random control is itself significant in both
+directions ($+0.028$ and $-0.005$), and \virrq's and \virro's boost effects are smaller than
+Random's, so on this model only \vir's boost effect clearly exceeds the random control.
+
+\textbf{Free-generation corroboration and layout as the dominant discovery factor.}
+
+As an independent measurement not relying on forced softmax probabilities, \vir\ head-sets
+discovered on differently-laid-out corpora are evaluated via free-generation MCQ accuracy
+on an ImageNet $2\times2$ pointing grid (Table~\ref{tab:ate}). This evaluation protocol, and
+the choice to use a $1$-row strip corpus for discovery in the first place, are themselves
+the product of an earlier metric-and-corpus investigation reported in full in
+Appendix~\ref{app:d1}--\ref{app:d2}, including a comparison of several discovery
+\emph{prompt wordings} (asking for a panel's position vs.\ naming the object directly) that
+turned out to matter as much as the corpus itself, and which is also reported there.
+
+\begin{table}[h]
+\centering
+\small
+\caption{ATE (steered $-$ no-cue) by discovery-corpus layout, Qwen3-VL-8B-Instruct,
+$R=19$ layer-matched controls unless stated, $p=(b+1)/(R+1)$ (floor $0.05$), head-sets from
+\texttt{constrained\_head\_selection} (flat top-$k$ on the ImageNet strip is null, $-0.010$,
+$15/19$ controls beat it). These runs predate the control-contamination fix of
+Appendix~\ref{app:d3}.}
+\label{tab:ate}
+\begin{tabular}{lccc}
+\toprule
+Discovery corpus & ATE & Controls beaten & Permutation $p$ \\
+\midrule
+Comics ($1\times6$ strip) & $+0.440$ & $9/9$ ($R{=}9$) & $0.10$ \\
+ImageNet $1\times6$ strip & $\mathbf{+0.466}$ & $19/19$ & $0.05$ \\
+COCO $1\times6$ strip & $+0.452$ & $18/19$ & $0.10$ \\
+$2$D grid (any content) & $\le+0.1$, often null & $\ll19/19$ & n.s. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dominant factor governing discovery quality is corpus \emph{layout}: a $1$-row
+horizontal-strip corpus gives the best head-sets regardless of content (comic panels,
+ImageNet photos, or COCO photos), though not significantly against $R{=}19$ controls in the
+adaptive sweep ($p{=}0.10$--$0.30$), while a $2$D-grid layout of identical content does
+worse, and no combination of blur, prompt rewording, or per-layer selection
+strategy tested closes this gap.
+
+\subsection{Ablations}
+\label{app:d14-ablations}
+
+This subsection summarizes four ablations detailed in Appendix~\ref{app:d3} (selection) and
+Appendix~\ref{app:d5} (intervention strength).
+
+\textbf{Selection rule.} Flat top-$k$ $\to$ fixed per-layer quota $\to$ soft/adaptive quota
+monotonically trades within-task specificity for cross-task transfer; the fixed per-layer
+quota (\texttt{constrained}) is used for the free-generation results
+(Appendix~\ref{app:protocol}).
+
+\textbf{Per-layer budget $k_{\text{per\_layer}}$.} A sharp non-monotonic cliff: strong
+positive ATE at $k{=}1$--$3$ (best $+0.33$ at $k{=}3$), collapsing to null at $k{=}5$, and
+reversing sign (significantly harmful) at $k{=}8$. Concentrating the same total budget in a
+hypothesized ``routing-critical'' layer band underperforms spreading it uniformly ($+0.07$
+vs.\ $+0.33$). \citet{vrh2026} report the output-token variant (\virro) as the more reliable
+on bounding-box grounding; on our discrete MCQ-steering task the query-span variant
+(\virrq) is often stronger, so the preferred convention appears to depend on the output
+format.
+
+\textbf{Grid-size generalization.} The best configuration is not overfit to the $2\times2$
+grid it was tuned on: both $k{=}3$ and rank-$1$ selection remain positive and significant at
+$3\times3$ and $4\times4$, though the specific optimum shifts with task difficulty.
+
+\textbf{Intervention-strength saturation.} At the default intervention strength, a
+logistic-regression probe on the post-intervention hidden state reaches perfect accuracy
+for \emph{every} head-set, including an uncontrolled random draw -- the readout is
+saturated and cannot discriminate head-set quality at this strength. Sweeping the
+intervention strength down to the discriminating regime restores the expected ordering
+(\texttt{constrained} $0.887 >$ \texttt{flat\_topk} $0.807 >$ \texttt{weak\_random}
+$0.553$) in the probe (Appendix~\ref{app:d5}); \cers\ itself has not been re-measured at
+that strength. A steering-strength sweep with the corrected steered-cell mapping has not been run. A related anomaly, in which the random control stops being a near-zero
+reference at small full-depth quotas, is described in Appendix~\ref{app:d7}.
+
+\subsection{Cross-architecture generalization}
+\label{app:d14-crossarch}
+
+The \cers/necessity measurement on other models is in Appendix~\ref{app:d11}: \vir's \cers\
+is positive on seven of eight validly scored models, and necessity effects are small and
+mostly do not survive multiple-comparison correction. For free generation
+(Table~\ref{tab:crossarch-full}): Qwen3-VL-8B-Thinking is positive with a
+chain-of-thought-trace discovery fix (ATE$=+0.433$); Qwen3.5-9B's positive result
+(ATE$=+0.313$, $2/19$ controls beat it) awaits re-verification with thinking disabled
+ (not yet re-verified with thinking disabled);
+Gemma-4-E4B, Gemma3n and LLaVA-1.5/LLaVA-NeXT show no positive effect. LLaVA-1.5's fixed-crop
+preprocessing discards $4$ of $6$ panels of the $1\times6$ strip corpus, independently of head
+selection; more generally, how each model tiles or crops a $6{:}1$ strip is an unisolated
+confound for all cross-architecture failures. InternVL3.5 is harmful at $2$B.
+
+
+\subsection{Per-task breakdown, corrected 11-task suite}
+\label{app:d16}
+
+\vir\ beats \virrq\ on \cers\ on \textbf{7 of 11} tasks, ties on one
+(general\_causal\_MathVista, $0.069$ each) and loses on three (general\_causal\_CountBenchQA,
+general\_causal\_MMStar, general\_causal\_VAW). \vir\ beats Random on 10 of 11 and ties on
+one; \virrq\ beats Random on only 3 of 11 (ties on one). \virrq's necessity effect clears uncorrected
+$p<0.05$ on \textbf{4 of 11} tasks at $N{=}80$ per task, \vir's on one, Random's on none.
+Appendix~\ref{app:gallery-natural}--\ref{app:inspection-gallery} shows the steering side of
+this pattern visually for the seven original tasks.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Per-task \cers\ (steerability) and necessity drop $\Delta_{\mathrm{nec}}$,
+Qwen3-VL-8B-Instruct, corrected 11-task clean subset, $N{=}80$/task. Bold marks $p<0.05$
+against zero (one-sample $t$-test).}
+\label{tab:pertask}
+\begin{tabular}{lccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\cers\ (steerability)} & \multicolumn{3}{c}{$\Delta_{\mathrm{nec}}$ (necessity)} \\
+Task & \virrq\ & \vir\ & Random & \virrq\ & \vir\ & Random \\
+\midrule
+CountBenchQA\_pointing & $-0.024$ & $0.019$ & $0.013$ & $0.125$ & $0.012$ & $0.012$ \\
+CV-Bench\_pointing & $-0.024$ & $\mathbf{0.112}$ & $\mathbf{0.054}$ & $\mathbf{0.275}$ & $0.025$ & $0.000$ \\
+MMStar\_pointing & $\mathbf{0.137}$ & $\mathbf{0.229}$ & $\mathbf{0.196}$ & $\mathbf{0.100}$ & $0.000$ & $0.000$ \\
+SpatialRGPT\_pointing & $\mathbf{0.077}$ & $\mathbf{0.177}$ & $\mathbf{0.133}$ & $-0.012$ & $0.025$ & $0.000$ \\
+general\_causal\_CountBenchQA & $\mathbf{0.194}$ & $\mathbf{0.164}$ & $\mathbf{0.071}$ & $\mathbf{0.200}$ & $\mathbf{0.062}$ & $0.012$ \\
+general\_causal\_CVBench & $\mathbf{0.072}$ & $\mathbf{0.197}$ & $\mathbf{0.186}$ & $0.050$ & $0.038$ & $0.000$ \\
+general\_causal\_MathVista & $\mathbf{0.069}$ & $\mathbf{0.069}$ & $\mathbf{0.069}$ & $0.038$ & $-0.012$ & $-0.012$ \\
+general\_causal\_MMStar & $\mathbf{0.222}$ & $\mathbf{0.208}$ & $\mathbf{0.196}$ & $0.088$ & $-0.012$ & $-0.012$ \\
+general\_causal\_Spatial457 & $0.024$ & $\mathbf{0.128}$ & $\mathbf{0.074}$ & $\mathbf{0.112}$ & $0.000$ & $0.012$ \\
+general\_causal\_SpatialRGPT & $0.021$ & $\mathbf{0.125}$ & $\mathbf{0.074}$ & $0.000$ & $0.000$ & $0.000$ \\
+general\_causal\_VAW & $\mathbf{0.128}$ & $\mathbf{0.104}$ & $\mathbf{0.057}$ & $0.088$ & $0.000$ & $0.000$ \\
+\midrule
+\textbf{Clean 11-task (N=880)} & $\mathbf{0.081}$ & $\mathbf{0.139}$ & $\mathbf{0.102}$ & $\mathbf{0.097}$ & $\mathbf{0.013}$ & $0.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/appendix/fig_cers_per_benchmark.pdf}
+\caption{Per-task \cers\ with $95\%$ bootstrap CIs (Table~\ref{tab:pertask}), corrected
+11-task clean suite, $N{=}80$/task. \vir\ (red) is above \virrq\ (blue) on 7 of 11 tasks.
+The Random control (grey) does \emph{not} hug zero: on several tasks (e.g.\
+\emph{general\_causal\_mmstar}, \emph{mmstar\_pointing}, \emph{general\_causal\_mathvista},
+the last tied exactly with \vir) it sits close behind or level with \vir's bar, and it is
+above \virrq's bar on 7 of 11 tasks. This figure includes only those 11 clean tasks; the three flagged
+tasks (where Random does exceed \vir\ on at least one, \emph{spatial457\_pointing}) are
+shown separately in Table~\ref{tab:generalcausal}.}
+\label{fig:perbenchmark}
+\end{figure}

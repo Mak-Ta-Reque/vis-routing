@@ -1,0 +1,28 @@
+\begin{abstract}
+Some attention heads in vision-language models (VLMs) look at the image region that a question
+names. Researchers use these heads to steer, ground and explain the model. They find the heads with
+an attention score. Then they steer or mask the heads to show that the model uses them. We ask two
+questions. How do the choices inside the score change the heads that it finds? Which test shows
+that the model uses these heads?
+
+We study Qwen3-VL-8B-Instruct. We change three choices in the score: the question type, the image
+corpus, and the tokens whose attention we read (the \emph{attention source}). This gives 12
+head-sets of 100 heads. We test each head-set for steerability (Region-Steering Contrast, \rsc) and necessity (Region-Knockout Contrast, RKC). We
+compare each head-set with random head-sets that have the same number of heads in each layer.
+\textbf{(1)} The attention source and the question type change the heads more than the corpus.
+When we change the source, a median of 49 of the top 100 heads stay. For the question type the
+median is 55, and for the corpus it is 84. Two halves of the same data share 96 to 99 heads.
+\textbf{(2)} Necessity follows the attention source. On screened image grids, we mask the target
+cell from a head-set. For any query-span or output-token head-set, this removes $18$--$47\%$ of
+the possible effect. Each of these eight head-sets scores higher than all 250 random head-sets.
+Masking a last-token head-set removes at most $2.4\%$. When we patch the outputs of the heads
+instead, two of the four last-token head-sets are necessary. \textbf{(3)} At a strong steering
+strength ($\beta{=}10^4$, the default of earlier work), no head-set steers better than random head-sets
+(rank $p\ge0.095$). At a weak strength, the eight head-sets steer the answer to $51$--$88\%$ of the possible effect. Three of
+the four last-token head-sets do not separate from random head-sets. \textbf{(4)} Steering needs
+few heads, and necessity needs many. For the three head-sets that we test, necessity needs the
+heads that all eight sets share and also the heads that are specific to one set.
+All results hold on 187 new grids that we scored after we fixed the analysis plan (every score
+within $0.021$ of the first result). They also hold on Qwen3-VL-4B. We give a protocol for reports
+on visual heads.
+\end{abstract}

@@ -1,0 +1,54 @@
+\documentclass{article} % submission format
+\usepackage{iclr2027_conference,times}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{caption}
+
+\title{What Do Visual-Head Discovery Scores Find? Attention Source, Necessity and Random Controls in Vision-Language Models}
+
+\author{Anonymous authors\\Paper under double-blind review}
+
+\newcommand{\vir}{\textsc{ord-last}}
+\newcommand{\virrq}{\textsc{ref-qspan}}
+\newcommand{\virro}{\textsc{ref-out}}
+\newcommand{\cers}{\textsc{CERS}}
+\newcommand{\ate}{\textsc{ATE}}
+\newcommand{\auditTODO}[2]{\textcolor{red}{\textbf{[#1 TODO: #2]}}}
+
+\setlength{\textfloatsep}{7pt plus 1pt minus 2pt}
+\setlength{\floatsep}{5pt plus 1pt minus 2pt}
+\setlength{\intextsep}{5pt plus 1pt minus 2pt}
+\captionsetup{skip=2pt}
+\begin{document}
+
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_setup}
+\input{sections/05_results_discovery}
+\input{sections/05_results_necessity_steering}
+\input{sections/06_discussion}
+\input{sections/07_limitations_conclusion}
+\input{sections/08_statements}
+
+\bibliographystyle{iclr2027_conference}
+\bibliography{references,references_related}
+
+\input{appendix/00_overview}
+\input{appendix/A_grid}
+\input{appendix/B_discovery_overlap}
+\input{appendix/E_method_details}
+
+\end{document}

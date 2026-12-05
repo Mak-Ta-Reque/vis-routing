@@ -1,0 +1,22 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Models.} We use Qwen3-VL-8B-Instruct for the 12-setting design. We repeat the full design on
+Qwen3-VL-4B-Instruct with its own discovery.
+\textbf{Discovery.} We apply Eq.~\ref{eq:discovery} to 600 strips for each corpus. The head-set $S$ is
+the top 100 heads of each of the 12 scores, over all heads (9\% of the 1{,}152 heads).
+\textbf{Items.} We use ImageNet validation photos in $2\times2$ grids of four classes. We did not use
+these photos for discovery. A grid enters the set only if it passes a leak screen of 16 variants (4 letter
+rotations $\times$ 4 target positions). The model must name the target when the target is visible
+($P\ge0.9$). It must not name the target when the target cell or the whole image is gray ($P\le0.4$).
+The leak screen removes grids with answers that the model can find from the option text or by elimination
+(Appendix~\ref{app:clean-grid}). The main set has 199 of 248 grids. The \emph{held-out} set has 187 of
+231 new grids, with no photo in common with the main set. We screened it in the same way. We scored it
+only after we fixed the analysis plan, including $\beta{=}3$ (Appendix~\ref{app:heldout}).
+\textbf{Controls.} A layer-matched random head-set has the same number of heads in each layer as
+$S$ and does not contain a head of $S$. We use $R{=}250$ random head-sets for each setting
+(Qwen3-VL-4B: $R{=}100$). The rank $p$ is $(b+1)/(R+1)$, where $b$ is the
+number of controls that score at least as high as $S$. This is a one-sided test: it asks if $S$
+scores higher than random head-sets. The floor is $0.004$ at $R{=}250$. We apply
+Holm correction over the 12 settings. We test differences between sources with paired $t$-tests, with
+the item as the unit. Appendix~\ref{app:protocol} lists each setting and each choice.

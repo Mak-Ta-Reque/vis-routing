@@ -1,0 +1,65 @@
+\section{Introduction}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_overview.pdf}
+\caption{Overview. \textbf{(1) Discovery.} Two question types (ordinal and referring), three
+attention sources (last prompt token, query-span tokens, generated answer tokens) and two corpora
+(comics and COCO) give 12 discovery scores. For each score, we ask about one region $p$ of a
+six-panel strip. We record the attention that each head sends to $p$, and we rank the heads. The
+head-set $S$ is the top 100 heads. Layer-matched random head-sets are the controls.
+\textbf{(2) Tests.} Each $S$ and its controls get the same two tests on screened $2\times2$
+grids. \emph{Steerability} (\rsc, Eq.~\ref{eq:cers-grid}): steer $S$ to one cell. The figure marks
+the cell of the answer $c$ and the cell of a distractor $d$. The score steers to every cell in turn. \emph{Necessity} ($\mathrm{RKC}_{\mathrm{grid}}$, Eq.~\ref{eq:ncs-grid}):
+mask the attention of $S$ to one cell (a distractor's cell or the answer's cell). The bars show
+$P(c)$ for $S$ and for a random head-set on one real item. We always read both scores against
+layer-matched random head-sets (\S\ref{sec:ncs-main-result}).}
+\label{fig:method-overview}
+\end{figure}
+
+Vision-language models (VLMs) answer questions about an image through many attention heads
+\citep{vaswani2017attention,alayrac2022flamingo}. A growing line of work finds small sets of heads that
+look at the image, or at the region that a question names
+\citep{bi2025unveiling,kang2025localization,kim2025interpreting,sun2026core,gazeheads2026,vrh2026}, and
+uses them to ground answers and to reduce hallucination
+\citep{kang2025localization,sandhu2026targeting}. These heads are almost always found with an attention
+score: a head ranks high if it attends to the right region while the model reads the question.
+
+Where a head looks, however, is not the same as what the model uses it for. To show use, a study must
+change the heads and measure the answer, and two validations are in use. \emph{Steering} pushes the
+attention of a head-set toward one region and asks whether we can control the answer
+\citep{gazeheads2026}. \emph{Masking} removes a region from the view of the heads and asks whether the
+model needs them \citep{vrh2026}. The two questions are different, and a head-set can pass one test and
+fail the other. The studies also differ in task, metric and control; the released code of the steering
+study compares with a single random set of heads, drawn once from the lowest-scoring heads. As a
+result, we do not know whether different scores find the same heads, nor whether the two validations
+agree about them.
+
+We study this pipeline end to end on Qwen3-VL-8B (Figure~\ref{fig:method-overview}). We cross the three
+choices that a discovery score makes, namely two question types, three attention sources and two
+corpora, which gives 12 head-sets and contains the published scores as special cases. We then test
+every head-set with both validations, using one shared intervention and one readout, on $2\times2$
+image grids that we screen so that the answer depends on the asked cell. Each head-set is compared with
+250 random head-sets drawn from the same layers. We fixed the analysis before scoring a set of held-out
+grids, and we repeat the full design on Qwen3-VL-4B and the two tests on Gemma-4 and Gemma-3n and on three
+further datasets. The study yields five findings.
+\begin{enumerate}
+\item \textbf{The attention source and the question type decide which heads are found}
+(\S\ref{sec:mechanism-main}). A change of source keeps a median of 49 of the top 100 heads, a change of
+question 55 and a change of corpus 84, while two halves of the same data share 96--99.
+\item \textbf{The model needs the heads found from the query or the answer}
+(\S\ref{sec:ncs-main-result}). Their knockout removes $18$--$47\%$ of the possible effect, more than all
+250 random head-sets; the knockout of last-token heads removes at most $2.4\%$.
+\item \textbf{Steering singles out the same heads, but only at a weak strength}
+(\S\ref{sec:steer-result}). At $\beta{=}3$ the same eight head-sets steer the answer to $51$--$88\%$ of
+the possible effect; from $\beta{=}10$ on, at most 2 of the 12 head-sets stay above all of their random
+head-sets.
+\item \textbf{At the default strength, the edit rather than the heads decides the result}
+(\S\ref{sec:why-steer}). The positive part of the edit removes all attention of the heads to the prompt,
+and random head-sets then steer as well as discovered ones. An edit that only removes attention keeps
+the prompt and separates the head-sets at any strength.
+\item \textbf{Whether a head-set is necessary depends on the test} (\S\ref{sec:needs}). Knockout shows no
+need for last-token heads, whereas patching their outputs shows need for two of them.
+\end{enumerate}
+Together, these results show that the choices inside a score and the choice of test decide what a
+study of visual heads can claim. We close with a short checklist for such studies (\S\ref{sec:discussion}).

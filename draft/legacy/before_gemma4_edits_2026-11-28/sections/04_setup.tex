@@ -1,0 +1,12 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Models.} Qwen3-VL-8B-Instruct for the full design, Qwen3-VL-4B-Instruct with its own
+discovery for a repeat, and Gemma-4-E4B and Gemma-3n-E4B, each with its own discovery, for the two
+tests on three further datasets (Appendix~\ref{app:xmodel}). \textbf{Discovery.} Eq.~\ref{eq:discovery} on 600 strips for each corpus; $S$
+is the top 100 heads of each score (9\% of the 1{,}152 heads). \textbf{Items.} 199 of 248 grids pass
+the leak screen. The held-out set has 187 of 231 new grids with no photo in common with the main set;
+we scored it only after we fixed the analysis plan, including $\beta{=}3$ (Appendix~\ref{app:heldout}).
+\textbf{Controls.} $R{=}250$ random head-sets for each setting (Qwen3-VL-4B: $R{=}100$); the smallest
+rank $p$ is $0.004$. Differences between sources use paired $t$-tests with the item as the unit.
+Appendix~\ref{app:protocol} lists the settings behind each result.

@@ -1,0 +1,57 @@
+\section{Method details}
+\label{app:method-details}
+
+\subsection{Head selection and layer-matched random head groups}
+\label{app:algorithm}
+
+We rank all heads of $M$ together and take the top $k$ (flat selection). Each random head group has the
+same number of heads in each layer as $S$ and contains no head of $S$ (Algorithm~\ref{alg:select}).
+
+\begin{algorithm}[h]
+\caption{Flat top-$k$ selection with layer-matched random head groups}
+\label{alg:select}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} score matrix $M \in \mathbb{R}^{L\times H}$, size $k$, number of random head groups $R$
+\STATE Add to $S$ the $k$ heads with the highest $M_{\ell,h}$.
+\FOR{$r = 1, \dots, R$}
+  \STATE For each layer, count the heads of $S$ in that layer.
+  \STATE Draw this many heads at random from the heads of that layer that are not in $S$.
+  \STATE Call the result $S_r$.
+\ENDFOR
+\STATE \textbf{Return:} $S$, $\{S_r\}_{r=1}^R$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Evaluation protocol for every reported result}
+\label{app:protocol}
+
+Table~\ref{tab:protocol} lists the settings behind each result. Steering uses $\beta{=}3$ unless we
+state another value (Eq.~\ref{eq:steer}). Masking adds $-10^4$ to the attention logits of the heads in
+$S$ toward the masked image tokens, in a single forward pass. All readouts are forced-choice letter
+probabilities.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Protocol for each result, Qwen3-VL-8B-Instruct unless stated. $R$: number of random
+head groups for each discovered set.}
+\label{tab:protocol}
+\begin{tabular}{@{}p{3.6cm}p{2.4cm}p{4.1cm}p{1.1cm}p{0.9cm}@{}}
+\toprule
+Result & Head group & Evaluation data & $N$ & $R$ \\
+\midrule
+Tables~\ref{tab:noise-main}, \ref{tab:noise-ceiling} (noise ceiling) & flat top-100 & discovery strips, 200 half-splits & 400 & -- \\
+Tables~\ref{tab:crossover-main}, \ref{tab:crossover-discovery}; Fig.~\ref{fig:overlap-allmodels} & top-20; top-100 & 200 COCO strips (discovery only) & 200 & -- \\
+Tables~\ref{tab:grid-main}, \ref{tab:clean-grid} & flat top-100 (600 strips), $\beta{=}3$ / masking & screened ImageNet $2\times2$ grid & 199 & 250 \\
+Table~\ref{tab:heldout} & as above & held-out screened grid & 187 & 250 \\
+Table~\ref{tab:grid-4b} (Qwen3-VL-4B) & flat top-100, own discovery & grid pool screened again for this model & 211 & 100 \\
+Table~\ref{tab:damage-grid} & 6 damage / image-heavy head groups & screened ImageNet $2\times2$ grid & 199 & -- \\
+Tables~\ref{tab:betasweep-cers}, \ref{tab:betasweep-ncs}; Fig.~\ref{fig:strength-sweep}, \ref{fig:strength-sweep-heatmap} & flat top-100, $\beta/m\in[1,10^4]$ & screened ImageNet $2\times2$ grid & 80 & 5 \\
+$\beta{=}10^4$ results (Appendix~\ref{app:beta}) & flat top-100 & screened ImageNet $2\times2$ grid & 199 & 20 \\
+Fig.~\ref{fig:ksweep-grid}, Table~\ref{tab:mech-ksweep} (size) & top-$k$, $k\in\{1..100\}$ & screened ImageNet $2\times2$ grid & first 50 & 20 \\
+Table~\ref{tab:mech-fill} (shared heads) & shared / specific parts of top-100 & screened ImageNet $2\times2$ grid & 199 & 20 fills \\
+Table~\ref{tab:mech-patch}, output patch & flat top-100 & screened ImageNet $2\times2$ grid & 199 & 30 \\
+Table~\ref{tab:mech-patch}, weights and values & flat top-100 & screened ImageNet $2\times2$ grid & first 100 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}

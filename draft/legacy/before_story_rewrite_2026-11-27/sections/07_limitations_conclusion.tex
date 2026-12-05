@@ -1,0 +1,14 @@
+\vspace{-3mm}\paragraph{Limitations.}
+\label{sec:limitations}
+We run the 12-setting design on two Qwen3-VL models. The grid items are ImageNet photos with one
+nameable object in each cell. Our masking is attention knockout, and we do not use mean ablation. We
+run the patching checks, the size sweep (50 items) and the split into attention weights and values
+(100 items) on one model. The check of the shared heads covers three head-sets. Our rank tests are one-sided. A two-sided
+Holm test over 12 settings needs at least 480 random head-sets.
+
+\vspace{-4mm}\paragraph{Conclusion.}
+The attention source and the question type change which heads a discovery score finds and how much the
+model needs them. Query-span and output-token head-sets are necessary. At a weak strength, we can also
+steer them. Last-token head-sets are at most weakly necessary under attention knockout. This holds on
+held-out items and on a second model. Patching their outputs shows that two of them carry the
+information of the cell.

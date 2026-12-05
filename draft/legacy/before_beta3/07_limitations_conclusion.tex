@@ -1,0 +1,20 @@
+\vspace{-2mm}\paragraph{Limitations.}
+\label{sec:limitations}
+The 12-setting design is run on Qwen3-VL-8B, with second-model checks on Qwen3-VL-4B and
+Qwen2-VL-7B, out-of-domain results on five further models and pointing-suite results on eight.
+Steering is
+evaluated at the default strength used in prior work; a pilot at weaker strength
+(Appendix~\ref{app:beta}) suggests that several discovered sets separate from random ones there. Masking is attention knockout; mean or
+resample ablation and activation patching are natural extensions. The out-of-domain and
+cross-model comparisons use one random draw per head-set. Image-attention mass is measured on a generic image prompt, and random head-sets
+span a narrower range of it than discovered sets.
+
+\vspace{-2mm}\paragraph{Conclusion.}
+The attention source and the query type, far more than
+the corpus, shape which heads are found. Head-sets discovered from query-span attention are
+more necessary than those discovered from last-token attention, and the two referring +
+query-span head-sets are the only ones individually above random controls after
+correction. Steering at the default strength, by contrast, is matched by random head-sets drawn
+from the same or from any layers, so the two standard validations answer different questions:
+necessity separates the discovery settings, while steering at that strength does not. We hope the recommendations above make future
+claims about visual heads easier to check.

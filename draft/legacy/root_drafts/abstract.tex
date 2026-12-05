@@ -1,0 +1,30 @@
+\begin{abstract}
+Vision-language models are widely assumed to route visual information to
+language generation through a small number of specialized "gaze" or
+"routing" attention heads, but whether such heads are causally necessary --
+rather than merely correlated with task performance -- remains contested.
+We introduce a layer-constrained head-selection algorithm that identifies
+routing heads via a strict per-layer quota on raw query-conditioned
+attention mass, and validate the resulting head sets through a targeted
+causal intervention: forcing attention toward a ground-truth image region
+and measuring the resulting shift in downstream multiple-choice accuracy
+against layer-matched random-head controls. On Qwen3-VL-8B-Instruct, our
+selected heads produce a large, controls-beating causal effect (average
+treatment effect $+0.47$, exceeding all 19 of 19 layer-matched random
+draws), and -- surprisingly -- this effect is \emph{stronger} when
+discovery is performed on synthetic photo collages sharing only the layout
+of a comic strip than on real comic-strip panels themselves, indicating
+that spatial layout, not visual content, is the operative signal our
+method exploits. The same algorithm independently replicates on a
+structurally distinct hybrid linear/full-attention architecture
+(Qwen3.5-9B), but produces null or inconsistent effects on three other
+model families (InternVL, Gemma, LLaVA), revealing that routing-head
+causality is real but architecture-dependent rather than a universal
+property of vision-language transformers. We further show that the causal
+signal is highly sensitive to two easily-overlooked design choices -- the
+strength of the attention intervention and whether attention is measured
+before or during generation -- that can independently mask or restore an
+otherwise-real effect, and we release both findings as cautionary
+calibration targets for future causal-interpretability work on multimodal
+attention.
+\end{abstract}

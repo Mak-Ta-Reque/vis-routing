@@ -1,0 +1,98 @@
+\section{Discovery overlap}
+\label{app:discovery}
+
+\subsection{Noise ceiling}
+\label{app:noise-ceiling}
+
+To tell discovery differences from sampling noise, we recomputed each setting's score per
+discovery strip (Qwen3-VL-8B, $N{=}400$ strips per corpus; recomputed top-100 sets match the
+published ones on $98$--$100$ of $100$ heads) and drew $200$ random half-splits. Within a
+setting, top-100 sets from the two halves share $96.2$--$99.3$ heads (the noise ceiling). Across
+settings we compare halves of the same size ($200$ strips, disjoint halves when both settings
+use the same corpus), so within- and cross-setting overlaps are directly comparable
+(Table~\ref{tab:noise-ceiling}). Changing the corpus keeps a median of $83.8$ heads
+($78.5$--$90.5$), changing the query type $54.6$ ($35.2$--$78.8$), and changing the attention
+source $48.6$ ($35.8$--$79.1$); every cross-setting overlap lies well below its ceiling. The
+ordinal + output-token settings are not included.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Top-100 overlap between two discovery settings at $200$ strips per half (mean
+[$2.5$, $97.5$ percentile] over $200$ half-splits), the geometric-mean noise ceiling of the two
+settings, and the overlap as a fraction of that ceiling.}
+\label{tab:noise-ceiling}
+\begin{tabular}{llccc}
+\toprule
+What changes & Pair & Shared heads & Ceiling & Fraction \\
+\midrule
+corpus & \texttt{cm-ord-last} vs.\ \texttt{co-ord-last} & $81.2$ [$80$, $83$] & $98.4$ & $0.82$ \\
+corpus & \texttt{cm-ord-qsp} vs.\ \texttt{co-ord-qsp} & $90.5$ [$90$, $91$] & $99.2$ & $0.91$ \\
+corpus & \texttt{cm-ref-last} vs.\ \texttt{co-ref-last} & $83.8$ [$81$, $86$] & $96.6$ & $0.87$ \\
+corpus & \texttt{cm-ref-out} vs.\ \texttt{co-ref-out} & $78.5$ [$76$, $80$] & $97.7$ & $0.80$ \\
+corpus & \texttt{cm-ref-qsp} vs.\ \texttt{co-ref-qsp} & $83.8$ [$82$, $86$] & $97.8$ & $0.86$ \\
+\midrule
+query type & \texttt{cm-ord-last} vs.\ \texttt{cm-ref-last} & $35.2$ [$33$, $37$] & $97.2$ & $0.36$ \\
+query type & \texttt{cm-ord-qsp} vs.\ \texttt{cm-ref-qsp} & $78.8$ [$78$, $80$] & $99.1$ & $0.79$ \\
+query type & \texttt{co-ord-last} vs.\ \texttt{co-ref-last} & $36.5$ [$34$, $38$] & $97.8$ & $0.37$ \\
+query type & \texttt{co-ord-qsp} vs.\ \texttt{co-ref-qsp} & $72.8$ [$71$, $75$] & $97.9$ & $0.74$ \\
+\midrule
+attention source & \texttt{cm-ord-last} vs.\ \texttt{cm-ord-qsp} & $39.6$ [$38$, $40$] & $98.7$ & $0.40$ \\
+attention source & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-qsp} & $45.5$ [$44$, $47$] & $97.6$ & $0.47$ \\
+attention source & \texttt{cm-ref-last} vs.\ \texttt{cm-ref-out} & $50.6$ [$49$, $52$] & $97.1$ & $0.52$ \\
+attention source & \texttt{cm-ref-qsp} vs.\ \texttt{cm-ref-out} & $79.1$ [$78$, $80$] & $98.6$ & $0.80$ \\
+attention source & \texttt{co-ord-last} vs.\ \texttt{co-ord-qsp} & $35.8$ [$35$, $37$] & $98.9$ & $0.36$ \\
+attention source & \texttt{co-ref-last} vs.\ \texttt{co-ref-qsp} & $46.6$ [$45$, $49$] & $96.7$ & $0.48$ \\
+attention source & \texttt{co-ref-last} vs.\ \texttt{co-ref-out} & $51.4$ [$50$, $54$] & $97.1$ & $0.53$ \\
+attention source & \texttt{co-ref-qsp} vs.\ \texttt{co-ref-out} & $69.8$ [$68$, $73$] & $96.9$ & $0.72$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Crossover of query and attention source}
+\label{app:d17}
+
+Table~\ref{tab:crossover-main} holds corpus and layout fixed: $200$ strips of six COCO photos,
+one photo per strip containing an object whose category is unique among the six panels, so a
+referring query such as ``Find the truck.'' names exactly one panel. On this corpus we compute
+all six query $\times$ source combinations with each published score's own code, changing only
+which rows of the attention matrix are averaged (each panel's rectangle serves as the target
+box). Each top-20 set is compared with the \emph{native} top-20 sets, discovered on each
+method's own corpus. Table~\ref{tab:crossover-main} reports four combinations;
+Table~\ref{tab:crossover-discovery} gives the remaining two. These overlaps use a single
+discovery run; their split-half noise ceiling was not computed.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-20 overlap with the native head-sets for the two crossover combinations not in
+Table~\ref{tab:crossover-main} ($200$ COCO strips, Qwen3-VL-8B). Bold: the combination's own
+native set.}
+\label{tab:crossover-discovery}
+\begin{tabular}{lccc}
+\toprule
+Query + attention source & ord-last & ref-qspan & ref-out \\
+\midrule
+ordinal + output tokens & $8$ & $8$ & $9$ \\
+referring + output tokens (\virro) & $5$ & $7$ & $\mathbf{13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overlap between the published scores on other models}
+\label{app:visual-verification}
+
+On Qwen3-VL-8B the native ord-last and ref-qspan sets share $2$ of their top-20 heads
+(Table~\ref{tab:crossover-main}). Figure~\ref{fig:overlap-allmodels} repeats the comparison at
+top-100 on eight further models, with each model's own discovery scores.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/appendix/fig_head_overlap_all_models.pdf}
+\caption{Top-100 overlap between the native ord-last, ref-qspan and ref-out sets and a uniform
+random draw of 100 heads, on eight further models (Gemma-4-E4B-it has ord-last scores only, so
+its other bars are marked N/A). Ord-last/ref-qspan overlap is $25$--$86$/100 across the seven
+scored models, ord-last/ref-out $25$--$89$/100, and ref-qspan/ref-out $40$--$92$/100; the random
+draw shares $0$--$18$/100 with ord-last and $1$--$16$/100 with ref-qspan.}
+\label{fig:overlap-allmodels}
+\end{figure}

@@ -1,0 +1,142 @@
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-05 16:40)
+
+**Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
+session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
+read, but do not resume it in parallel. 4-hourly report cron 1f0329bd at :17 (first run 12:32).
+Open user request carried over from 942c2ffc (08:08, unanswered when its limit hit): after "update the server address and folder
+for the project in research flow" (done) the user wrote "add to the workspace" -- meaning not yet clarified.
+Status 2026-12-02 00:35: E12 FINISHED (1040/1040), synced to logs/e12_coco_caption/full/; collected once with
+  icml2027/code/e12_coco_caption/collect.py -> icml2027/out/E12_summary.csv/json (python: /mnt/abka03/.conda/envs/causal-explainer;
+  hallucination share fixed 2026-12-02: vs all COCO categories of the photo (categories_present), "orange" excluded as a colour word).
+  E26 FINISHED 00:45 (e26-fin2 3882595: base 15, A 12, B 780, C 1380), synced to logs/e26_language/full/; collected once with
+  icml2027/code/e26_language/collect.py -> icml2027/out/E26_summary.csv/json. Not in the paper yet (ask user).
+  E12/E26 collected.
+**2026-12-02 — user: "do all of them" (every item of LIMITATIONS_PLAN.md, optional ones too, paper + git commit).**
+Rules kept: spec + test run per experiment; full runs follow when the test checks pass (user OK = "do all"). Code written in this
+session's tmp dir, copied to icml2027/code/<exp>/ (SPEC.md, RESULT.md there) and rsynced to Pegasus $W/<exp>/code ($W=/netscratch/kadir/work/vis-head-icml).
+Status script for these jobs: icml2027/code/status2.sh (read-only). 4-hourly report cron e6c51732 (session-only).
+.34 GPUs 0/2/4/5 are used by the user's sycophancy run (s4_rollback) -> E24 runs on Pegasus.
+  DONE: L8 (code/l8/RESULT.md); E12 hallucination fix (out/E12_summary.*, baseline 4.0%); E14 Gemma-4 (code/e14/RESULT.md,
+        out/E14_*.csv: hook acts in all 42 layers incl. KV-shared; at 1e4 steered heads 100% on cell, 0% text, format breaks for
+        question-word/answer groups).
+  P0 grid (code/p0_grid): needs $W/data (COCO val2014 + comics, tar copy running 01:15). Pipeline: cd $W/p0/code;
+        sbatch p0.sbatch test  -> check $W/p0/test (T1-T3 in SPEC) -> sbatch p0.sbatch disc ; sbatch p0.sbatch e3
+        -> when $W/p0/persample has n400_*_referring_qspan_imgmass + *_ordinal_out files: sbatch p0.sbatch e20.
+        E15 collect = session_handoff_2026-09-25/scripts/noise_ceiling.py on logs/persample/qwen3_vl_instruct + new ordinal_out, K=100 and 20.
+  P1 grid (code/p1_grid; p1_grid.py e18dip/e18col/e22/e25/e16, p1b_grid.py e19/e23): test 3883184 (all, 2 items) running;
+        full: cd $W/p1/code && sbatch p1.sbatch all . E19 full 3883272, E23 full 3883273 (SCRIPT=p1b_grid.py) running.
+        E23 mean-ablation reference fixed to all 4 rotations (test showed letter bias) - check first E23 outputs.
+  E12 Gemma-4 (code/e12_gemma4): test 3883187 (10 photos, T1-T7) -> cd $W/e12g/code && sbatch e12g.sbatch full -> $W/e12g/full.
+  E16 (code/e16): needs strips $W/e24/disc4b (copy from .34 running). cd $W/e16/code && sbatch e16.sbatch 3 (test) -> sbatch
+        e16.sbatch 200 -> then cd $W/p1/code && sbatch p1.sbatch e16.
+  E17 (code/e17): needs $W/e24/grid_data (copy running). cd $W/e17/code && sbatch e17.sbatch gate 6 -> swap, ksweep.
+  E24 (code/e24): needs $W/e24/{disc4b,grid_data,hf} (copy running). cd $W/e24/code && sbatch e24.sbatch test -> disc + screen -> post.
+  E11-R (code/e11r): full 3883276 (unchanged E11 runner, --R 10, 4 settings, 7 benchmarks) -> check first rand000.json.
+  E21 (code/e21): test 3883277 (2 items, 1 block; checks the 500-draw reproduces heads_r250) -> 4 x sbatch e21.sbatch (nice 100).
+  07:45 all tests passed (P1, E12g T1-T7, E21 heads_r500 == heads_r250); data copies done. Submitted: P1 full all 3886262,
+        E12g full 3886263, E21 full x4 3886264-67 (nice 100), P0 test 3886268, E16 test 3886269, E17 gate 3886270, E24 test 3886271.
+        Running since 02:00: E19 3883272, E23 3883273 (mean-ablation fix verified: balanced over rotations), E11-R 3883276.
+        Paper: appendix/F_beyond_grid.tex (E11, L8, E12, E26, E14; tables tab_e11/e12/e26 from icml2027/code/paper/make_tables_doall.py),
+        backup draft/legacy/before_do_all_2026-12-02; build 22 pages, 0 undefined, 0 overfull.
+  12:30 tests: P0 test OK (T1 imgmass >= box for all heads; E3 fp32 finite, shares sum 1; bf16 rerun vs stored differs <= 0.06 at
+        beta 1e4 = other GPU). E17 gate OK (no-op exact; all-heads output swap = gray input). E16 test failed (mm_token_type_ids length;
+        fixed, retest 3889592). E24 test failed (gates before screen; order fixed, retest 3889593). Submitted: E17 swap 3889594,
+        E17 ksweep 3889595, P0 disc + e3 (see squeue). NEXT: after P0 disc -> sbatch p0.sbatch e20; after E16 test -> sbatch e16.sbatch 200
+        -> p1 e16; after E24 test -> disc + screen -> post.
+  12:40 E18 DONE + collected (code/p1_grid/RESULT_E18.md): k=50 dip = one compensating head (18.14, rank 41-45 in all 4 qspan
+        rankings; removing it restores RKC 0.15->0.30); cm-ord-last steering carried by its top 5 heads (0.25, p=0.09).
+  18:15 E19 + E23 DONE + collected (code/p1_grid/RESULT_E19_E23.md). E24 retest failed: strips.json had .34 paths -> rewritten on
+        Pegasus (orig kept as strips.json.orig), test resubmitted 3893845. E17 swap 3889594 + ksweep 3889595 running. P0 disc/e3 and E16
+        test still queued.
+  21:00 E22 DONE + collected (code/p1_grid/RESULT_E22.md). P0 disc/e3, E16 test, E24 test still queued (busy queue).
+  12-03 01:00 P0 discovery DONE (3889599). E15 DONE + collected (code/p0_grid/RESULT_E15.md; out/E15_noise_ceiling_k100/k20.csv;
+        paper appendix B table + text updated to 12 settings: query-type median 54.6 -> 70.4). E20 eval submitted 3899410.
+        E3: bf16 half done; fp32 worker OOMed sharing a 46 GB GPU -> new mode e3fp, resubmitted alone 3899411.
+  12-03 05:10 E25 + E3 DONE + collected (code/p1_grid/RESULT_E25.md, code/p0_grid/RESULT_E3.md; paper A_grid: bf16-rounding
+        sentence replaced by the E3 result). E17 swap DONE (collect after ksweep). E11-R hit the 24 h limit at 254/280 -> resubmitted
+        3902920. E16 test OK -> full discovery 3902923 (then p1 e16). E24 test failed again (LLaVA query-token match) -> launcher
+        e24_cli.py with a first-token fallback; retest 3902922. E20 eval running 3899410.
+  12-03 06:25 24 h Slurm limit: follow-on jobs queued with --dependency=afterany (resume from claims): E12g 3904126,
+        E21 3904127-30, E17 ksweep 3904131. Resubmit again the same way if a job times out with work left.
+  12-03 09:15 E20 + E11-R DONE + collected (code/p0_grid/RESULT_E20.md, code/e11r/RESULT.md). E16 discovery done -> E16 eval
+        3905979 (p1 e16). E24 test: runs end to end; gates on 4 items fail only random NCS 0.052 > 0.05 -> disc 3905977 + screen 3905978
+        submitted; the 12-item gate in "post" decides (SPEC). Follow-ons running: E12g 3904126, E21 3904127-30, E17 ksweep 3889595 (+3904131).
+  12-03 12:30 NEW E6b (user: implement the DeltaNet head finding with fixes, do NOT change the headfinder library, and run):
+        code/e6b (e6b.py, SPEC.md). Qwen3.5-9B, all 896 heads (8 full x 16 + 24 DeltaNet x 32). Fixes vs headfinder: instance hooks
+        (headfinder's module patch is never called: 0 calls, CPU test), exact value-form decomposition (err 2e-7), write-gate edits.
+        Weights copying to $W/hf (tar, started 12:15). Pipeline: cd $W/e6b/code; sbatch e6b.sbatch test -> check $W/e6b/test/test/test.json
+        (T1 recon err <= 1e-3; T2 no-op exact, knockout target < other) -> sbatch e6b.sbatch disc ; sbatch e6b.sbatch screen -> eval.
+  12-03 14:00 E6b test 3908683 OK: decomposition err 0.0035 on real bf16 activations (bf16 limit; 2e-7 in fp32), no-op exact,
+        hooks fire (8 full + 24 DeltaNet). Knockout of target with ALL DeltaNet heads: no effect (0.999), all full 0.95, all 0.76 ->
+        sanity job 3909342 (DeltaNet hide all image / steer) to see if DeltaNet edits can move answers. Disc 3909343 + screen 3909344
+        submitted. Next: when both done -> sbatch e6b.sbatch eval (workers from GPU memory), then collect.
+  12-03 16:00 E6b sanity + discovery + screen DONE (code/e6b/RESULT_interim.md: image reaches the answer via the 8 full-attention
+        layers; DeltaNet heads read the panel but blocking them does ~nothing). E6b eval 3912591 submitted (212 units). E24 discovery
+        + screen DONE -> post 3912592 (headsets k=89, 12-item gate, eval 50 items R=20). E16 eval 26/84.
+  12-03 16:55 E24 12-item gate PASSED (validity: NCS+ 0.99, CERS+ 0.45, random NCS 0.028; behavioural cell map 12/12; embedding
+        diagnostic 0.56 reported only). LLaVA screen: 106 clean ImageNet grids, eval on 50. E24 eval + E6b eval running.
+  12-03 20:50 Follow-ons queued (afterany, resume from claims): E12g 3916900, E21 3916901-04, E6b eval 3916905, E24 evalonly 3916906
+        (new mode: eval only, no re-gate), E17 ksweep 3916907. E6b eval: ~23 min per unit (100 items) per worker, 3 workers, 212 units
+        -> ~27 h. status2.sh E6b counter fixed.
+  12-05 15:30 (after a usage-limit gap) ALL runs finished except 2 E12g chunks (co-ord-qsp S) and 3 E6b units (claims of timed-out
+        workers) -> resubmitted 3951799 (E12g, 1 worker) and 3951800 (E6b). Collected: E16 (code/e16/RESULT.md), E24 (code/e24/RESULT.md),
+        E17 (code/e17/RESULT.md). E21 outputs syncing to logs/e21 (600k files); collect = code/e21/collect_e21.py (uses
+        logs/clean_v3/scores_r250_all12.csv for groups 0-249). Remaining: E21 collect, E12g + E6b collect, paper text, git commit.
+  12-05 16:40 E21 DONE + collected (code/e21/RESULT.md): R=500, all 12 knockout groups pass two-sided Holm (p=0.048). Paper:
+        appendix/G_further_checks.tex (E3, E11-R, E16-E25) + Limitations rewritten (06_discussion.tex); build 24 pages, Conclusion p7.
+        Waiting: E12g 3951799 + E6b 3951800 (queued) -> collect -> E6b appendix paragraph -> git commit (new branch, draft/ + icml2027/).
+  Still to do: collect scripts per experiment, paper text (E11/E12/E26 + all new), git commit of draft/ and icml2027/.
+
+Start Claude in `/mnt/abka03/Projects/vis-head`. Read this file first, then `icml2027/LIMITATIONS_PLAN.md`, `icml2027/CHANGELOG.md`
+and the memory index (MEMORY.md). Paper draft: `draft/` (ICML template, main.tex); ResearchFlow paper id a2068d9d3e934de0a4744eb0b48d1c21.
+
+## 1. Rules (from the user; do not break)
+- Pegasus: Slurm jobs only, submit from login1, no compute or installs on the login node; files only under
+  `/netscratch/kadir/work/vis-head-icml`; never touch the user's other jobs.
+- 172.16.32.34: only GPUs 2 and 4, write only under `/mnt/hdd/abka03_data/vis-head/`; the user's own jobs often run there.
+  Never use iml-05. The local GPU is often used by the user's other project (causal-explainer); do not disturb it.
+- Fill GPUs: workers per GPU from GPU memory (see ~/.claude/CLAUDE.md). Never add container steps to a running job.
+- Before any new experiment: write an exact spec, run a test run, fix anything ill-defined, and ask the user before the full run.
+- Never overwrite existing code or results; new work goes in new folders. Paper text changes only after the user approves.
+- Head counts and strength come from the ablations: k=100 (1-100 ablation), beta=3; knockout -1e4. Head-count claims stay within 1-100.
+- Main text <= 8 pages, plain language, no self-criticism outside Limitations. Never ask for, store or search credentials.
+
+## 2. Running jobs (Pegasus) and how to check
+- **E12 COCO object captioning, Qwen3-VL-8B** (spec `icml2027/code/e12_coco_caption/SPEC.md` v4): jobs `e12-1..4`
+  (3869828-3869831), results `/netscratch/kadir/work/vis-head-icml/e12/out/full/{screen,heads}`; 400 photos, 1,040 head units.
+- **E26 language side effects, Qwen3-VL-8B** (spec `icml2027/code/e26_language/SPEC.md` sections 1-7): jobs `e26-1..4`
+  (3870155-3870158), results `/netscratch/kadir/work/vis-head-icml/e26/out/full/{base,A,B,C}`; units base 15, A 12, B 780, C 1380.
+  KNOWN ISSUE (08:50): worker e26-3870155-w1 died (CUDA OOM, long HotpotQA prompt + photo) holding base chunk 14. The running
+  workers use the old code, in which A units wait forever for all base chunks. run.py is fixed (A takes over missing base
+  units; sbatch sets PYTORCH_CUDA_ALLOC_CONF=expandable_segments). When B reaches 780 units, the old jobs will sit idle in the
+  A wait: then cancel only jobs e26-1..4 (our jobs) and submit ONE job with WORKERS=1:
+  `ssh pegasus 'cd /netscratch/kadir/work/vis-head-icml/pegasus && ROOT_TAG=full WORKERS=1 sbatch --export=ALL -J e26-fin e26.sbatch'`
+  DONE 2026-12-01 20:15: B stopped at 777/780 (3 B units held by workers that died of CUDA OOM at 09:19/11:59/18:51; old code
+  never took them over) and the 4 live old workers sat idle in the A wait (GPU 0%). Cancelled e26-1..4 (3870155-58) and
+  submitted e26-fin = job 3879696 (WORKERS=1, fixed run.py: takes over claims older than 1 h, then the missing base chunk and A).
+  20:19: e26-fin RUNNING on serv-9223; the missing base chunk was 10 (not 14), now written -> base 15/15. Left: 3 B units, A 12.
+- Check: `icml2027/code/status.sh` (read-only: jobs, GPU use, progress counters). Workers resume by themselves (claims; stale
+  after 30-60 min). If a job dies, resubmit the same command (it skips finished units):
+  `ssh pegasus 'cd /netscratch/kadir/work/vis-head-icml/pegasus && ROOT_TAG=full sbatch --export=ALL -J e12-N e12.sbatch'` (same for e26).
+
+## 3. Next steps (exact)
+1. When E12 ends: `rsync -a --exclude claims pegasus:/netscratch/kadir/work/vis-head-icml/e12/out/full/ logs/e12_coco_caption/full/`;
+   write `icml2027/code/e12_coco_caption/collect.py` exactly as SPEC.md section 3 (RKC_cap, RSC_cap, knockout/steering rates,
+   hallucination share; rank of S among its 10 random groups; bootstrap over targets). Report; ask before adding to the paper.
+2. When E26 ends: rsync `e26/out/full` to `logs/e26_language/full/`; write `icml2027/code/e26_language/collect.py` as SPEC.md
+   section 4/7 (paired bootstrap of score changes; S vs random groups; HotpotQA bridge/comparison; photo-attach effect).
+3. Then: Gemma-4 for E12 only after it passes the same T1/T2 checks; remaining plan items in `icml2027/LIMITATIONS_PLAN.md`
+   (E14, E15, E20, E3 small checks; E16-E19, E23-E25). Open user decisions: E11 random groups (user chose none), R=500.
+
+## 4. Key results so far (details in icml2027/out and the ResearchFlow agent log)
+- E11 benchmarks (7, leak-free): best setting cm-ref-qsp. Qwen: RSC 0.68, RKC 0.64, steering 72%, knockout 56%
+  (out/E11_summary.csv, E11_ci.csv). Gemma-4 (k=29): RSC 0.74, RKC 0.87, steering 73%, knockout 70%; last-token groups 0-3%.
+- E10: both scores best at k=100 within 1-100 heads. Draft limited to 1-100 heads (2026-11-30).
+
+## 5. Recurring report (re-create in a new session with a cron every 4 h, e.g. "17 */4 * * *")
+Prompt text:
+"4-hourly vis-head status report (user request 2026-11-30: 'keep updating every 4h: what is the status, what ran, preliminary
+results, how much GPU is utilized'). Read-only check, then a short report: 1. Run /mnt/abka03/Projects/vis-head/icml2027/code/status.sh
+(never cancel or change jobs from this report). 2. If E12 or E26 finished, say so and do the collect step in HANDOFF.md section 3
+only once. 3. Report in 4 parts: Status, What ran since the last report, Preliminary results (marked preliminary), GPU use
+(memory used/total and utilization of each project GPU; 172.16.32.34 GPUs 2/4 may be the user's own jobs). Keep it short."

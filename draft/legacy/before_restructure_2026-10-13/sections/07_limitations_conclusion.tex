@@ -1,0 +1,11 @@
+\vspace{-3mm}\paragraph{Limitations.}
+\label{sec:limitations}
+The 12-setting design is run on Qwen3-VL-8B, with second-model, out-of-domain (five models)
+and pointing-suite (eight models) checks. The grid analyses (weak-strength steering, grid necessity) use one 199-item grid and 250 random
+sets per setting; the 400-item analyses use 20 (250 for two settings). Masking is attention knockout, not mean
+ablation or patching; out-of-domain and cross-model comparisons use one random draw per head-set.
+
+\vspace{-4mm}\paragraph{Conclusion.}
+The attention source and query type shape which heads are found and how much the model needs
+them; only the two referring + query-span sets are individually necessary after correction, and
+steering is specific only at weak strength, following the same source.

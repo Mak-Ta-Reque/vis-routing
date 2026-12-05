@@ -1,0 +1,13 @@
+\vspace{-1mm}\section{Discussion and Recommendations}
+\label{sec:discussion}
+\vspace{-1mm}
+
+The firmest result is about the discovery scores themselves: where attention is read from and how
+the question is phrased shape which heads a score returns and how much the model needs them. A
+claim that ``the'' visual routing heads of a model have been found should therefore state the
+attention source, query and corpus that produced them. We recommend: \textbf{(i)} compare every
+head-set against many random draws matched on layer \emph{and} image-attention mass, and steer
+at more than one strength, since random baselines for steering are wide; \textbf{(ii)} for
+necessity, check the score on head-sets built to cause generic damage; \textbf{(iii)} audit
+converted benchmarks with oracle, floor, blank-image and duplicate-option checks; \textbf{(iv)}
+sweep head-set size.

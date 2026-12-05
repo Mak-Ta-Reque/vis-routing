@@ -1,0 +1,308 @@
+\section{Experiments}
+
+\subsection{Models}
+We evaluate on five vision-language model families: Qwen3-VL-8B-Instruct
+(\texttt{qwen3\_vl\_instruct}, 36 layers $\times$ 32 heads), Qwen3.5-9B
+(\texttt{qwen3\_5\_9b}), InternVL3.5-Instruct at three scales (2B, 4B, 8B),
+Gemma-4/Gemma-3n, and LLaVA-1.5/LLaVA-NeXT (results for the latter two
+families summarized from prior work, not re-run in this session). Qwen3.5-9B
+has a hybrid architecture: only 8 of its 32 text-backbone layers use
+conventional multi-head softmax attention (\texttt{layer\_types} alternates
+3 linear-attention layers per 1 full-attention layer); our head-selection and
+steering machinery, which reads \texttt{self\_attn} attention weights
+directly, is restricted to these 8 full-attention layers, with a fixed
+index remap between "logical" layers (0--7, used by all selection
+algorithms) and real model layer indices.
+
+\subsection{Discovery corpora and prompt styles}
+Discovery is performed by measuring, for each head $(l,h)$, its attention
+mass on a query-specified target region within a multi-panel visual input.
+We compare four discovery-corpus/layout variants, all evaluated identically
+downstream:
+\begin{itemize}
+  \item \textbf{Comics}: real six-panel comic strips (\texttt{baulab/openai-comic-strips},
+    curated 500-strip set, or the full raw COMICS corpus of Iyyer et al.),
+    tiled into a 1-row horizontal strip.
+  \item \textbf{ImageNet-grid}: a $2\times2$ tiled grid of distinct
+    ImageNet-1k class photos.
+  \item \textbf{ImageNet-hstrip} (new): 6 distinct ImageNet class photos
+    tiled into a 1-row horizontal strip using the identical tiling code as
+    Comics -- structurally identical to a comic strip, real panel photos
+    replaced by ImageNet crops.
+  \item \textbf{COCO-hstrip} (new): 6 randomly sampled COCO val2014 images
+    (no per-class structure, sampled directly by filename), tiled the same
+    way.
+\end{itemize}
+Two discovery \emph{prompt styles} are crossed with the above: \textbf{ordinal}
+(one query per panel, "What is happening in the $N$-th panel from the
+left?", one forward/generation pass per panel) and \textbf{describe\_detail}
+(a single generic "Describe the image in detail. Don't miss anything."
+prompt, identical regardless of which panel is later scored as the target,
+requiring only one pass per sample). We additionally compare two
+\emph{attention-collection modes}: \textbf{forward} (attention read from a
+single last-prompt-token snapshot before any generation begins) and
+\textbf{generative} (attention averaged over every decode step of an actual
+generation, up to a configurable token budget).
+
+\subsection{Head selection}
+Given a discovery score matrix $\overline{S} \in \mathbb{R}^{L\times H}$
+(mean raw target-region attention mass across discovery samples), we compare
+three selection rules at matched total head budget $K$:
+\textbf{constrained} (\texttt{constrained\_head\_selection}, our method: a
+strict per-layer quota $k$, taking each layer's own top-$k$ heads, so
+$K = kL$); \textbf{flat\_topk} (global top-$K$ by raw score, no per-layer
+constraint -- the original Gaze Heads selection rule); and \textbf{weak\_random}
+(one uncontrolled uniform-random draw of $K$ heads, no layer matching).
+
+\subsection{Causal evaluation}
+Selected heads are causally validated via a targeted attention
+intervention: for the ground-truth target region $\rho^\star$ within a
+held-out ImageNet-grid MCQ item (4-option, exact-letter-match), an additive
+bias $+\beta$ on target-region image-token keys and $-\beta$ on all other
+image-token keys is applied to the pre-softmax attention logits of every
+selected head, at every generation step ($\beta{=}10000$ throughout unless
+noted). We report:
+\begin{align}
+  \mathrm{ATE} &= \mathrm{steered\_acc} - \mathrm{no\_cue\_acc}, \\
+  \hat p_{\mathrm{mcnemar}} &\text{(paired significance of steered vs.\ no\_cue)}, \\
+  \hat p &= \frac{1+|\{r : \mathrm{acc}(\mathrm{RAND}^{(r)}) \ge \mathrm{acc}(\mathrm{steered})\}|}{R_{\mathrm{ctrl}}+1}
+\end{align}
+against $R_{\mathrm{ctrl}}$ layer-matched random-control head sets (same
+per-layer histogram as the selection, excluding the selection's own heads,
+pairwise overlap $\le 50\%$). $R_{\mathrm{ctrl}}=19$ (floor $0.05$) unless
+otherwise stated. \texttt{weak\_random} receives no matched control and is
+compared only against $Z{=}0$.
+
+\section{Results}
+
+\subsection{Layout, not photo content, dominates discovery quality}
+\label{sec:layout}
+Table~\ref{tab:layout} compares Comics against the two new horizontal-strip
+variants, holding model (Qwen3-VL-8B-Instruct), prompt style (ordinal), and
+attention mode (forward) fixed, at $N_{\mathrm{train}}=N_{\mathrm{test}}=500$,
+$R_{\mathrm{ctrl}}=19$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Discovery corpus & Method & Steered acc. & ATE & $\hat p_{\mathrm{mcnemar}}$ & beat/$R_{\mathrm{ctrl}}$ ($\hat p$) \\
+\midrule
+Comics            & constrained  & 0.720 & +0.466 & $3.6\times10^{-44}$ & 0/19 (0.05) \\
+                   & flat\_topk   & 0.244 & $-$0.010 & 0.75 & 15/19 (0.75) \\
+                   & weak\_random & 0.452 & +0.198 & $7.7\times10^{-13}$ & -- \\
+\midrule
+ImageNet-hstrip    & constrained  & 0.720 & +0.466 & $3.6\times10^{-44}$ & 0/19 (0.05) \\
+                   & flat\_topk   & 0.244 & $-$0.010 & 0.75 & 15/19 (0.75) \\
+                   & weak\_random & 0.452 & +0.198 & $7.7\times10^{-13}$ & -- \\
+\midrule
+COCO-hstrip        & constrained  & 0.706 & +0.452 & $8.7\times10^{-42}$ & 1/19 (0.05) \\
+                   & flat\_topk   & 0.388 & +0.134 & $7.5\times10^{-6}$  & 11/19 (0.55) \\
+                   & weak\_random & 0.452 & +0.198 & $7.7\times10^{-13}$ & -- \\
+\bottomrule
+\end{tabular}
+\caption{Layout ablation on Qwen3-VL-8B-Instruct. All conditions share
+$\mathrm{no\_cue\_acc}=0.254$ ($n=500$, chance $=0.250$).}
+\label{tab:layout}
+\end{table}
+
+ImageNet-hstrip and COCO-hstrip -- both 1-row strips containing no real
+comic-panel content whatsoever -- match or exceed real Comics' own causal
+strength, both reaching the $R_{\mathrm{ctrl}}=19$ permutation floor. The
+two synthetic-strip variants are statistically indistinguishable from each
+other (0/19 vs.\ 1/19 controls beating the selection), indicating that photo
+content contributes negligibly once layout (a 1-row horizontal tiling) is
+held fixed. \texttt{flat\_topk} remains null-to-weak across all three
+corpora, reproducing the finding (established earlier for this method) that
+a per-layer quota, not simply the highest-scoring heads globally, is
+necessary for a specific causal effect.
+
+\subsection{Prompt style requires matching attention-collection mode}
+\label{sec:promptmode}
+Table~\ref{tab:promptmode} crosses discovery prompt style (ordinal vs.\
+describe\_detail) with attention-collection mode (forward vs.\ generative,
+1000-token budget), on Comics and ImageNet-grid discovery, reporting only
+the \texttt{constrained} method's ATE and control-beat count.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llccc}
+\toprule
+Discovery corpus & Prompt style & Mode & ATE & beat/9 ($\hat p$) \\
+\midrule
+Comics         & ordinal         & forward    & +0.440 & 0/9 (0.10) \\
+Comics         & describe\_detail & forward    & $-$0.032 & 7/9 (0.70) \\
+ImageNet-grid  & ordinal         & forward    & +0.302 & 3/9 (0.30) \\
+ImageNet-grid  & describe\_detail & forward    & $-$0.010 & 6/9 (0.60) \\
+Comics         & ordinal         & generative & +0.292 & 1/9 (0.10) \\
+ImageNet-grid  & ordinal         & generative & +0.310 & 1/9 (0.10) \\
+Comics         & describe\_detail & generative & +0.280 & 2/9 (0.20) \\
+ImageNet-grid  & describe\_detail & generative & +0.378 & 0/9 (0.10) \\
+\bottomrule
+\end{tabular}
+\caption{Prompt-style $\times$ attention-mode matrix, Qwen3-VL-8B-Instruct,
+$N=500/500$, $R_{\mathrm{ctrl}}=9$.}
+\label{tab:promptmode}
+\end{table}
+
+\texttt{describe\_detail} is null or negative under \texttt{forward} mode on
+both corpora -- its generic, region-agnostic prompt gives a single
+prefill-time snapshot no reason to have committed to any region -- but
+becomes one of the two strongest configurations under \texttt{generative}
+mode (ATE $+0.280$/$+0.378$), where attention is averaged across a full
+description trace in which the model does eventually discuss each region.
+\texttt{ordinal}, which already forces per-region attention at query time,
+shows comparatively little sensitivity to attention-collection mode. Neither
+mode is a universal upgrade; the two interact with prompt style specifically.
+
+\subsection{Cross-architecture results}
+On Qwen3.5-9B (hybrid linear/full attention, restricted to its 8
+full-attention layers), \texttt{constrained\_head\_selection} on
+Comics/ordinal/forward at $N=2000/300$ gives $\mathrm{ATE}=+0.313$
+($\hat p_{\mathrm{mcnemar}}=5.7\times10^{-16}$, 2/19 controls beat it,
+$\hat p=0.10$) -- a second architecture family independently reproducing the
+Qwen3-VL result, obtained only after replacing a generation-based MCQ
+behavioral measure (fragile to a reasoning model's tendency to deliberate
+indefinitely on a genuinely ambiguous prompt) with a two-stage
+forced-completion protocol. In contrast, InternVL3.5-Instruct (2B/4B/8B)
+shows an inconsistent pattern across scale: $\mathrm{ATE}=-0.267$ (2B,
+significantly harmful), a null result for \texttt{constrained} but a strong
+one for \texttt{flat\_topk} (4B, $\mathrm{ATE}=+0.567$, 0/9 beat), and a
+real-but-non-specific effect (8B, 3/9 beat) -- more consistent with this
+project's previously-documented negative results for Gemma-4 and LLaVA than
+with the clean Qwen-family pattern.
+
+\subsection{Prompt phrasing has limited effect on causal strength}
+Sweeping 18 discovery-prompt phrasings (crossing politeness and sentence
+form, e.g.\ \emph{find}, \emph{could you tell me where}, \emph{is there a},
+\emph{bare object name}) at $N=300/300$, $R_{\mathrm{ctrl}}=19$, every
+phrasing produces a significant ATE over no-cue ($p<0.02$, most
+$p<10^{-3}$), ranging from $+0.083$ to $+0.330$, but \emph{none} reaches the
+$R_{\mathrm{ctrl}}=19$ permutation floor -- the strongest two phrasings
+(\emph{find}, \emph{what shows}) reach 4/19 controls beaten ($\hat
+p=0.25$). No monotonic relationship between phrasing verbosity/politeness
+and either ATE or control-specificity is observed.
+
+\subsection{Ablation studies}
+\label{sec:ablation}
+
+We ablate \texttt{constrained\_head\_selection}'s exposed hyperparameters on
+Qwen3-VL-8B-Instruct, Comics discovery, ImageNet-grid $2\times2$ MCQ eval,
+$R_{\mathrm{ctrl}}=19$ throughout.
+
+\paragraph{Per-layer quota $k$.} Sweeping $k\in\{1,3,5,8\}$ (i.e.\ $K = kL \in
+\{36,108,180,288\}$) reveals a sharp, non-monotonic cliff: strong positive
+effects at $k{=}1$--$3$ (best at $k{=}3$, $\mathrm{ATE}=+0.33$), collapsing
+to a null effect at $k{=}5$, and reversing to a significant \emph{negative}
+effect at $k{=}8$. Head budget is not simply "more is better," nor is the
+relationship smooth.
+
+\paragraph{Allocation strategy.} At matched total budget $K$, a
+\emph{fixed} uniform per-layer quota outperforms a \emph{soft}, data-driven
+per-layer quota (\texttt{adaptive\_k\_per\_layer}, z-score or elbow rule) at
+every $K$ tested; the soft allocation is actively negative at $K{=}36$,
+where the fixed allocation is near its best. Adaptive layer budgets do not
+help here, despite the intuitive appeal of letting layers with more
+"standout" heads contribute more.
+
+\paragraph{Selection rank depth.} Using \texttt{selection\_rule=
+"systematic\_rank"} to take each layer's $r$-th-best head instead of its
+top-1 ($r{=}0$): $r{=}1$ (each layer's 2nd-best head) reaches the
+$R_{\mathrm{ctrl}}=19$ permutation floor \emph{more cleanly} than $r{=}0$
+(0/19 vs.\ the baseline's own comparable draws), while $r{=}3$ produces a
+sharp, unexplained collapse into significantly negative territory. The
+top-scoring head per layer is not always the causally strongest one.
+
+\paragraph{Intervention strength $\beta$.} A linear-probe proxy task
+(logistic-regression classification of the target region from the
+post-intervention final-layer hidden state, bypassing generation entirely)
+reveals that the project default $\beta{=}10000$ \emph{saturates}: all three
+selection methods, including \texttt{weak\_random}, reach $1.000$ probe
+accuracy, masking any selection-quality difference. Sweeping
+$\beta\in\{10000,100,10,3,1.5,1,0.5\}$ shows saturation persists down to
+$\beta{=}3$; only at $\beta\approx1.0$ does probe accuracy separate cleanly
+in the expected order (constrained $0.887 >$ flat\_topk $0.807 >$
+weak\_random $0.553$), confirming the method's real relative advantage while
+also showing the accuracy-based causal results in Table~\ref{tab:layout}--\ref{tab:promptmode}
+were obtained in a regime where the intervention may be strong enough to
+mask, rather than reveal, finer selection-quality differences.
+
+\paragraph{Grid-size generalization.} The best Comics-discovered
+configurations ($k{=}3$ and rank-1 selection) remain positive and
+significant when evaluated on $3\times3$ and $4\times4$ grids (never
+reversing sign or collapsing to null), though their relative ranking shifts
+with grid difficulty: $k{=}3$ weakens with grid size ($+0.33 \to +0.29 \to
++0.17$), while rank-1 peaks at $3\times3$ ($+0.31$) and degrades more
+gently, overtaking $k{=}3$ by $4\times4$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Ablation axis & Best setting found & Effect of deviating \\
+\midrule
+Per-layer quota $k$ & $k{=}3$ & Null at $k{=}5$; negative at $k{=}8$ \\
+Allocation strategy & Fixed & Soft allocation worse at every $K$ tested \\
+Selection rank $r$ & $r{=}1$ (marginally cleaner than $r{=}0$) & Sharp negative collapse at $r{=}3$ \\
+Intervention strength $\beta$ & $\approx1.0$ (probe-discriminating) & Saturates ($\ge 1.000$ probe acc.) at $\beta\ge3$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of ablation findings, Qwen3-VL-8B-Instruct.}
+\label{tab:ablation}
+\end{table}
+
+\subsection{Experiments still to be run}
+\label{sec:futurework}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{4.2cm}p{7.8cm}}
+\toprule
+Experiment & Motivation \\
+\midrule
+Misdirection / negative-control condition ($Z=\mathrm{VIR}^-$, steering
+toward a distractor region) & Currently untested for every result in this
+document; the sign-reversal prediction ($\tau^-_{\mathrm{spec}} < 0$) is a
+strictly stronger falsification test than a one-directional ATE. \\
+\addlinespace
+Bootstrap confidence intervals on ATE point estimates & Only permutation
+$p$-values are currently reported; no interval communicates the precision
+of the effect size itself. \\
+\addlinespace
+Benjamini--Hochberg correction across the full config grid & The
+prompt-style/attention-mode/corpus/model sweeps in this document report
+each permutation $p$-value independently, with no correction for the
+number of tests performed. \\
+\addlinespace
+Per-model $\beta$-calibration sweep (repeat \S\ref{sec:ablation}'s probe
+sweep on InternVL, Gemma-4, LLaVA) & The default $\beta=10000$ is known to
+saturate on Qwen3-VL; whether the same saturation (and the same
+$\beta\approx1$ discriminating regime) holds for models with different
+logit scales is unverified. \\
+\addlinespace
+ImageNet-hstrip / COCO-hstrip layout ablation on Qwen3.5-9B, InternVL,
+Gemma-4 & Table~\ref{tab:layout}'s finding (layout dominates content) is
+established only on Qwen3-VL-8B-Instruct; a Qwen3.5-9B run on this exact
+comparison is in progress at the time of writing. \\
+\addlinespace
+Constrained-scoring (log-likelihood) behavioral measure, replacing
+free-decode + letter-parsing & The current MCQ measure depends on a tuned
+generation-length budget, which produced below-chance measurement artifacts
+on three separate model integrations before being fixed case-by-case; a
+single forward-pass, closed-answer-set scoring measure would remove this
+entire bug class. \\
+\addlinespace
+$R_{\mathrm{ctrl}}=19$ rerun of the InternVL sweep (currently $R_{\mathrm{ctrl}}=9$,
+reduced for wall-clock reasons after the generation-budget fix) & InternVL's
+inconsistent per-scale pattern (\S\ref{sec:promptmode}'s cross-architecture
+paragraph) was measured at a looser permutation floor than the main
+Qwen-family results; a properly-powered rerun would clarify whether the
+inconsistency is real or partly a small-$R_{\mathrm{ctrl}}$ artifact (the
+comics-vs-COCO $R_{\mathrm{ctrl}}$ stress test elsewhere in this
+investigation showed exactly this kind of ranking instability at low
+$R_{\mathrm{ctrl}}$). \\
+\bottomrule
+\end{tabular}
+\caption{Experiments identified but not yet completed, with rationale.}
+\label{tab:futurework}
+\end{table}

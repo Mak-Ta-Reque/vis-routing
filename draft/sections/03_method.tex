@@ -1,0 +1,103 @@
+\section{How We Find and Check Heads}
+\label{sec:method}
+
+\subsection{Finding heads: where the attention is read}
+\label{sec:discovery}
+
+A head-finding score ranks heads by the attention that they send to the image tokens of a known
+region $T$ while the model reads a question. For head $(\ell,h)$ in layer $\ell$,
+\begin{equation}
+\label{eq:discovery}
+M_{\ell,h} \;=\; \mathbb{E}_{x}\Big[\tfrac{1}{|Q_x|}\textstyle\sum_{i\in Q_x}\sum_{j\in T_x} A^{(\ell,h)}_{ij}(x)\Big],
+\end{equation}
+where $A^{(\ell,h)}(x)$ is the attention of the head on example $x$ and $Q_x$ is the set of prompt
+positions at which we read it. Every published score makes three choices. The \textbf{question} is
+\emph{ordinal} (``What is happening in the $N$-th panel from the left?'') or \emph{referring} (``Find
+the truck.''). The \textbf{reading place} $Q_x$ is the last prompt token (\textsc{last}), the question
+words (\textsc{qsp}) or the answer words that the model writes (\textsc{out}). The \textbf{images}
+are $1\times6$ strips of comic panels (\textsc{cm}) or of COCO photos (\textsc{co}). Crossing these
+choices gives 12 settings, named for example \texttt{cm-ref-qsp}. Each published score is one of them:
+ordinal + last token (\vir) is the score of Gaze Heads \citep{gazeheads2026}, and referring + question
+words (\virrq) and referring + answer (\virro) are the scores of visual retrieval heads
+\citep{vrh2026}. A head group $S$ is the top 100 heads of a score (Appendix~\ref{app:algorithm}).
+
+\subsection{Test images whose answer needs one cell}
+\label{sec:items}
+
+A test can only show that heads matter if the model needs the image region to answer. We therefore
+build each test image as a $2\times2$ grid of four ImageNet photos and keep it only if the answer
+truly needs the asked cell: the model must name the object when the cell is visible, and must fail
+when that cell, or the whole image, is gray (Appendix~\ref{app:leak-screen}). This removes grids that
+the model can answer from the option text or by ruling out the other cells. The model answers a
+four-option question with a letter. We read the probabilities of the four letters from one forward
+pass, scale them to sum to one ($P(\cdot)$), and average every score over four orders of the options.
+
+\subsection{Steering and knockout: one edit, two questions}
+\label{sec:steerability}
+\label{sec:necessity-method}
+
+Both tests change only the heads in $S$, with one tool: a number $b$ added to the attention scores
+that each head in $S$ gives to image tokens, before the softmax. Text tokens get $b{=}0$. Adding $b$
+multiplies the weight of a token by $e^{b}$. The two tests differ in where they add $b$, in the
+question they ask, and in what they compare.
+
+\textbf{Steering} asks: \emph{can these heads make the model look at a cell?} To steer $S$ to cell
+$r$ we add $+\beta$ to that cell and $-\beta$ to the other cells, as in the Gaze Heads code
+($\mathrm{do}(S,r)$):
+\begin{equation}
+\label{eq:steer}
+\tilde{z}_{ij} = z_{ij} + \beta\,\big(\mathbf{1}[j\in I_r] - \mathbf{1}[j\in I\setminus I_r]\big)
+\end{equation}
+for every head $(\ell,h)\in S$, where $z_{ij}$ are its attention scores, $I$ are the image tokens and $I_r$ those of cell $r$. The question, ``Which of the following is
+shown in this image?'', lists the four objects in the grid, so every option is correct and the answer
+should follow where the model looks. We steer to each cell $j$ in turn and compare each object only
+with itself, which cancels any liking of the model for one object. This gives the
+\textbf{Region-Steering Contrast}:
+\begin{equation}
+\label{eq:cers-grid}
+\begin{aligned}
+\mathrm{RSC}(S)=\mathbb{E}\Big[\tfrac{1}{4}\textstyle\sum_j\big(&P(\mathrm{obj}_j\mid\mathrm{do}(S,j))\\
+-\,&\tfrac{1}{3}\textstyle\sum_{i\neq j}P(\mathrm{obj}_j\mid\mathrm{do}(S,i))\big)\Big].
+\end{aligned}
+\end{equation}
+
+\textbf{Knockout} asks: \emph{does the model need these heads to see a cell?} To hide cell $r$ from
+$S$ we add $-10^4$ to that cell only ($\mathrm{hide}(S,r)$); each head then spreads the lost
+attention over all other tokens. The question names the target cell $t$ (``Which of the following is
+shown in the top-left cell of this image?''). The options are the target object $c$ and three objects
+that are not in the grid, so the model cannot answer by ruling out the other cells. This gives the
+\textbf{Region-Knockout Contrast}:
+\begin{equation}
+\label{eq:ncs-grid}
+\mathrm{RKC}(S)=\mathbb{E}\!\big[\tfrac{1}{3}\!\textstyle\sum_{i\neq t}\!P(c|\mathrm{hide}(S,i))-P(c|\mathrm{hide}(S,t))\big].
+\end{equation}
+
+The two questions need different pushes. Steering must pull attention toward a cell, while knockout
+only needs to take it away. Knockout gives the same result for any value from $-10$ to $-10^4$
+(Appendix~\ref{app:beta}), but steering depends on $\beta$. We use $\beta{=}3$ and also report a sweep
+and the strong default of earlier work (\S\ref{sec:why-steer}). Both scores apply the same edit to the
+target cell and to another cell and take the difference, so harm that does not depend on the cell
+cancels. We scale each score by the same contrast made with an edit of the image itself (only cell
+$j$ visible, or cell $i$ gray), so that $0$ means no effect and $1$ means the effect of editing the
+image. Because the two edits differ, we compare each score with random groups and across reading
+places, never \rsc\ values with \rkc\ values.
+
+\subsection{Random groups and setup}
+\label{sec:controls}
+\label{sec:setup}
+
+Random heads can also change the answer, so a group is only special if it beats many random groups.
+Each random group has the same number of heads in each layer as $S$ and no head of $S$. The rank
+$p$ is $(b+1)/(R+1)$, where $b$ is the number of random groups that score at least as high as $S$. We
+correct it for the 12 settings with the Holm method.
+
+\textbf{Models.} Qwen3-VL-8B-Instruct for the full study; Qwen3-VL-4B-Instruct, with its own head
+finding, as a repeat; Gemma-4-E4B and Gemma-3n-E4B, each with its own head finding, for the two tests
+on three more datasets, and Gemma-4 also on 50 held-out ImageNet grids (Appendix~\ref{app:xmodel}).
+\textbf{Finding.} Eq.~\ref{eq:discovery} on 600 strips for each image set; $S$ is the top 100 of the
+1{,}152 heads of Qwen3-VL-8B. \textbf{Items.} 199 of 248 grids pass the check. The held-out set has
+187 of 231 new grids that share no photo with the main set; we scored it only after we fixed the
+analysis, including $\beta{=}3$ (Appendix~\ref{app:heldout}). \textbf{Random groups.} $R{=}250$ for
+each setting ($R{=}100$ on Qwen3-VL-4B), so the smallest rank $p$ is $0.004$. Differences between
+reading places use paired $t$-tests over items. A repeated run gives the same scores
+(Appendix~\ref{app:repeat}), and Appendix~\ref{app:protocol} lists the settings behind each result.

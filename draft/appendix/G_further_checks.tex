@@ -1,0 +1,90 @@
+% Added 2026-12-05 ("do all" plan, icml2027/LIMITATIONS_PLAN.md). Numbers: icml2027/code/*/RESULT*.md and icml2027/out/E*_summary.csv.
+\section{Further Checks of the Head Groups}
+\label{app:further}
+
+All checks use the items, edits, scores and random-group rule of the main text unless stated. Random groups are layer-matched;
+$p$ is the one-sided rank against them.
+
+\paragraph{Random groups on the seven benchmarks.}
+For four groups we added 10 random groups on each benchmark of Appendix~\ref{app:beyond}. The groups \texttt{cm-ref-qsp} and
+\texttt{co-ord-out} beat all 10 on all seven benchmarks for both scores. Their random groups steer below zero
+($-0.25$ to $-0.04$) and block $0.00$--$0.17$. The last-token groups never steer above random. Their small knockout effect beats all
+random groups on three (\texttt{cm-ref-last}) and five (\texttt{co-ref-last}) benchmarks, mostly CountBenchQA, Spatial457 and
+MMStar, and never on ImageNet.
+
+\paragraph{Items that fail the screen.}
+We scored the 49 pool grids that fail the leak screen. On the 20 grids that just miss it, the question-word and answer groups
+block ($0.40$--$0.83$, random $0.00$) and steer as on the clean grids. On the 17 grids that leak (the model answers without the cell)
+knockout mostly vanishes ($0.01$--$0.32$). On the 12 grids that the model does not answer reliably, random groups also block
+($0.22$--$0.34$). The screen removes items where knockout cannot act and items where any group harms the answer.
+
+\paragraph{Heads that look at the image a lot.}
+We ranked heads by their total image attention at the question words, with no target region. These groups share 70--77 heads with
+the referring question-word groups. They block above random ($0.15$ and $0.13$, $p{=}0.048$), but a third to a half as much as the
+region-based groups ($0.48$ and $0.28$), and they do not steer reliably better than random ($p{=}0.10$ and $0.24$). The target region
+in the discovery score matters.
+
+\paragraph{A finder that does not read attention.}
+We scored every head by gradient $\times$ activation of its output on the log-probability of the model's own answer, on 200
+discovery strips per corpus. The top-100 groups share only 4--31 heads with the attention-based groups. Three of the four steer like
+the question-word and answer groups ($0.65$--$0.73$, $p{=}0.048$); only one blocks strongly (comics, referring: $0.30$).
+
+\paragraph{Other removals and where knockout acts.}
+On 100 items we replaced the heads' outputs at the text positions by their mean over other grids (all four letter rotations) or by
+their outputs on a grid with a different target-cell photo. Both removals lower $P(\text{correct})$ strongly for \texttt{cm-ref-qsp}
+($0.65$ and $0.77$), \texttt{co-ord-out} ($0.53$, $0.77$) and also for the last-token group \texttt{cm-ord-last} ($0.57$, $0.78$);
+random groups lose at most $0.006$. Knockout applied only at the question-word rows gives $89$--$94\%$ of the full effect; applied
+only at the last row it gives nothing. The heads need the cell while they read the question.
+
+\paragraph{The dip at 50 heads.}
+One head, layer 18 head 14, sits at rank 41--45 in all four question-word rankings. Adding it halves knockout: without it the top-50
+groups score $0.30$ instead of $0.15$ (\texttt{co-ref-qsp}) and $0.32$ instead of $0.16$ (\texttt{cm-ref-qsp}). Ranks 41--50 alone do
+nothing, and the head's attention looks ordinary. From 63 heads on, the added heads outweigh it. The steering effect of
+\texttt{cm-ord-last} comes from its top five heads ($0.25$, above all 10 random groups).
+
+\paragraph{Random heads from any layer.}
+Random groups drawn from all layers block as little as layer-matched ones (about $0$), but they steer more ($+0.07$ to $+0.19$ on
+average) and spread wider. For \texttt{cm-ord-last} the best such group ($0.52$) beats the found group ($0.31$). Steering claims need
+layer-matched random groups; knockout claims do not depend on this choice.
+
+\paragraph{Re-finding the heads.}
+On 10 bootstrap resamples of the discovery strips the re-found top-100 groups share 96--98 heads with the published ones, and their
+scores vary by at most $0.03$ (s.d.). Resampling both the re-found groups and the items, the question-word minus last-token difference
+is $0.42$ [$0.36$, $0.49$] (comics) and $0.22$ [$0.17$, $0.27$] (COCO) for knockout and $0.84$ and $0.62$ for steering.
+
+\paragraph{500 random groups for knockout.}
+With 500 layer-matched random groups per setting (199 items), every one of the 12 groups blocks more than all or all but one of its
+random groups (two-sided $p{=}0.004$--$0.008$). After Holm correction over the 12 settings all 12 stay at $p{=}0.048$ (two-sided). The
+question-word and answer groups lie 75--244 random standard deviations above the random mean ($0.18$--$0.47$); the last-token groups
+are also above every random group but block almost nothing ($0.0005$--$0.025$).
+
+\paragraph{Float32.}
+At $\beta{=}10^4$ the failure is the same in float32 as in bfloat16 (Appendix~\ref{app:beta}); at $\beta{=}3$ and for knockout the two
+precisions agree within $0.012$.
+
+\paragraph{Mechanism checks on Gemma-4.}
+On 100 Gemma-4 test items, swapping the outputs of a group's heads with those of a run with the cell grayed removes the effect of the
+image edit for every group ($1.00$--$1.06$ for question-word and answer groups, $0.66$--$0.95$ for last-token groups; random
+$0.00$--$0.04$). As on Qwen3-VL-8B, the last-token heads carry the cell when their outputs are swapped, although knockout of their
+attention does not block. Most of the effect lies in where the heads look (reference attention weights: $0.76$--$0.98$ for the answer
+groups); what they pass on gives $0.34$--$0.53$ for question-word and answer groups and nothing for last-token groups. Gemma-4 needs
+few heads to block: four heads ($1.2\%$ of 336) already give knockout $0.43$--$0.55$.
+
+\paragraph{A third model family.}
+On LLaVA-1.5-7B (own discovery and screen, 89 heads $= 8.7\%$, 50 grids, 20 random groups) knockout keeps the order of the main
+text: question words $0.10$, answer $0.05$, last token $0.00$ on average; five of the eight question-word and answer groups beat all
+random groups ($0.07$--$0.18$). Steering at $\beta{=}3$ is weak on this model: one group beats random ($0.13$), and the question-word
+groups break the answer format on about a quarter of the readouts.
+
+\paragraph{A hybrid model with linear layers.}
+Qwen3.5-9B has 8 softmax-attention layers (128 heads) and 24 linear GatedDeltaNet layers (768 heads), which have no attention matrix.
+For a DeltaNet head we split its output at the reading rows exactly into the contributions of the earlier tokens (the delta rule is
+linear in the written values; the split reproduces the layer output to bfloat16 precision) and read the share of the target panel.
+Knockout sets the head's write gate to zero on the region (the tokens never enter its memory), steering shifts the write-gate logit by
+$\pm3$. Many DeltaNet heads read the panel and enter the top-78 groups (8.7\% of 896): 24--56 for the question-word groups, 72--75 for
+the referring last-token groups. On 100 grids screened for this model, the question-word groups block ($0.37$--$0.64$) and steer
+($0.60$--$0.74$) above all random groups. But the effect comes from their softmax heads: the 11 best softmax heads alone give knockout
+$0.38$--$0.40$ and steering $0.46$--$0.51$, while the 78 best DeltaNet heads give $0.005$--$0.008$ and $0.04$--$0.06$. Hiding all image
+tokens from all 768 DeltaNet heads leaves the answer almost unchanged ($P(\text{correct})\ 0.94$--$1.00$; from the 128 softmax heads
+$0.15$--$0.38$). In this model the image reaches the answer through the softmax layers.
+

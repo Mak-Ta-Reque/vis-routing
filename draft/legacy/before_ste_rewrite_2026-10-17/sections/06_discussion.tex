@@ -1,0 +1,16 @@
+\vspace{-1mm}\section{Discussion and Recommendations}
+\label{sec:discussion}
+\vspace{-1mm}
+
+The firmest result is about the discovery scores themselves: where attention is read from and how
+the question is phrased shape which heads a score returns and how much the model needs them. A
+claim that ``the'' visual routing heads of a model have been found should therefore state the
+attention source, query and corpus that produced them. Steering and necessity agree once steering is weak
+enough to leave the heads' own attention pattern in place; at the default strength steering
+overrides that pattern, and random head-sets steer as well as discovered ones. We recommend:
+\textbf{(i)} compare every head-set against many random draws matched on layer, and steer at more
+than one strength, since random baselines for steering are wide; \textbf{(ii)} contrast an
+intervention on the evidence region with the same intervention elsewhere, so that generic damage
+cancels; \textbf{(iii)} screen every item for answers reachable from the option text or by
+elimination, and counterbalance option letters; \textbf{(iv)} fix the analysis before scoring
+held-out items.

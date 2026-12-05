@@ -1,0 +1,37 @@
+kind,A,B,mean,lo,hi,ceiling,frac_of_ceiling
+within (ceiling),coco-ordinal_last,(other half),20.0,20.0,20.0,,
+within (ceiling),coco-ordinal_out,(other half),19.75,19.0,20.0,,
+within (ceiling),coco-ordinal_qspan,(other half),20.0,20.0,20.0,,
+within (ceiling),coco-referring_last,(other half),18.235,16.975,20.0,,
+within (ceiling),coco-referring_out,(other half),19.19,17.0,20.0,,
+within (ceiling),coco-referring_qspan,(other half),18.73,17.975,20.0,,
+within (ceiling),comics-ordinal_last,(other half),19.565,19.0,20.0,,
+within (ceiling),comics-ordinal_out,(other half),20.0,20.0,20.0,,
+within (ceiling),comics-ordinal_qspan,(other half),20.0,20.0,20.0,,
+within (ceiling),comics-referring_last,(other half),18.705,18.0,19.0,,
+within (ceiling),comics-referring_out,(other half),18.96,18.0,20.0,,
+within (ceiling),comics-referring_qspan,(other half),19.03,19.0,20.0,,
+corpus,comics-ordinal_last,coco-ordinal_last,16.815,16.0,17.0,19.781304304822775,0.8500450597638511
+corpus,comics-ordinal_out,coco-ordinal_out,16.015,16.0,16.0,19.87460691435179,0.8058021005907441
+corpus,comics-ordinal_qspan,coco-ordinal_qspan,16.0,16.0,16.0,20.0,0.8
+corpus,comics-referring_last,coco-referring_last,14.895,14.0,16.0,18.46850494761284,0.8065081630727919
+corpus,comics-referring_out,coco-referring_out,13.84,13.0,15.0,19.074653338920736,0.7255701980051336
+corpus,comics-referring_qspan,coco-referring_qspan,13.91,13.0,15.0,18.87940412195258,0.7367817283928861
+attention source,comics-ordinal_last,comics-ordinal_qspan,7.0,7.0,7.0,19.781304304822775,0.3538694866694593
+attention source,comics-ordinal_last,comics-ordinal_out,10.815,10.0,11.0,19.781304304822775,0.5467283569043145
+attention source,comics-ordinal_qspan,comics-ordinal_out,10.0,10.0,10.0,20.0,0.5
+attention source,comics-referring_last,comics-referring_qspan,2.825,2.0,3.0,18.866800205652254,0.1497339225097463
+attention source,comics-referring_last,comics-referring_out,6.795,6.0,7.0,18.832068394098403,0.36082069466832534
+attention source,comics-referring_qspan,comics-referring_out,11.435,10.0,12.0,18.994967754644914,0.6020015483945086
+query type,comics-ordinal_last,comics-referring_last,4.96,4.0,5.0,19.130167929215887,0.25927634395853955
+query type,comics-ordinal_qspan,comics-referring_qspan,12.005,12.0,12.0,19.50897229481861,0.6153578885951061
+query type,comics-ordinal_out,comics-referring_out,9.755,9.0,11.0,19.47305831142094,0.5009485333014536
+attention source,coco-ordinal_last,coco-ordinal_qspan,7.0,7.0,7.0,20.0,0.35
+attention source,coco-ordinal_last,coco-ordinal_out,9.0,9.0,9.0,19.87460691435179,0.4528391448839648
+attention source,coco-ordinal_qspan,coco-ordinal_out,11.895,11.0,12.0,19.87460691435179,0.5985024031549735
+attention source,coco-referring_last,coco-referring_qspan,3.295,3.0,5.0,18.480842783812648,0.17829273472777374
+attention source,coco-referring_last,coco-referring_out,7.84,7.0,9.0,18.70640665654417,0.41910774976429194
+attention source,coco-referring_qspan,coco-referring_out,8.9,8.0,10.0,18.958604906479803,0.4694438247910371
+query type,coco-ordinal_last,coco-referring_last,4.98,4.0,6.0,19.097120201747696,0.260772302179061
+query type,coco-ordinal_qspan,coco-referring_qspan,7.515,7.0,9.0,19.354586019855862,0.3882800692451063
+query type,coco-ordinal_out,coco-referring_out,9.665,9.0,10.0,19.46798654201302,0.496456065404729

@@ -1,0 +1,237 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Where the attention is read decides which heads you get}
+\label{sec:mechanism-main}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_12cell_overlap_heatmap_main.pdf}
+\vspace{-5mm}
+\caption{Shared heads among the top 100 of all 12 settings, Qwen3-VL-8B. Settings with the same
+question and reading place agree across image sets (\texttt{cm-ref-qsp} and \texttt{co-ref-qsp}
+share 85 of 100). Changing the reading place moves most of the group (\texttt{cm-ord-last} and
+\texttt{cm-ref-qsp} share 38; the lowest is 26).}
+\label{fig:overlap-12cell}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{How much of the top-100 group survives each change: median [range] over pairs of settings,
+200 strips per half. ``Of max'' divides by the overlap of two random halves of the same data
+(Appendix~\ref{app:noise-ceiling}).}
+\label{tab:noise-main}
+\begin{tabular}{lccc}
+\toprule
+What changes & Pairs & Shared (of 100) & Of max \\
+\midrule
+nothing (two random halves) & 10 & $96$--$99$ & $1.00$ \\
+image set & 5 & $84$ [$78$--$91$] & $0.86$ \\
+question type & 4 & $55$ [$35$--$79$] & $0.56$ \\
+reading place & 8 & $49$ [$36$--$79$] & $0.50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first choice in finding heads is where to read the attention, and it matters most. Two random
+halves of the same data share 96--99 of the top 100 heads, so the ranking is stable. A change of
+image set keeps a median of 84 heads, a change of question type 55, and a change of reading place
+only 49 (Table~\ref{tab:noise-main}, Figure~\ref{fig:overlap-12cell}).
+
+To separate the reading place from the question, we keep the images fixed (200 COCO strips) and cross
+the two (Table~\ref{tab:crossover-main}). Take the Gaze Heads question and read the attention at the
+question words instead of the last token: the group now shares more with the retrieval-style groups
+($10$ and $14$ of the top 20) than with the Gaze Heads group ($7$). Keep the last token and change
+the question instead, and the overlap with the Gaze Heads group falls from 19 to 5. On this model the
+published groups share only 2 of their top 20 heads; on seven other models they share $25$--$86$ of
+100 (Appendix~\ref{app:visual-verification}). So two studies that both ``find visual heads'' can find
+different heads, mainly because they read the attention at different places.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Shared heads in the top 20 between each crossed group and each published group, on the same
+200 COCO strips. Bold: the published score of that row (Appendix~\ref{app:d17}).}
+\label{tab:crossover-main}
+\begin{tabular}{lccc}
+\toprule
+& \multicolumn{3}{c}{shared with published group} \\
+\cmidrule(lr){2-4}
+Question + reading place & ord-last & ref-qsp & ref-out \\
+\midrule
+ordinal + last (\vir) & $\mathbf{19}$ & $2$ & $5$ \\
+ordinal + question words & $7$ & $10$ & $14$ \\
+referring + question words (\virrq) & $2$ & $\mathbf{13}$ & $5$ \\
+referring + last & $5$ & $5$ & $7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Heads read at the question or the answer block the region}
+\label{sec:ncs-main-result}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.92}
+\caption{Steering (\rsc, $\beta{=}3$) and knockout (\rkc) for the 12 head groups (top 100 heads;
+Gemma-4: 29 heads). Setting names: image set (\texttt{cm} comics, \texttt{co} COCO), question
+(\texttt{ord} ordinal, \texttt{ref} referring), reading place (\texttt{last} last token, \texttt{qsp}
+question words, \texttt{out} answer). Main: Qwen3-VL-8B, $N{=}199$, $R{=}250$. Held-out: scored after
+we fixed the analysis, $N{=}187$, $R{=}250$. 4B: Qwen3-VL-4B with its own head finding, $N{=}211$,
+$R{=}100$. Gemma-4: Gemma-4-E4B with its own head finding and grid check, $N{=}50$ held-out grids,
+$R{=}20$. Values are fractions of the effect of editing the image (0: none; 1: same as the image
+edit). Bold: Holm-corrected one-sided rank $p<0.05$. $^\ast$: above all $R$ random groups. Random-group
+means: \rsc\ $-0.16$ to $0.16$ (4B: $-0.06$ to $0.07$; Gemma-4: $-0.23$ to $0.17$), \rkc\ $0.000$ to
+$0.006$ (Gemma-4: up to $0.08$). With $R{=}100$ or $20$ no rank $p$ can pass the Holm correction, so 4B
+and Gemma-4 show only $^\ast$.}
+\label{tab:grid-main}
+\input{sections/tab_grid_main}
+\end{table*}
+
+We now ask which groups can block a cell from the model. Knockout splits the reading places sharply
+(Table~\ref{tab:grid-main}). Each of the eight groups read at the question words or at the answer
+removes $18$--$47\%$ of the effect of hiding the cell in the image, and beats all 250 random groups,
+whose means stay at $0.000$--$0.005$. The four groups read at the last token remove at most $2.4\%$;
+the Gaze Heads group removes $0.7\%$ on comics and $0.1\%$ on COCO. Because random groups sit at zero,
+even these small effects rank high, so the size of the effect is what tells the groups apart. Per
+item, groups read at the question words score $0.30$ higher than groups read at the last token
+($[0.25,0.35]$, $p{=}8{\times}10^{-25}$), and groups read at the answer $0.26$ higher
+($p{=}7{\times}10^{-22}$).
+
+This is not general harm. Groups built to harm the model, and the 100 heads that look most at the
+image, remove at most $2.8\%$ (Appendix~\ref{app:damage-grid}). Nor is it tied to the items or the
+model. On the held-out grids every score is within $0.021$ of its main value. On Qwen3-VL-4B the same
+eight groups remove $18$--$46\%$ and the last-token groups at most $0.7\%$. On Gemma-4, from another
+model family, they remove $37$--$83\%$ while the last-token groups stay at zero. On grids from COCO,
+VAW and CountBenchQA, with Qwen3-VL-8B, Qwen3-VL-4B, Gemma-4-E4B and Gemma-3n-E4B, all eight groups beat
+all 20 random groups in each of the 12 model--dataset pairs, while the last-token groups stay at or
+below $0.09$ (Appendix~\ref{app:xmodel}). To block a region, read the attention at the question words
+or at the answer.
+
+\subsection{The same heads steer, but only with a gentle push}
+\label{sec:steer-result}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/appendix/fig_strength_sweep.pdf}
+\vspace{-3mm}
+\caption{Steering is specific only with a gentle push; knockout reaches its full effect and stays
+there. \rsc\ against $\beta$ (left), \rkc\ against the knockout value $m$ (right); mean per reading
+place (80 items, 5 random groups; solid: found groups, dashed: random). All 12 settings:
+Appendix~\ref{app:e1}.}
+\label{fig:strength-sweep}
+\end{figure*}
+
+With a gentle push, steering picks the same heads as knockout. At $\beta{=}3$ all eight groups read at
+the question words or the answer steer the answer to $51$--$88\%$ of the effect of the image edit and
+pass the Holm correction; seven beat all 250 random groups and \texttt{co-ref-out} beats 248. Three
+of the four last-token groups do not beat random groups ($p\ge0.37$), and per item the question-word
+groups score $0.56$ higher than the last-token groups ($p{=}2{\times}10^{-118}$). The one exception,
+\texttt{cm-ord-last} ($0.31$), steers but barely blocks. On the held-out grids every prediction we
+fixed in advance holds. On Qwen3-VL-4B and Gemma-4 the eight groups reach $56$--$86\%$ and
+$62$--$94\%$, and across four models and three more datasets 7 or 8 of them beat all 20 random groups
+in every pair (Appendix~\ref{app:xmodel}).
+
+The agreement breaks as the push grows (Figure~\ref{fig:strength-sweep}). Over all 12 settings (100
+items, 10 random groups; Appendix~\ref{app:e1}), 9 groups beat all their random groups at $\beta{=}1$
+and at $\beta{=}3$, but only 2 at $\beta{=}10$, none at $\beta{=}100$ and 1 at $\beta{=}10^4$. Random
+groups spread out: their standard deviation grows from $0.04$ to $0.22$. From $\beta{=}10$ on, the four
+answer letters hold less than $90\%$ of the next-token probability on up to $44\%$ of readouts. At
+$\beta{=}10^4$, the default of earlier work, the rank $p$ is $0.095$--$0.95$ (199 items, $R{=}20$),
+and single random groups range from $-0.32$ to $+0.76$; one random group cannot tell a found group
+apart in that spread.
+
+\subsection{Why a strong push fails, and a push that works}
+\label{sec:why-steer}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Four versions of the steering edit on four settings (\texttt{cm-ref-qsp},
+\texttt{co-ref-qsp}, \texttt{cm-ord-last}, \texttt{co-ord-last}; 100 items, 10 random groups).
+``Beats all'': settings in which $S$ beats all 10 random groups. ``Text kept'': attention of the heads
+on the prompt at the last position (10 items; $0.83$--$0.93$ without steering). Random SD at
+$\beta{=}10^4$: original and boost only $0.21$, redirect $0.08$, turn-down only $0.04$.}
+\label{tab:why-steer}
+\begin{tabular}{lccc}
+\toprule
+Edit (cell / other cells) & \multicolumn{2}{c}{Beats all} & Text kept \\
+ & $\beta{=}3$ & $\beta{=}10^4$ & $\beta{=}10^4$ \\
+\midrule
+original ($+\beta$ / $-\beta$) & 3/4 & 1/4 & $0.00$ \\
+boost only ($+\beta$ / $0$) & 2/4 & 0/4 & $0.00$ \\
+redirect inside the image & 4/4 & 4/4 & $0.82$--$0.93$ \\
+turn down others ($0$ / $-\beta$) & 4/4 & 4/4 & $0.89$--$0.97$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $\beta{=}10^4$ the steered heads put $0.000$ of their attention on the prompt and $0.999$ on the
+chosen cell, for found and random groups alike. The heads no longer see the question, so any group of
+heads pushed this hard moves the answer. If this is the cause, an edit that keeps the prompt should
+bring the separation back. We test four versions of the edit on the same items and random groups
+(Table~\ref{tab:why-steer}). Every edit that boosts the cell removes the prompt at $\beta{=}10^4$, and
+with it the separation. The two edits that keep the prompt, one that moves attention only inside the
+image and one that only turns down the other cells, separate all four groups at both strengths, and
+the spread of the random groups falls from $0.21$ to $0.08$ and $0.04$. With the turn-down edit,
+\texttt{cm-ref-qsp} reaches $0.92$ at $\beta{=}10^4$, against $0.18$ with the original edit. On
+Gemma-4 the strong default fails in another way: the answer format breaks on $88$--$100\%$ of
+readouts, while the turn-down edit keeps it and reaches $0.94$--$0.98$ (Appendix~\ref{app:e2}). The
+failure is a property of the edit, not of the heads. To steer reliably, push gently, or turn down the
+other regions instead of boosting the target; then no strength needs to be tuned.
+
+\subsection{Steering needs few heads, blocking needs many}
+\label{sec:howmany}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{How many heads each test needs (Qwen3-VL-8B, 12 settings, 50 items, 20 random groups per
+size $k$). $S$: mean over the four settings of a reading place. First $k$: smallest $k$ at which $S$
+beats every random group in all four settings and is at least $0.02$. The last two columns give the
+$k$ at which $S$ reaches $50\%$ and $90\%$ of its $k{=}100$ value. --: never.}
+\label{tab:e10}
+\input{appendix/tab_e10}
+\end{table}
+
+So far every group had 100 heads. How many are needed? We score the top $k$ heads of each setting for
+$k$ from 1 to 100 against random groups of the same size (Table~\ref{tab:e10},
+Appendix~\ref{app:mechanism}). The two jobs need very different numbers. For steering, five heads read
+at the question words or the answer already give half of the 100-head effect, and they beat every
+random group from $k{=}2$--$6$. For knockout, the same groups remove nothing measurable below 13
+(question words) or 25 (answer) heads, need about 63 heads for half of the 100-head effect, and are
+still rising at 100 heads, the best size in this range for both tests. Groups read at the last token
+never beat the random groups at any size. A few heads are enough to steer where the model looks; to block a region,
+a group must cover most of the paths from that region to the answer.
+
+\subsection{A claim that the model needs heads must name the test}
+\label{sec:needs}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Need for the 12 groups under three tests (fraction of the image-edit effect). Knockout: main
+table ($R{=}250$). Output swap: $R{=}30$. Split swap: first 100 items, $R{=}20$. Under both swap
+tests every found group beats all random groups.}
+\label{tab:mech-patch}
+\input{appendix/tab_mech_patch}
+\end{table}
+
+Knockout stops a head from looking at the cell, but a head might still carry what it saw to the
+answer by another route. A direct test swaps the outputs of the heads at the text positions with
+their outputs from a run in which the target cell is gray (activation patching;
+Table~\ref{tab:mech-patch}). All eight groups read at the question words or the answer then score
+$0.96$--$1.00$, against $0.024$ or less for random groups. The two ordinal last-token groups, which
+knockout leaves at $0.007$ and $0.001$, also score high ($0.97$ and $0.90$). Splitting the swap shows
+that their effect runs through where they look ($0.88$ and $0.62$) rather than through what they
+pass on ($0.01$ and $0.00$). The 44 heads shared by all eight question-word and answer groups remove
+$0.16$ alone, and only the full group reaches the full effect (Appendix~\ref{app:mechanism}). So
+``the model needs these heads'' is true or false depending on the test, and a claim must say which.

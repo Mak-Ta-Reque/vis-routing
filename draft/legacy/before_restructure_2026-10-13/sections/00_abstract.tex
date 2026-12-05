@@ -1,0 +1,27 @@
+\begin{abstract}
+Attention heads that look at the image region a question refers to are increasingly used to
+steer, ground and interpret vision-language models (VLMs) and to reduce their hallucinations. They
+are mostly found by ranking heads with
+an attention-pattern score and validated by steering or masking them. We ask how the choices
+inside such a discovery score shape the heads it returns, and which of the two validations
+identifies them. On Qwen3-VL-8B-Instruct we vary the query type, the discovery corpus and the
+token positions whose attention is read (the \emph{attention source}) in a full $2\times3\times2$
+design, and test all 12 head-sets for steerability (\cers) and necessity (NCS) against
+layer-matched random head-sets. \textbf{(1)} The attention source and the query type reshape the
+selected heads far more than the corpus: changing the source keeps a median of 49 of the top-100
+heads, the query 55 and the corpus 84, while two halves of the same data share 96--99.
+\textbf{(2)} Necessity follows the attention source: head-sets discovered from query-span
+attention are more necessary than last-token ones (difference $0.083$, $p{=}6{\times}10^{-10}$),
+and the two referring + query-span sets lie 17--19 standard deviations above 250 layer-matched
+random sets (Holm-adjusted $p{=}0.048$), while head-sets built to cause generic damage score at
+most $0.025$ against $0.125$. The referring + query-span effect replicates on Qwen3-VL-4B and
+Qwen2-VL-7B.
+\textbf{(3)} At the steering strength used in prior work, steerability is not specific to the
+discovered heads: no discovered head-set steers
+better than its layer-matched random sets (rank $p\ge0.14$), and random sets drawn from the same
+or from any layer span the discovered sets' scores. At a weaker strength, seven of eight query-span and
+output-token sets steer more than all 250 of their random sets (the eighth beats 248) and three of
+four last-token sets do not,
+so steering follows the attention source only when the push is weak. We turn
+these findings into a protocol for reporting visual-head discoveries.
+\end{abstract}

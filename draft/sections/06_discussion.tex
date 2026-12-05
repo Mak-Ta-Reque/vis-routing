@@ -1,0 +1,42 @@
+\section{A Recipe for Finding Heads That Steer or Block}
+\label{sec:discussion}
+
+A head-finding score is often treated as a way to find \emph{the} visual heads of a model. Our
+results point to a different view. Which heads a score returns depends on where it reads the
+attention, and whether those heads matter depends on how hard and how often we push them and on which
+test we use. Heads read at the question words or at the answer block a region under knockout and
+steer the answer with a gentle push. Heads read at the last token barely block it, although two of
+them carry the content of the cell when we swap their outputs. Steering at the strong default of
+earlier work cannot tell any of these groups from random ones. From this we draw a recipe.
+
+\textbf{(1) Read the attention at the question words or at the answer}, not at the last token, when
+the heads should steer or block a region (\S\ref{sec:mechanism-main}, \S\ref{sec:ncs-main-result}).
+Report the reading place, the question type and the images, since each changes the heads.
+\textbf{(2) Test on items whose answer needs the region}, and apply every edit both to that region and
+to another region, so that general harm cancels (\S\ref{sec:items}). \textbf{(3) Compare with many
+random groups from the same layers}, not one, since a single random group can land anywhere in a wide
+spread (\S\ref{sec:steer-result}). \textbf{(4) Steer gently, or turn down the other regions instead
+of boosting the target}, since a strong boost cuts the heads off from the question
+(\S\ref{sec:why-steer}). \textbf{(5) Use enough heads for the job}: a handful to steer, but
+60--100 to block (\S\ref{sec:howmany}). \textbf{(6) Name the test} behind any claim that the
+model needs some heads, since knockout and output swaps can disagree (\S\ref{sec:needs}), and fix the
+analysis before scoring held-out items.
+
+\paragraph{Limitations.}
+\label{sec:limitations}
+We run all 12 settings on two Qwen3-VL models and on LLaVA-1.5-7B, and the two tests on two Gemma models, seven benchmarks and
+free-form COCO captions (Appendices~\ref{app:beyond}, \ref{app:further}). On LLaVA-1.5 knockout keeps the order of the reading places,
+but steering at $\beta{=}3$ is weak, and on captions all effects are smaller. The grid cells hold one nameable object each. Our edits
+act on softmax attention; in Qwen3.5-9B, whose other layers are linear, the image reaches the answer through the softmax layers. The
+heads that read the image also matter for text without an image, so they are not purely visual; the edits we recommend act only on
+attention to the image and leave language tasks intact. Mean and resample ablation agree with knockout, and the mechanism checks hold
+on Qwen3-VL-8B and Gemma-4. Our rank tests are one-sided; with 500 random groups all 12 knockout results also pass a two-sided Holm
+test, but the strength sweep and the tests of the steering edits use 10 random groups.
+
+\paragraph{Conclusion.}
+We asked how to find attention heads that steer or block what a VLM sees, and how to check them.
+Where the attention is read decides which heads are found: heads read at the question words or at the
+answer block an image region, while heads read at the last token do not. The same heads steer, but
+only with a gentle push or with an edit that turns down the other regions, since a strong boost cuts
+them off from the question. Steering needs a few heads and blocking needs many. These choices, and the
+test behind a claim, decide what a study of visual heads can show.

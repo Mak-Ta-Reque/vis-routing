@@ -1,0 +1,20 @@
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Do the head edits harm language tasks? (E26, Qwen3-VL-8B, 1{,}000 MMLU and 500 HotpotQA questions.) Change of accuracy (MMLU) and exact match (HotpotQA) in points against the same input without the edit: range over the 12 found groups, mean of the layer-matched random groups (10 for the photo edits, 20 for the ablation), and the number of the 4 tested settings whose found group is worse than every random group. Without a photo, the edits leave every output bit-identical (12 groups $\times$ 4 edits, 100 questions each).}
+\label{tab:e26}
+\begin{tabular}{l ccc ccc}
+\toprule
+ & \multicolumn{3}{c}{MMLU accuracy} & \multicolumn{3}{c}{HotpotQA exact match}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Edit & found [min, max] & random & worse & found [min, max] & random & worse\\
+\midrule
+Attach the photo (no edit) & \multicolumn{3}{c}{-0.8} & \multicolumn{3}{c}{+0.2}\\
+Photo + knockout ($-10^4$) & [-0.3, +0.5] & +0.0 & 1/4 & [-0.4, +0.4] & +0.1 & 0/4\\
+Photo + steering $\beta{=}3$ & [-1.1, +0.2] & +0.1 & 1/4 & [-0.4, +0.4] & -0.1 & 0/4\\
+Photo + steering $\beta{=}10^4$ & [-48.5, -18.2] & -22.3 & 2/4 & [-54.2, -35.6] & -34.0 & 1/4\\
+Photo + turn-down edit & [-0.3, +0.8] & +0.1 & 0/4 & [-0.2, +0.8] & -0.0 & 0/4\\
+Zero the heads, text only & [-24.8, -5.5] & -5.8 & 3/4 & [-52.2, -18.8] & -9.5 & 3/4\\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,78 @@
+\section{Introduction}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_overview.pdf}
+\caption{Overview. \textbf{(1) Discovery.} Two query types (ordinal, prompt shortened in the figure;
+referring) $\times$ three attention sources (last prompt token, query-span tokens, generated
+answer tokens) $\times$ two corpora (comics, COCO) give 12 discovery scores. For each, we ask
+about one region $p$ of a six-panel strip, record how much attention every head sends to
+$p$, and rank the heads; the head-set $S$ is the top-100 heads, and each $S$ is paired with
+layer-matched random controls. \textbf{(2) Causal evaluation.} Every $S$ and its controls get
+the same two tests. \emph{Steerability} (\cers, Eq.~\ref{eq:cers}): steer $S$ onto the cell
+holding the correct answer, $\rho(c)$, or a distractor's cell, $\rho(d)$, and compare
+$P(c)$. \emph{Necessity} ($\mathrm{NCS}_{\mathrm{grid}}$, Eq.~\ref{eq:ncs-grid}): hide one cell of the grid from $S$ (mask $S$'s attention to
+that cell's tokens), a distractor's cell $\rho(d)$ or the answer's cell $\rho(c)$; bars: $P(c)$ for
+$S$ and a random head-set on one real item. The main NCS (Eq.~\ref{eq:ncs}) masks all image tokens
+of a matched and a mismatched single image. Both scores are read
+against layer-matched random head-sets (\S\ref{sec:ncs-main-result}).
+}
+\label{fig:method-overview}
+\end{figure}
+
+A vision-language model (VLM) reads an image and a prompt together and writes an answer through
+many attention heads \citep{vaswani2017attention,alayrac2022flamingo}. A growing body of work finds
+small sets of heads that attend to the image, or to the region a question refers to
+\citep{bi2025unveiling,kang2025localization,kim2025interpreting,sun2026core,gazeheads2026,vrh2026},
+and uses them to ground answers and reduce hallucination
+\citep{kang2025localization,sandhu2026targeting}. Most of these heads are found by ranking heads
+with an attention-pattern score. Where a head attends is a correlation, so the
+evidence that the model \emph{uses} a head-set has to come from an intervention.
+
+Two interventions answer two different questions. \emph{Steering} overrides, for one forward
+pass, where a head-set attends (boosted on one image region, suppressed on the rest); it asks
+whether the heads are a lever on the answer (\emph{steerability}). \emph{Masking} stops the
+head-set from attending to the image at all; it asks whether the model needs the heads
+(\emph{necessity}). The two are independent: a head-set can be a lever the model does not rely
+on, or a route the model needs but that is too redundant to redirect on its own. We therefore
+score every head-set with both, as \cers\ and NCS (Figure~\ref{fig:method-overview}).
+
+Validation varies: some studies characterize the heads by their attention patterns
+\citep{bi2025unveiling}, some ablate top-ranked against lower-ranked heads \citep{sun2026core},
+and some compare with random heads matched in layer \citep{sandhu2026targeting}. Two concurrent
+2026 papers, one validated by steering and one by masking, show why such claims are hard to
+compare. \emph{Gaze Heads} \citep{gazeheads2026} are found with an
+attention-mass score on comic-panel tracking and validated by steering (answers follow the steered panel $83.1\%$ of the time); in the
+released code, the free-text answers are scored by an LLM judge that must always pick a panel,
+and the random baseline is a single draw of 100 heads from layers 20--35. \emph{Visual
+retrieval heads} \citep{vrh2026} are found with a region-attention score on grounding data and
+validated by masking alone, against a single draw of 20 random heads; a masking drop by itself cannot separate heads that carry question-relevant
+evidence from heads that are generically important. Because the two papers differ in
+intervention, task, metric and control, their claims cannot be compared, and neither varies
+the design choices hidden inside its own discovery score.
+
+We apply both interventions to every head-set that a full $2\times3\times2$ variation of the
+discovery score produces, read a deterministic forced-choice probability (no generation, no
+judge), contrast paired steers of the same heads on the same item, and rank every score
+against many depth-matched random head-sets. The four main results are:
+\begin{enumerate}
+\item \textbf{The attention source and query type reshape which heads are found}
+(\S\ref{sec:mechanism-main}). Of the top-100 heads, changing only the attention source keeps a
+median of 49 (36--79), the query type 55 (35--79) and the corpus 84 (78--91), against 96--99
+for two random halves of the same data.
+\item \textbf{Necessity follows the attention source} (\S\ref{sec:ncs-main-result}).
+Query-span head-sets are more necessary than last-token ones (NCS difference $0.083$,
+$p{=}6{\times}10^{-10}$), no last-token head-set on Qwen3-VL-8B beats its random controls, and the two
+referring + query-span sets lie 17--19 standard deviations above 250 layer-matched random
+sets, while head-sets built to cause generic damage score at most $0.025$ against $0.125$.
+\item \textbf{At the default strength, steerability is not specific to the discovered heads}
+(\S\ref{sec:ncs-main-result}). No discovered head-set steers better than its layer-matched random sets (rank $p\ge0.14$);
+random sets from the same or from any layer span the discovered sets' scores, and single
+random draws range from $-0.36$ to $+0.84$, so the single-draw baselines used in prior work
+cannot place a head-set within this distribution.
+\item \textbf{A reporting protocol for visual-head claims} (\S\ref{sec:sanity-check},
+\S\ref{sec:discussion}). Layer-matched random heads reach 73\% of a discovered set's
+steering effect on an 11-task pointing suite, so steering claims need many matched random
+draws; necessity claims need controls that separate targeted from generic damage; and converted
+benchmarks need leak checks before head-sets are compared.
+\end{enumerate}
