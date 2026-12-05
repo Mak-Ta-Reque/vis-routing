@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-05 16:40)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-05 17:30)
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
@@ -85,7 +85,11 @@ Status script for these jobs: icml2027/code/status2.sh (read-only). 4-hourly rep
   12-05 16:40 E21 DONE + collected (code/e21/RESULT.md): R=500, all 12 knockout groups pass two-sided Holm (p=0.048). Paper:
         appendix/G_further_checks.tex (E3, E11-R, E16-E25) + Limitations rewritten (06_discussion.tex); build 24 pages, Conclusion p7.
         Waiting: E12g 3951799 + E6b 3951800 (queued) -> collect -> E6b appendix paragraph -> git commit (new branch, draft/ + icml2027/).
-  Still to do: collect scripts per experiment, paper text (E11/E12/E26 + all new), git commit of draft/ and icml2027/.
+  12-05 17:30 E6b + E12g collected (near-final; code/e6b/RESULT.md, code/e12_gemma4/RESULT.md) and in the paper (appendix F, G).
+        GIT: committed draft/ + icml2027/ on NEW branch icml2027-do-all (0ed7059; repo checkout now on that branch; other uncommitted
+        changes untouched; not pushed; raw out/E0, out/E2, out/e8 excluded). Last: E12g 3951799 (co-ord-qsp 2 chunks) + E6b 3951800
+        (co-ref-qsp DeltaNet-only, 3 units) queued -> rerun collect_eval.py / e12 collect, update the two numbers, commit.
+  Still to do: only the two final reruns above.
 
 Start Claude in `/mnt/abka03/Projects/vis-head`. Read this file first, then `icml2027/LIMITATIONS_PLAN.md`, `icml2027/CHANGELOG.md`
 and the memory index (MEMORY.md). Paper draft: `draft/` (ICML template, main.tex); ResearchFlow paper id a2068d9d3e934de0a4744eb0b48d1c21.
