@@ -1,4 +1,4 @@
-# E6b result (2026-12-05; Qwen3.5-9B, all 896 heads; collect_disc.py -> out/E6B_discovery.csv, collect_eval.py -> out/E6b_eval.csv)
+# E6b result (2026-12-05, final 2026-12-06 with all 212 units; Qwen3.5-9B, all 896 heads; collect_disc.py -> out/E6B_discovery.csv, collect_eval.py -> out/E6b_eval.csv)
 Corrected DeltaNet head finding (instance hooks, exact value-form decomposition, write-gate edits; headfinder library unchanged).
 Screen: 218 of 248 grids clean for Qwen3.5-9B (thinking off); tests on the first 100; k = 78 hybrid (8.7% of 896).
 | group | DeltaNet heads | RKC (random mean / max) | RSC (random mean / max) |
@@ -8,7 +8,7 @@ Screen: 218 of 248 grids clean for Qwen3.5-9B (thinking off); tests on the first
 | co-ord-qsp hybrid | 56/78 | 0.37 | 0.60 |
 | last-token hybrid (4) | 22-75/78 | 0.004-0.018 | 0.05-0.14 |
 | cm-ref-qsp DeltaNet-only | 78/78 | 0.008 (0.001) | 0.06 (-0.01) |
-| co-ref-qsp DeltaNet-only | 78/78 | 0.005 (partial: 35 items, 9 random; 3 units rerunning 3951800) | 0.04 |
+| co-ref-qsp DeltaNet-only | 78/78 | 0.008 (0.001 / 0.002) | 0.05 (-0.01) |
 | cm-ref-qsp full-only | 0/11 | 0.40 (0.02 / 0.04) | 0.46 (-0.03 / 0.18) |
 | co-ref-qsp full-only | 0/11 | 0.38 (0.02 / 0.05) | 0.51 (-0.01 / 0.09) |
 All question-word hybrid groups beat all 20 random groups (p = 0.048); DeltaNet-only groups are above their (near-zero) random groups
