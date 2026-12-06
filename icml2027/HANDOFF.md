@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-06 01:00)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-06 02:45) -- STATUS: DONE (no jobs running)
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
@@ -92,7 +92,10 @@ Status script for these jobs: icml2027/code/status2.sh (read-only). 4-hourly rep
   12-06 01:00 E12g COMPLETE (co-ord-qsp final: RKC 0.29, RSC 0.73; paper range 0.29-0.48; commit 87250c4). E6b rerun 3951800 OOMed
         (my WORKERS=3 on a 44 GB GPU) -> resubmitted with WORKERS=1 as 3958073 (3 units: coco_referring_qspan delta S + rand00, hybrid rand19).
         After it: rerun code/e6b/collect_eval.py (local copy logs/e6b needs re-sync of eval/), update co-ref-qsp DeltaNet-only number, commit.
-  Still to do: only the two final reruns above.
+  12-06 02:45 ALL DONE. E6b final (all 212 units; DeltaNet-only RKC 0.008, RSC 0.05-0.06; commit 87938b7). No vis-head jobs running.
+        4-hourly report cron stopped. Every experiment has code/<exp>/RESULT*.md and out/ summary CSVs; paper appendices F + G and
+        Limitations updated; everything committed on branch icml2027-do-all (not pushed; raw out/E0, out/E2, out/e8 not committed).
+  Still to do: nothing from the "do all" plan. Open: push/merge branch icml2027-do-all (user decision).
 
 Start Claude in `/mnt/abka03/Projects/vis-head`. Read this file first, then `icml2027/LIMITATIONS_PLAN.md`, `icml2027/CHANGELOG.md`
 and the memory index (MEMORY.md). Paper draft: `draft/` (ICML template, main.tex); ResearchFlow paper id a2068d9d3e934de0a4744eb0b48d1c21.
