@@ -22,15 +22,13 @@ of boosting the target}, since a strong boost cuts the heads off from the questi
 model needs some heads, since knockout and output swaps can disagree (\S\ref{sec:needs}), and fix the
 analysis before scoring held-out items.
 
-\paragraph{Mechanism or protocol?}
+\paragraph{What the results say about the models.}
 \label{sec:mech-or-protocol}
-Each result could reflect the way we find heads, edit them or score the answer rather than the model. We therefore changed each
-part on its own (Appendix~\ref{app:protocol-questions}): five ways of choosing heads, including one that does not read attention;
-six ways of removing a head's effect; grids, seven benchmarks, free captions and held-out items; and five models. Three results
-survive every change and we read them as properties of the models: heads read at the question words or the answer need the region
+Three results hold across five ways of choosing heads (one of them without attention), six ways of removing a head's effect, grids,
+seven benchmarks, free captions, held-out items and five models (Appendix~\ref{app:protocol-questions}), and so describe the models: heads read at the question words or the answer need the region
 while they read the question, heads read at the last token pass the region on through where they look rather than through what
 they read, and in a hybrid model the image reaches the answer through its softmax layers. Effect sizes, the best push strength and
-the number of heads needed depend on the model and the task, and we report them as such.
+the number of heads needed depend on the model and the task.
 
 \paragraph{Limitations.}
 \label{sec:limitations}

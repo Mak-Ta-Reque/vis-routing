@@ -19,8 +19,9 @@ are $1\times6$ strips of comic panels (\textsc{cm}) or of COCO photos (\textsc{c
 choices gives 12 settings, named for example \texttt{cm-ref-qsp}. Each published score is one of them:
 ordinal + last token (\vir) is the score of Gaze Heads \citep{gazeheads2026}, and referring + question
 words (\virrq) and referring + answer (\virro) are the scores of visual retrieval heads
-\citep{vrh2026}. A head group $S$ is the top 100 heads of a score (Appendix~\ref{app:algorithm}). We study these attention scores
-because published methods use them; a selector that does not read attention serves as a comparison (Appendix~\ref{app:further}).
+\citep{vrh2026}. A head group $S$ is the top 100 heads of a score (Appendix~\ref{app:algorithm}). These attention scores are the ones
+published methods use; for comparison we also choose heads by gradient $\times$ activation, which does not read attention
+(Appendix~\ref{app:further}).
 Heads are found on the strips and tested on ImageNet grids, which share no images with them.
 
 \subsection{Test images whose answer needs one cell}
@@ -43,7 +44,7 @@ that each head in $S$ gives to image tokens, before the softmax. Text tokens get
 multiplies the weight of a token by $e^{b}$. The two tests differ in where they add $b$, in the
 question they ask, and in what they compare.
 
-\textbf{Steering} asks: \emph{can these heads make the model look at a cell?} To steer $S$ to cell
+\textbf{Steering} tests whether the heads can make the model look at a cell. To steer $S$ to cell
 $r$ we add $+\beta$ to that cell and $-\beta$ to the other cells, as in the Gaze Heads code
 ($\mathrm{do}(S,r)$):
 \begin{equation}
@@ -63,7 +64,7 @@ with itself, which cancels any liking of the model for one object. This gives th
 \end{aligned}
 \end{equation}
 
-\textbf{Knockout} asks: \emph{does the model need these heads to see a cell?} To hide cell $r$ from
+\textbf{Knockout} tests whether the model needs the heads to see a cell. To hide cell $r$ from
 $S$ we add $-10^4$ to that cell only ($\mathrm{hide}(S,r)$); each head then spreads the lost
 attention over all other tokens. The question names the target cell $t$ (``Which of the following is
 shown in the top-left cell of this image?''). The options are the target object $c$ and three objects

@@ -30,11 +30,11 @@ it looks at the right region while the model reads a question. But looking is no
 look at a region and play no part in the answer, and a random group of heads can sometimes change the
 answer as much as a chosen one. Earlier studies also make different choices without saying so. They
 read the attention at different places in the prompt, ask different kinds of questions, use different
-images, and check their heads with one test and one random group. So two basic questions are still
-open. Which choices give heads that really steer or block what the model sees? And how should we
-check that they do?
+images, and check their heads with one test and one random group. So it is still open
+which choices give heads that really steer or block what the model sees, and how to check that they
+do.
 
-We answer both questions on Qwen3-VL-8B (Figure~\ref{fig:method-overview}). We take the choices made
+We address both on Qwen3-VL-8B (Figure~\ref{fig:method-overview}). We take the choices made
 by two published methods and cross them: three places where the attention is read, two question types
 and two image sets, 12 ways in total. Each gives a group of 100 heads. We then check every group in
 the same way, with two tests on $2\times2$ image grids in which the answer depends on one cell. The
