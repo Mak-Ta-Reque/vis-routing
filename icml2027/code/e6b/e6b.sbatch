@@ -19,6 +19,8 @@ srun --container-image="$IMG" --container-mounts="$PEG_MOUNTS" --container-workd
     export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 TQDM_DISABLE=1 HF_HOME=$W/hf PYTHONPATH=$W/repo V3_CODE=$W/repo/experiments/73_clean_v3
     export V3_ROOT=$W/root V3_DATA=$W/repo/data/clean_grid_v3 VIR_IMAGENET_ROOT=$W/imagenet E6B_STRIPS=$W/e24/disc4b/strips E6B_OUT=$E/out
     if [ $MODE = test ]; then export E6B_OUT=$E/test; python e6b.py test; exit; fi
+    if [ $MODE = g5test ]; then export G5_OUT=$E/g5_test; python g5.py --n 4 --grids 2; exit; fi
+    if [ $MODE = g5 ]; then export G5_OUT=$E/g5; python g5.py --n 200 --grids 100; exit; fi
     if [ $MODE = sanity ]; then export E6B_OUT=$E/test; python e6b.py sanity; exit; fi
     MEM=\$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1); N=\${WORKERS:-\$(( (MEM * 9 / 10) / 24000 ))}; [ \"\$N\" -lt 1 ] && N=1; echo \"\$N workers\"
     for i in \$(seq \$N); do python e6b.py $MODE > /netscratch/kadir/logs/slurm/e6b-$SLURM_JOB_ID-w\$i.log 2>&1 & sleep 30; done; wait"

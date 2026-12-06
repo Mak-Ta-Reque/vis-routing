@@ -1,4 +1,14 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-06 02:45) -- STATUS: DONE (no jobs running)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-06 03:40) -- STATUS: ACTIVE (G5, G2, G1)
+
+**2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
+/mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
+current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (memory rule).**
+  - G5 DeltaNet positive control: code icml2027/code/e6b/g5.py (modes g5test / g5 in e6b.sbatch, $W/e6b/code). Test 3959818 ->
+    check $W/e6b/g5_test/check.json (no-op diff ~0, spans > 0) and text/ grid/ outputs -> sbatch e6b.sbatch g5.
+  - G2 redundancy: code icml2027/code/g2 ($W/g2/code; sbatch g2.sbatch qwen|gemma|llava|llavak [n_items settings]).
+    Tests 3959823-26 (2 items, comics_referring_qspan) -> full: sbatch g2.sbatch qwen ; gemma ; llava ; llavak.
+  - G1 greedy selection: code icml2027/code/g1 ($W/g1/code). Test 3959828 (10 candidates, 2 steps) -> sbatch g1.sbatch search (x2 jobs,
+    workers share steps) -> sbatch g1.sbatch eval.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
