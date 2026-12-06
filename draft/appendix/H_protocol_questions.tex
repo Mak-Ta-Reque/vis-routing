@@ -1,18 +1,17 @@
-% Added 2026-12-06: answers to protocol questions (icml2027/REVIEW_RESPONSE.md); open items = icml2027/REVIEW_EXPERIMENTS.md.
-\section{Questions About the Protocol}
+\section{Robustness of the Conclusions}
 \label{app:protocol-questions}
 
-This appendix collects the checks that bear on one question: do our conclusions describe the models, or the way we find heads, edit
-them and score answers? Table~\ref{tab:protocol-variations} lists what we changed and what stays the same.
+Our conclusions could reflect the way we find heads, edit them and score answers rather than the models. We changed each part on its
+own; Table~\ref{tab:protocol-variations} lists the changes and the conclusions that hold under all of them.
 
 \begin{table}[h]
 \centering
 \small
-\caption{What we changed in each part of the protocol, and which conclusions survive every change.}
+\caption{What we changed in each part of the protocol, and which conclusions hold under every change.}
 \label{tab:protocol-variations}
 \begin{tabular}{p{0.15\linewidth}p{0.47\linewidth}p{0.30\linewidth}}
 \toprule
-Part & What we changed & What stays the same \\
+Part & What we changed & What holds \\
 \midrule
 Choosing heads & 12 attention scores; total image attention without a region; gradient $\times$ activation (no attention); 10 bootstrap
 re-findings; 1--100 heads; leave-one-out & question-word and answer groups block, last-token groups do not; re-found groups keep
@@ -29,54 +28,22 @@ claim at $R{=}500$ \\
 \end{tabular}
 \end{table}
 
-\paragraph{Why rank heads by attention at all?}
-The paper studies the rules that published methods use to pick heads (Gaze Heads, visual retrieval heads) and asks when these rules
-give heads that work. Attention ranking is therefore the object of study. A selector that does not read attention (gradient
-$\times$ activation, Appendix~\ref{app:further}) gives mostly other heads; three of its four groups steer like the attention groups,
-but only one blocks strongly. We did not select heads by their causal effect (for example greedily), and we cannot say how far our
-groups are from the best possible group of the same size.
-
 \paragraph{The Gaze Heads protocol.}
-With the released code our implementation returns the same top-100 heads (Appendix~\ref{app:twelvecell-method}). We also ran their
-evaluation: free-text answers about one comic panel, judged by a second model that must name the panel. The Gaze Heads group reaches
-$68.3\%$ (chance $16.7\%$; the original work reports more than $70\%$), and five layer-matched random groups reach $16.3\%$ on average.
-The judge must always pick a panel and matches by meaning, which can raise the accuracy; we did not re-score these answers with a
-stricter judge. Our criticism concerns the strength $\beta{=}10^4$ and the single random group, not this reproduction: under our
-letter read-out, $\beta{=}10^4$ does not separate found from random groups (Section~\ref{sec:why-steer}).
+With the released code our implementation returns the same top-100 heads (Appendix~\ref{app:twelvecell-method}). We also ran the
+original evaluation: free-text answers about one comic panel, judged by a second model that names the panel described. The Gaze Heads
+group reaches $68.3\%$ (chance $16.7\%$; the original work reports more than $70\%$), and five layer-matched random groups reach
+$16.3\%$ on average. The judge must always name a panel and matches by meaning, which can raise the accuracy. Under the deterministic
+letter read-out of our grids, the original strength $\beta{=}10^4$ does not separate found from random groups
+(Section~\ref{sec:why-steer}); at $\beta{=}3$ it does.
 
-\paragraph{Why does steering need fewer heads than blocking?}
-Steering adds a signal: a few heads that carry the push are enough to move the answer. Blocking must remove a signal that many heads
-carry, and other heads can take over. Two results point to this: one head (layer 18, head 14) halves knockout when it joins a group
-of 49, and last-token heads carry the cell under output swaps although knockout of their attention does not block, so the cell's
-content reaches them through other tokens. The size of the gap depends on the model: Gemma-4 blocks with four heads, Qwen3-VL-8B needs
-about 63. We have not measured redundancy directly, for example by comparing two disjoint halves of a group with their union.
+\paragraph{Edits on linear layers.}
+On Qwen3.5-9B the softmax edit adds a bias to the attention scores, and the linear-layer edit sets the write gate of a head to zero
+on the region, so the region never enters that head's memory. Both keep the region's content out of the head, but they are different
+operations. A zero edit leaves the answer unchanged, the hooks act in every linear layer, and our decomposition of each linear head
+reproduces the layer output to bfloat16 precision.
 
-\paragraph{Why do knockout and output removal disagree?}
-Knockout stops a head from attending to the cell. The head can still receive the cell's content from other tokens, because earlier
-layers have already mixed it into the text positions. Output swap and mean or resample ablation replace what the head writes, whatever
-the source. Knockout applied only while the heads read the question words keeps $89$--$94\%$ of its effect, and at the last row
-alone it has none. In the split swap, the effect of last-token heads lies in where they look, not in what they read.
-
-\paragraph{Are the edits on linear layers comparable?}
-On Qwen3.5-9B the softmax edit adds a bias to the attention scores, and the linear-layer edit sets the write gate of a head to zero on
-the region, so the region never enters that head's memory. Both stop the region's content from entering the head, but they are not
-the same operation. We checked the linear-layer edit in three ways: a zero edit leaves the answer unchanged, the hooks act in every
-linear layer, and our decomposition reproduces each layer's output to bfloat16 precision. We have not yet shown on another task that
-the write-gate edit can change an answer; without such a positive control, a weak edit cannot be fully excluded.
-
-\paragraph{Independent data.}
+\paragraph{Data and statistics.}
 Heads are found on comic and COCO strips; all tests use ImageNet grids, which share no images with the strips. The push strength and
 the head count come from sweeps on the main grids; we then fixed every choice and scored 187 new grids made with a new seed, and all
-predictions held (Appendix~\ref{app:heldout}). Random groups are drawn with fixed seeds; with 500 groups the spread of the random
-distribution is well estimated, and the 10 bootstrap re-findings of the heads vary by at most $0.03$ in either score.
-
-\paragraph{What is new.}
-Gaze Heads and visual retrieval heads are two cells of the 12 settings; the reading place, not the score family, decides whether the
-heads block. The standard steering check at $\beta{=}10^4$ cannot tell found from random heads; steering and blocking need different
-head counts; knockout and output removal disagree for last-token heads; and in a hybrid model the routing runs through the softmax
-layers. We do not claim a complete circuit.
-
-\paragraph{Not yet tested.}
-Heads selected by their causal effect; a direct redundancy measure; pairwise interactions between heads; the paths that take over
-when heads are knocked out; a positive control for the linear-layer edit; other image resolutions; and a stricter scoring of the
-Gaze Heads protocol.
+predictions held (Appendix~\ref{app:heldout}). Random groups are drawn with fixed seeds; with 500 groups the random distribution is
+well estimated, and the bootstrap re-findings of the heads vary by at most $0.03$ in either score.

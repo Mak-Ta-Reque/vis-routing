@@ -183,7 +183,9 @@ the spread of the random groups falls from $0.21$ to $0.08$ and $0.04$. With the
 \texttt{cm-ref-qsp} reaches $0.92$ at $\beta{=}10^4$, against $0.18$ with the original edit. On
 Gemma-4 the strong default fails in another way: the answer format breaks on $88$--$100\%$ of
 readouts, while the turn-down edit keeps it and reaches $0.94$--$0.98$ (Appendix~\ref{app:e2}). The
-failure is a property of the edit, not of the heads. To steer reliably, push gently, or turn down the
+same happens in float32, so it is not a rounding effect, and the strong push also harms language: with a photo in the prompt, MMLU
+accuracy drops by $18$--$49$ points and HotpotQA exact match by $36$--$54$, while gentle steering, knockout and the turn-down edit stay
+within about one point (Appendix~\ref{app:beyond}). The failure is a property of the edit, not of the heads. To steer reliably, push gently, or turn down the
 other regions instead of boosting the target; then no strength needs to be tuned.
 
 \subsection{Steering needs few heads, blocking needs many}
@@ -209,7 +211,10 @@ random group from $k{=}2$--$6$. For knockout, the same groups remove nothing mea
 (question words) or 25 (answer) heads, need about 63 heads for half of the 100-head effect, and are
 still rising at 100 heads, the best size in this range for both tests. Groups read at the last token
 never beat the random groups at any size. A few heads are enough to steer where the model looks; to block a region,
-a group must cover most of the paths from that region to the answer.
+a group must cover most of the paths from that region to the answer. Two results show that other heads take over when some are
+blocked: one head (layer 18, head 14) halves knockout when it joins a group of 49 and does nothing alone, and last-token heads still
+carry the cell after their attention to it is cut (\S\ref{sec:needs}). The number of heads needed depends on the model: on Gemma-4
+four heads already block (Appendix~\ref{app:further}).
 
 \subsection{A claim that the model needs heads must name the test}
 \label{sec:needs}
@@ -232,6 +237,10 @@ Table~\ref{tab:mech-patch}). All eight groups read at the question words or the 
 $0.96$--$1.00$, against $0.024$ or less for random groups. The two ordinal last-token groups, which
 knockout leaves at $0.007$ and $0.001$, also score high ($0.97$ and $0.90$). Splitting the swap shows
 that their effect runs through where they look ($0.88$ and $0.62$) rather than through what they
-pass on ($0.01$ and $0.00$). The 44 heads shared by all eight question-word and answer groups remove
+pass on ($0.01$ and $0.00$). The two tests differ because knockout only stops a head from attending to the cell, while earlier
+layers have already mixed the cell's content into the text positions; a swap replaces what the head writes, whatever the source.
+Mean and resample ablation of the outputs agree with the swap, and knockout applied only while the heads read the question words keeps
+$89$--$94\%$ of its effect, at the last row alone none (Appendix~\ref{app:further}). On Gemma-4 all four last-token groups carry the
+cell under the swap. The 44 heads shared by all eight question-word and answer groups remove
 $0.16$ alone, and only the full group reaches the full effect (Appendix~\ref{app:mechanism}). So
 ``the model needs these heads'' is true or false depending on the test, and a claim must say which.

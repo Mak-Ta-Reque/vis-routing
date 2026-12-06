@@ -19,7 +19,9 @@ are $1\times6$ strips of comic panels (\textsc{cm}) or of COCO photos (\textsc{c
 choices gives 12 settings, named for example \texttt{cm-ref-qsp}. Each published score is one of them:
 ordinal + last token (\vir) is the score of Gaze Heads \citep{gazeheads2026}, and referring + question
 words (\virrq) and referring + answer (\virro) are the scores of visual retrieval heads
-\citep{vrh2026}. A head group $S$ is the top 100 heads of a score (Appendix~\ref{app:algorithm}).
+\citep{vrh2026}. A head group $S$ is the top 100 heads of a score (Appendix~\ref{app:algorithm}). We study these attention scores
+because published methods use them; a selector that does not read attention serves as a comparison (Appendix~\ref{app:further}).
+Heads are found on the strips and tested on ImageNet grids, which share no images with them.
 
 \subsection{Test images whose answer needs one cell}
 \label{sec:items}

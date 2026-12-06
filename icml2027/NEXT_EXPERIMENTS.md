@@ -1,9 +1,9 @@
-# Experiments for the reviewer-style questions (plan 2026-12-06; NOT started - user OK needed before full runs)
+# Next experiments (plan 2026-12-06; NOT started - user OK needed before full runs)
 
 Rules as before: spec + test run first; new folders only; Pegasus; fill GPUs; no Claude in git. Costs in single-process GPU-h
 (Qwen3-VL-8B ~2.3 s per item per test; divide by 3-4 for packed A100-80GB workers).
 
-| ID | question | experiment | model / items | cost | priority |
+| ID | gap | experiment | model / items | cost | priority |
 |---|---|---|---|---|---|
 | G1 | 1a-c | **Greedy causal selection.** Forward greedy on 50 dev items: each step adds the head with the largest gain in RKC (resp. RSC). Candidate pool per step = top-200 heads by an attribution-patching estimate of the gain, each verified on the dev items; k up to 30. Evaluate the greedy RKC set and RSC set on the other 149 items against the attention groups at the same k and 20 random groups; overlap(greedy RKC, greedy RSC) and with the attention groups. | Qwen3-VL-8B, grid | ~45 search + 10 eval | P0 |
 | G2 | 2a-c | **Redundancy test.** Split each top-k group into disjoint halves A (odd ranks) and B (even ranks); RKC and RSC of A, B, A u B and of random halves. Redundancy index RI = RKC(A u B) - RKC(A) - RKC(B) (> 0: the halves back each other up). G2b: LLaVA head-count sweep k in {4, 16, 45, 89}. | Qwen (12 settings, 199 items), Gemma-4 (12, 100), LLaVA (12, 50) | 14 + 8 + 6 | P0 |
@@ -15,4 +15,4 @@ Rules as before: spec + test run first; new folders only; Pegasus; fill GPUs; no
 | G8 | 1a, 7d | **Selector comparison** (CPU): attention (12), region-free (E20), gradient (E16), greedy (G1), random, any-layer random in one table on the same items. | - | CPU | after G1 |
 
 Total ~150 GPU-h (~45 A100-80 h packed). Order: G5, G7, G2 (fast, P0) -> G1 -> G3, G4, G6.
-Paper: App. H "Questions about the protocol" (added 2026-12-06), Discussion "Mechanism or protocol?" (added 2026-12-06).
+Paper: App. H "Robustness of the Conclusions", Discussion "Mechanism or protocol?", Limitations.
