@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 21:15) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 01:00) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -44,6 +44,9 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         median 63% of full knockout (Qwen 25%); one half often blocks as much as the group. IN PAPER (App G, Sec 5 clause; 26 pp,
         0 overfull/undefined, Conclusion p7) + page. After 3994275: re-run collect for gemma (only last-token setting changes).
         G1 rsc step 13/24 (-> ~02:30, follow-ons take over, then eval). llavak 224/288 (~02:15).
+  12-08 01:00 Gemma rerun 3994275 DONE -> G2 Gemma complete (12/12 settings, re-collected; summary unchanged). llavak 274/288
+        (~02:00; follow-on 3983483 if needed) -> then collect LLaVA ksweep (collect_g2_gridkit.py llava_1_5_7b). G1 rsc step 21/24
+        (search jobs end 02:28/02:41; follow-ons 3980726-27 finish, then eval 3980728-29 on 175 test items) -> collect G1.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be

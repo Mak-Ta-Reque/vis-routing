@@ -14,7 +14,7 @@ heads remain (odd/even and random splits agree). Steering adds up head by head. 
 Knockout effects are tiny (S raw 0.00-0.16); shares are noisy (strongest: cm-ref-qsp 0.49, random 0.47-1.07; co-ref-qsp 1.04).
 ## Gemma-4-E4B (2026-12-07; 3977795; collect_g2_gridkit.py, raw p units, 100 items, k=29 -> halves 14-15)
 One unit (comics_ordinal_last A) lost: worker 1 crashed at start (triton 'CompiledKernel' has no attribute 'module') after claiming it;
-rerun 3994275 (last-token setting, not in the summary). Question-word and answer groups (8):
+rerun 3994275 done 12-08 (all 12 settings collected; cm-ord-last blocks nothing, RKC -0.005). Question-word and answer groups (8):
 | | S | random half / S | share A+B (odd/even) | share, random splits |
 | RKC | 0.24-0.60 | 0.21-0.51 | 0.39-1.81, median 0.88 | 0.42-1.03, median 0.63 |
 | RSC | 0.53-0.87 | 0.35-0.65 | 0.44-1.59, median 0.72 | 0.71-1.30, median 0.88 |
