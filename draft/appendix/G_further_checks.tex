@@ -42,6 +42,15 @@ groups score $0.30$ instead of $0.15$ (\texttt{co-ref-qsp}) and $0.32$ instead o
 nothing, and the head's attention looks ordinary. From 63 heads on, the added heads outweigh it. The steering effect of
 \texttt{cm-ord-last} comes from its top five heads ($0.25$, above all 10 random groups).
 
+\paragraph{Halves of a group.}
+We split each top-100 group of Qwen3-VL-8B into the heads of odd and of even rank, and into five random halves of 50, and scored
+every half on the first 100 items. For the eight question-word and answer groups the full group blocks $0.16$--$0.46$, but a random
+half blocks only $0.02$--$0.05$ ($8$--$27\%$ of the full group). The two halves together give $10$--$55\%$ (median $23\%$) of the
+full knockout, and random splits $16$--$54\%$ (median $25\%$); the upper end of every 95\% bootstrap interval is below $72\%$.
+Steering adds up: the two halves give $69$--$119\%$ (median $104\%$) of the full push, random splits $84$--$117\%$. The heads of a
+group back each other up when the cell is blocked, so a region is blocked only once most of the group is cut off from it, whichever
+heads are left; when the cell is boosted, each head adds its own part.
+
 \paragraph{Random heads from any layer.}
 Random groups drawn from all layers block as little as layer-matched ones (about $0$), but they steer more ($+0.07$ to $+0.19$ on
 average) and spread wider. For \texttt{cm-ord-last} the best such group ($0.52$) beats the found group ($0.31$). Steering claims need

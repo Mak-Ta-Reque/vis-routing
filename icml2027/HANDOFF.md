@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 09:00) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 13:10) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -30,6 +30,12 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         cm-ref-qsp 0.49 (random splits 0.47-1.07), co-ref-qsp 1.04 (A alone = S). Not in paper yet; wait for Qwen (large effects).
         G2 progress: qwen 118/156 (~11:00), gemma 60/156 (~20:00), llavak 78/288 (~01:45 Dec 8, close to limit) -> follow-on 3983483
         (afterany 3977797). G1 rkc step 12/24 (~29 min/step; rsc next; follow-ons 3980726-27, eval 3980728-29 queued).
+  12-07 13:10 G2 QWEN DONE (3977794) + collected (logs/g2/qwen; collect_g2_qwen.py -> out/G2_halves_qwen.csv; RESULT_G2.md):
+        q-word/answer groups: halves together give a median 23% of the full knockout (random splits 25%; a random half blocks 8-27% of
+        S); steering adds up (median 104%). IN PAPER (Sec 5 howmany, App G "Halves of a group", Limitations redundancy removed; build
+        25 pp, 0 overfull/undefined, Conclusion p7) + page (aa3ffc3). Remaining G2: gemma 96/156 (~20:00), llavak ksweep 126/288
+        (~02:20 Dec 8; follow-on 3983483). G1 rkc step 20/24 (~30 min/step) -> search end ~03:00 Dec 8 (follow-ons take over).
+        GPUs: G1 100% (35/46 GB), gemma 84%, llavak 56% (snapshot).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be

@@ -211,9 +211,11 @@ random group from $k{=}2$--$6$. For knockout, the same groups remove nothing mea
 (question words) or 25 (answer) heads, need about 63 heads for half of the 100-head effect, and are
 still rising at 100 heads, the best size in this range for both tests. Groups read at the last token
 never beat the random groups at any size. A few heads are enough to steer where the model looks; to block a region,
-a group must cover most of the paths from that region to the answer. Two results show that other heads take over when some are
-blocked: one head (layer 18, head 14) halves knockout when it joins a group of 49 and does nothing alone, and last-token heads still
-carry the cell after their attention to it is cut (\S\ref{sec:needs}). The number of heads needed depends on the model: on Gemma-4
+a group must cover most of the paths from that region to the answer. Three results show that other heads take over when some are
+blocked. Split into two halves of 50, a question-word or answer group blocks far less than its parts suggest: the two halves together
+give a median $23\%$ of the knockout of all 100 heads (random splits: $25\%$), while for steering they add up ($104\%$;
+Appendix~\ref{app:further}). One head (layer 18, head 14) halves knockout when it joins a group of 49 and does nothing alone, and
+last-token heads still carry the cell after their attention to it is cut (\S\ref{sec:needs}). The number of heads needed depends on the model: on Gemma-4
 four heads already block (Appendix~\ref{app:further}).
 
 \subsection{A claim that the model needs heads must name the test}

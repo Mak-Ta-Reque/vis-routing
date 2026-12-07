@@ -40,7 +40,7 @@ heads that read the image also matter for text without an image, so they are not
 attention to the image and leave language tasks intact. Mean and resample ablation agree with knockout, and the mechanism checks hold
 on Qwen3-VL-8B and Gemma-4. Our rank tests are one-sided; with 500 random groups all 12 knockout results also pass a two-sided Holm
 test, but the strength sweep and the tests of the steering edits use 10 random groups. We choose heads by published scores, not
-by their causal effect; we do not measure redundancy or interactions between heads directly, or vary the image resolution.
+by their causal effect, and we do not vary the image resolution.
 
 \paragraph{Conclusion.}
 We asked how to find attention heads that steer or block what a VLM sees, and how to check them.
