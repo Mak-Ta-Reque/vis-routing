@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 01:00) -- STATUS: ACTIVE (G5, G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 05:05) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -14,6 +14,15 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         DeltaNet heads drops recall to 0.002-0.32 vs ~0.99 for another fact -> the write-gate edit is effective. G2 groups and finite
         readouts for qwen/gemma/llava/llavak. G1 step sharing works; full pool = 305 candidates). FULL RUNS submitted: G5 3977793,
         G2 qwen 3977794, gemma 3977795, llava 3977796, llavak 3977797, G1 search 3977798 + 3977799 (then: sbatch g1.sbatch eval).
+  12-07 05:05 G5 DONE + collected (logs/g5; collect_g5.py -> icml2027/out/G5_summary.csv; RESULT_G5.md): write-gate edit on all
+        DeltaNet heads removes 0.98 (near) / 1.16 (far) of the text-fact deletion effect (softmax 0.93/0.91), but only 0.01 of the
+        image-cell effect on grids (softmax 0.45, all 0.62). In paper (App. G hybrid paragraph, App. H, Limitations) + page; commit 68c9c1b.
+        G2 running (units done / 156: qwen 49 -> ~11:00, gemma 24 -> ~20:00, llava+llavak 94 of ~444 -> ~14:00).
+        G1 search: rkc step 4/24 (~29 min/step, rsc after rkc; ~23 h total, tight vs 24 h limit). QUEUED: follow-on search
+        3980726 (afterany 3977798), 3980727 (afterany 3977799); eval 3980728 + 3980729 (afterany both follow-ons). If eval fails
+        because step_23 of rsc is missing, resubmit search, then eval. GPUs: all 6 jobs at 84-100% util (A40/A6000 35/46 GB, L40S 16-28 GB).
+        NEXT: collect G2 (RI = RKC(S) - RKC(A) - RKC(B) vs random splits P/Q; LLaVA k-sweep) and G1 (greedy vs attention top-k vs random,
+        175 test items); RESULT.md each; paper/page as plain statements; Limitations ("redundancy", "published scores, not causal effect").
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
