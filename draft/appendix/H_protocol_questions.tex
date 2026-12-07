@@ -39,8 +39,9 @@ letter read-out of our grids, the original strength $\beta{=}10^4$ does not sepa
 \paragraph{Edits on linear layers.}
 On Qwen3.5-9B the softmax edit adds a bias to the attention scores, and the linear-layer edit sets the write gate of a head to zero
 on the region, so the region never enters that head's memory. Both keep the region's content out of the head, but they are different
-operations. A zero edit leaves the answer unchanged, the hooks act in every linear layer, and our decomposition of each linear head
-reproduces the layer output to bfloat16 precision.
+operations. A zero edit leaves the answer unchanged, the hooks act in every linear layer, our decomposition of each linear head
+reproduces the layer output to bfloat16 precision, and the edit removes a fact from a text prompt as fully as deleting it
+(Appendix~\ref{app:further}).
 
 \paragraph{Data and statistics.}
 Heads are found on comic and COCO strips; all tests use ImageNet grids, which share no images with the strips. The push strength and

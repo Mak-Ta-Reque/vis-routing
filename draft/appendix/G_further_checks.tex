@@ -86,5 +86,9 @@ the referring last-token groups. On 100 grids screened for this model, the quest
 ($0.60$--$0.74$) above all random groups. But the effect comes from their softmax heads: the 11 best softmax heads alone give knockout
 $0.38$--$0.40$ and steering $0.46$--$0.51$, while the 78 best DeltaNet heads give $0.008$ and $0.05$--$0.06$. Hiding all image
 tokens from all 768 DeltaNet heads leaves the answer almost unchanged ($P(\text{correct})\ 0.94$--$1.00$; from the 128 softmax heads
-$0.15$--$0.38$). In this model the image reaches the answer through the softmax layers.
+$0.15$--$0.38$). The same write-gate edit removes text: in a prompt with four facts of the form ``Anna's code is 482.'' and a
+letter question about one of them (200 prompts), hiding the asked fact from all DeltaNet heads removes $98\%$ of the effect of deleting
+it from the prompt ($116\%$ with 150 filler tokens before the question), as much as hiding it from all softmax heads ($91$--$93\%$). On
+the grids the same edit on all DeltaNet heads removes $1\%$ of the effect of graying the cell, against $45\%$ for all softmax heads.
+In this model the linear layers carry text facts to the answer, but the image reaches the answer through the softmax layers.
 
