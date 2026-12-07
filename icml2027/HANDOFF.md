@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 17:00) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 21:15) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -39,6 +39,11 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
   12-07 17:00 G1 rkc search DONE (step_23; dev proxy 0.000 at 1 head, 0.16 at 8, 0.25 at 12, 0.37 at 24; heads mostly layers 13-19);
         rsc at step 5/24 (~30 min/step -> ~02:30 Dec 8; follow-ons 3980726-27 take over, then eval 3980728-29). G2 gemma 132/156 (~19:45),
         llavak ksweep 175/288 (~02:15; follow-on 3983483). Nothing new in paper.
+  12-07 21:15 G2 GEMMA DONE (3977795) except 1 unit (worker crash at start, triton) -> rerun 3994275 (WORKERS=1, 2 h,
+        comics_ordinal_last). Collected 11 settings (logs/g2/gemma4_e4b_it; out/G2_halves_gemma4_e4b_it.csv): random splits give a
+        median 63% of full knockout (Qwen 25%); one half often blocks as much as the group. IN PAPER (App G, Sec 5 clause; 26 pp,
+        0 overfull/undefined, Conclusion p7) + page. After 3994275: re-run collect for gemma (only last-token setting changes).
+        G1 rsc step 13/24 (-> ~02:30, follow-ons take over, then eval). llavak 224/288 (~02:15).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be

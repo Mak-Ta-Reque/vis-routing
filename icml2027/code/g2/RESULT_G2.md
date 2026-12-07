@@ -12,4 +12,12 @@ heads remain (odd/even and random splits agree). Steering adds up head by head. 
 "Halves of a group"; Limitations no longer lists redundancy. Page updated.
 ## LLaVA-1.5-7B (3977796; collect_g2_gridkit.py; raw p units, 50 items) -- preliminary, not in paper
 Knockout effects are tiny (S raw 0.00-0.16); shares are noisy (strongest: cm-ref-qsp 0.49, random 0.47-1.07; co-ref-qsp 1.04).
-## Gemma-4-E4B (3977795) -- running
+## Gemma-4-E4B (2026-12-07; 3977795; collect_g2_gridkit.py, raw p units, 100 items, k=29 -> halves 14-15)
+One unit (comics_ordinal_last A) lost: worker 1 crashed at start (triton 'CompiledKernel' has no attribute 'module') after claiming it;
+rerun 3994275 (last-token setting, not in the summary). Question-word and answer groups (8):
+| | S | random half / S | share A+B (odd/even) | share, random splits |
+| RKC | 0.24-0.60 | 0.21-0.51 | 0.39-1.81, median 0.88 | 0.42-1.03, median 0.63 |
+| RSC | 0.53-0.87 | 0.35-0.65 | 0.44-1.59, median 0.72 | 0.71-1.30, median 0.88 |
+In 6 of 8 groups one odd/even half alone gives 0.57-1.78 of the full knockout.
+-> On Gemma-4 knockout is closer to additive than on Qwen (0.63 vs 0.25) and a few heads carry most of the block (cf. 4 heads block).
+In paper: App. G "Halves of a group" + Sec 5 clause; page updated.

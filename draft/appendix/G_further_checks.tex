@@ -49,7 +49,9 @@ half blocks only $0.02$--$0.05$ ($8$--$27\%$ of the full group). The two halves 
 full knockout, and random splits $16$--$54\%$ (median $25\%$); the upper end of every 95\% bootstrap interval is below $72\%$.
 Steering adds up: the two halves give $69$--$119\%$ (median $104\%$) of the full push, random splits $84$--$117\%$. The heads of a
 group back each other up when the cell is blocked, so a region is blocked only once most of the group is cut off from it, whichever
-heads are left; when the cell is boosted, each head adds its own part.
+heads are left; when the cell is boosted, each head adds its own part. On Gemma-4 (groups of 29 heads, halves of 14--15, 100 items)
+the halves add up more: random splits give a median $63\%$ of the full knockout, and in six of the eight groups one odd or even half
+alone gives $57$--$178\%$ of it. There a few heads carry most of the block, as the four-head result above shows.
 
 \paragraph{Random heads from any layer.}
 Random groups drawn from all layers block as little as layer-matched ones (about $0$), but they steer more ($+0.07$ to $+0.19$ on
