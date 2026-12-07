@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 05:05) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-07 09:00) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -23,6 +23,13 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         because step_23 of rsc is missing, resubmit search, then eval. GPUs: all 6 jobs at 84-100% util (A40/A6000 35/46 GB, L40S 16-28 GB).
         NEXT: collect G2 (RI = RKC(S) - RKC(A) - RKC(B) vs random splits P/Q; LLaVA k-sweep) and G1 (greedy vs attention top-k vs random,
         175 test items); RESULT.md each; paper/page as plain statements; Limitations ("redundancy", "published scores, not causal effect").
+  12-07 09:00 G2 LLaVA halves (3977796) DONE; synced to logs/g2/llava_1_5_7b; collect: icml2027/code/g2/collect_g2_gridkit.py (env in
+        docstring; GRIDKIT_RESULTS=logs/e24/results for LLaVA, logs/e17/results for Gemma) -> out/G2_halves_<model>.csv, G2_ksweep_<model>.csv.
+        Scores in raw p units: G2 used the first test items BY ID (split sorts by id), only 30 have stored ceilings -> headline = unit-free
+        share (A+B)/S vs random splits. LLaVA preliminary: effects tiny (RKC_S raw 0.00-0.16), shares noisy; strongest groups:
+        cm-ref-qsp 0.49 (random splits 0.47-1.07), co-ref-qsp 1.04 (A alone = S). Not in paper yet; wait for Qwen (large effects).
+        G2 progress: qwen 118/156 (~11:00), gemma 60/156 (~20:00), llavak 78/288 (~01:45 Dec 8, close to limit) -> follow-on 3983483
+        (afterany 3977797). G1 rkc step 12/24 (~29 min/step; rsc next; follow-ons 3980726-27, eval 3980728-29 queued).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
