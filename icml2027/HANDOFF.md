@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 09:00) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 13:00) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -53,6 +53,8 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         175 test items; overlap greedy-rkc vs greedy-rsc vs attention groups), RESULT_G1.md, paper (Limitations: "published scores")/page.
   12-08 09:00 Pegasus login1-3 refuse SSH (port 22, 08:53-08:57; outage/maintenance) -> could not check G1 eval (expected done ~09:00).
         Retry at next check; jobs on compute nodes are not affected by a login-node outage.
+  12-08 13:00 still refused (login1 192.168.33.114 resolves, port 22 actively refused; own network fine; no notice on pegasus.dfki.de).
+        G1 eval status unknown. When back: squeue/sacct 3980728-29 + eval_done/68; resubmit `sbatch g1.sbatch eval` if killed (claims resume).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
