@@ -85,7 +85,9 @@ few heads to block: four heads ($1.2\%$ of 336) already give knockout $0.43$--$0
 On LLaVA-1.5-7B (own discovery and screen, 89 heads $= 8.7\%$, 50 grids, 20 random groups) knockout keeps the order of the main
 text: question words $0.10$, answer $0.05$, last token $0.00$ on average; five of the eight question-word and answer groups beat all
 random groups ($0.07$--$0.18$). Steering at $\beta{=}3$ is weak on this model: one group beats random ($0.13$), and the question-word
-groups break the answer format on about a quarter of the readouts.
+groups break the answer format on about a quarter of the readouts. Knockout needs many heads here too: on the first 50 grids by id, scored in probability (5 random groups
+per size), the question-word groups block nothing up to 16 heads, $0.03$ at 45 and $0.10$ at 89, where they beat every random group
+in all four settings; the last-token groups block nothing at any size.
 
 \paragraph{A hybrid model with linear layers.}
 Qwen3.5-9B has 8 softmax-attention layers (128 heads) and 24 linear GatedDeltaNet layers (768 heads), which have no attention matrix.

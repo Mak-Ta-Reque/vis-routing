@@ -21,3 +21,10 @@ rerun 3994275 done 12-08 (all 12 settings collected; cm-ord-last blocks nothing,
 In 6 of 8 groups one odd/even half alone gives 0.57-1.78 of the full knockout.
 -> On Gemma-4 knockout is closer to additive than on Qwen (0.63 vs 0.25) and a few heads carry most of the block (cf. 4 heads block).
 In paper: App. G "Halves of a group" + Sec 5 clause; page updated.
+## LLaVA-1.5-7B head-count sweep (3977797 + follow-on 3983483; 2026-12-08; out/G2_ksweep_llava_1_5_7b.csv; raw p, 50 items, 5 random/k)
+| reading place | k=4 | 16 | 45 | 89 | beats all random at 89 |
+| question words RKC | 0.000 | 0.001 | 0.025 | 0.097 | 4/4 |
+| answer RKC | -0.001 | 0.000 | 0.021 | 0.051 | 4/4 (also 4/4 at 16 and 45, tiny values) |
+| last token RKC | 0 | 0 | 0 | 0 | - |
+Steering weak and non-monotone (qsp 0.055 at 45, -0.001 at 89). -> knockout needs many heads on LLaVA too, still rising at 89.
+In paper: App. G "A third model family"; page section 4.

@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 01:00) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 05:10) -- STATUS: ACTIVE (G2, G1)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -47,6 +47,10 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
   12-08 01:00 Gemma rerun 3994275 DONE -> G2 Gemma complete (12/12 settings, re-collected; summary unchanged). llavak 274/288
         (~02:00; follow-on 3983483 if needed) -> then collect LLaVA ksweep (collect_g2_gridkit.py llava_1_5_7b). G1 rsc step 21/24
         (search jobs end 02:28/02:41; follow-ons 3980726-27 finish, then eval 3980728-29 on 175 test items) -> collect G1.
+  12-08 05:10 G2 COMPLETE (all models; LLaVA ksweep collected, in App G + page: knockout 0 up to 16 heads, 0.10 at 89). G1 search
+        DONE (rkc + rsc step_23); eval 3980728 + 3980729 running (28/68 units at 04:53, ~09:00 done) -> NEXT: sync $W/g1/out/eval to
+        logs/g1/eval, write collect_g1.py (greedy k8/k24 vs 10 layer-matched random each vs attention top-k of 12 settings; RKC/RSC on
+        175 test items; overlap greedy-rkc vs greedy-rsc vs attention groups), RESULT_G1.md, paper (Limitations: "published scores")/page.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
