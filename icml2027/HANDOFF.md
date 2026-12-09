@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-09 23:40) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 00:50) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -66,6 +66,8 @@ as input text and find the head in the input text span, obj-span ... separate qu
   Pipeline: test 4028801 (2 h; check $W/g9/out/test/check.json: finite, spans decode to name / "Find the ." / last token) ->
   sbatch g9.sbatch disc (x2) -> sbatch g9.sbatch mean (short) -> sbatch g9.sbatch eval (x2) -> collect (overlaps + RKC/RSC vs random)
   -> RESULT, paper/page as plain statements.
+  12-10 00:50 TEST PASSED (6 strips finite; spans: name / " name" / "Find the." / last token "\n"; name tokens read the target more
+        than the frame: COCO top-5 sum 4.6-4.8 vs 1.4-2.4). DISC submitted 4030152 + 4030153 (2 x 600 strips, chunks of 25).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
