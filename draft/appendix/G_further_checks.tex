@@ -42,6 +42,18 @@ groups score $0.30$ instead of $0.15$ (\texttt{co-ref-qsp}) and $0.32$ instead o
 nothing, and the head's attention looks ordinary. From 63 heads on, the added heads outweigh it. The steering effect of
 \texttt{cm-ord-last} comes from its top five heads ($0.25$, above all 10 random groups).
 
+\paragraph{Heads chosen by their effect.}
+We also chose heads of Qwen3-VL-8B by their causal effect. Starting from the 305 heads in the top 60 of any attention or gradient
+ranking, we added one head at a time, the one that most raised knockout (or steering) on the first 24 grids, up to 24 heads, and
+scored the chosen heads on the other 175 grids. Eight heads chosen for knockout block $0.15$ [$0.11$, $0.20$], against $0.04$ for the
+best attention top-8 group; 24 block $0.41$ [$0.35$, $0.48$], against $0.23$ for the best attention top-24 group and $0.18$--$0.47$ for the
+100-head groups of the main text. Heads chosen for steering steer $0.72$ (8 heads) and $0.87$ (24), against $0.55$ and $0.62$ for the
+best attention groups. All four groups beat their 10 layer-matched random groups (knockout at most $0.01$). The two searches pick
+different heads: the 8-head groups share none (layers 15--18 for knockout, 19--23 for steering), the 24-head groups share 8, and the
+heads chosen for steering block nothing ($0.01$). One head alone blocks nothing; knockout grows as heads are added. 22 of the 24
+knockout heads lie in some top-100 attention group: the attention scores find the right heads, but their order is not the order of
+causal effect.
+
 \paragraph{Halves of a group.}
 We split each top-100 group of Qwen3-VL-8B into the heads of odd and of even rank, and into five random halves of 50, and scored
 every half on the first 100 items. For the eight question-word and answer groups the full group blocks $0.16$--$0.46$, but a random

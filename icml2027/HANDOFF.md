@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-08 13:00) -- STATUS: ACTIVE (G2, G1)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-09 17:20) -- STATUS: G5, G2, G1 ALL DONE (no jobs running)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -55,6 +55,10 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         Retry at next check; jobs on compute nodes are not affected by a login-node outage.
   12-08 13:00 still refused (login1 192.168.33.114 resolves, port 22 actively refused; own network fine; no notice on pegasus.dfki.de).
         G1 eval status unknown. When back: squeue/sacct 3980728-29 + eval_done/68; resubmit `sbatch g1.sbatch eval` if killed (claims resume).
+  12-09 17:20 Pegasus back. G1 eval had COMPLETED 12-08 08:25 (68/68). Synced to logs/g1; collect_g1.py -> out/G1_*.csv; RESULT_G1.md.
+        24 heads chosen by knockout effect block 0.41 on 175 held-out grids (best attention top-24 0.23; ~ the 100-head groups); steering
+        set 0.87 RSC, blocks nothing; different heads (layers 15-18 vs 19-23). IN PAPER (Sec 5, App G, App H table, Limitations) + page.
+        ALL G EXPERIMENTS DONE; nothing running. Cron 67437d75 can be deleted. Branch review-response not pushed (user pushes).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be

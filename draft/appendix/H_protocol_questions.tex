@@ -14,7 +14,7 @@ hold under all variations.
 Part & What we changed & What holds \\
 \midrule
 Choosing heads & 12 attention scores; total image attention without a region; gradient $\times$ activation (no attention); 10 bootstrap
-re-findings; 1--100 heads; leave-one-out & question-word and answer groups block, last-token groups do not; re-found groups keep
+re-findings; 1--100 heads; leave-one-out; greedy search by causal effect & question-word and answer groups block, last-token groups do not; re-found groups keep
 96--98 of 100 heads \\
 Editing heads & attention knockout; output swap; mean and resample ablation; split swap (look / pass on); knockout at the question rows
 or the last row only; push strength $\beta{=}1$--$10^4$; turn-down edit; float32; write-gate edits on linear layers & blocking under every
