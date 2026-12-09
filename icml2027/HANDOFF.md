@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-09 17:20) -- STATUS: G5, G2, G1 ALL DONE (no jobs running)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-09 23:40) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -59,6 +59,13 @@ current handoff. Plan + costs: icml2027/NEXT_EXPERIMENTS.md. No Claude in git (m
         24 heads chosen by knockout effect block 0.41 on 175 held-out grids (best attention top-24 0.23; ~ the 100-head groups); steering
         set 0.87 RSC, blocks nothing; different heads (layers 15-18 vs 19-23). IN PAPER (Sec 5, App G, App H table, Limitations) + page.
         ALL G EXPERIMENTS DONE; nothing running. Cron 67437d75 can be deleted. Branch review-response not pushed (user pushes).
+
+**2026-12-09 23:40 — NEW: G9 object-name heads vs question heads (user: "run an experiment ... just write the object/situation name
+as input text and find the head in the input text span, obj-span ... separate question translation heads from direct object heads").**
+  Code icml2027/code/g9_objspan (objspan.py, g9.sbatch, SPEC.md; Pegasus $W/g9/code, out $W/g9/out). Strips $W/e24/disc4b/strips.
+  Pipeline: test 4028801 (2 h; check $W/g9/out/test/check.json: finite, spans decode to name / "Find the ." / last token) ->
+  sbatch g9.sbatch disc (x2) -> sbatch g9.sbatch mean (short) -> sbatch g9.sbatch eval (x2) -> collect (overlaps + RKC/RSC vs random)
+  -> RESULT, paper/page as plain statements.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
