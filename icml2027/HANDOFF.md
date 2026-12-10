@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 05:10) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 08:55) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -75,6 +75,10 @@ as input text and find the head in the input text span, obj-span ... separate qu
   12-10 05:10 Branch review-response PUSHED to origin (user OK). Mean job was stuck in the queue -> means computed locally from the same
         npz (logs/g9/mean, identical to objspan.py mean) and uploaded to $W/g9/out/mean; cancelled our 4032871-73; EVAL resubmitted
         4032963 + 4032964 (no dependency, time limit lowered to 12 h; ~6-7 h of work). Next: collect_g9.py (part 2 = RKC/RSC), RESULT_G9.md.
+  12-10 08:55 eval 4032963 RUNNING (A100 80GB, 4 workers, 70/80 GB, 100%), 20/108 units (found groups first); 4032964 still pending;
+        follow-on 4035348 (afterany 4032963, 12 h) since ~12 h of work remain on one job. PRELIM (all S groups done, 199 grids):
+        name_span RKC 0.52/0.43 RSC 0.90/0.87 (comics/coco); refq_name 0.49/0.40, 0.87/0.86; refq_frame 0.11/0.08, 0.37/0.28;
+        name_last 0.05/0.02, 0.36/0.14; coco name_span random (12/20) max RKC 0.005, RSC 0.075. Paper after randoms complete.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
