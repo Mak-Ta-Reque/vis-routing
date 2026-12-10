@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 00:50) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 04:55) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -68,6 +68,10 @@ as input text and find the head in the input text span, obj-span ... separate qu
   -> RESULT, paper/page as plain statements.
   12-10 00:50 TEST PASSED (6 strips finite; spans: name / " name" / "Find the." / last token "\n"; name tokens read the target more
         than the frame: COCO top-5 sum 4.6-4.8 vs 1.4-2.4). DISC submitted 4030152 + 4030153 (2 x 600 strips, chunks of 25).
+  12-10 04:55 DISC DONE (1200 npz; synced to logs/g9/disc). mean 4032871 -> eval 4032872 + 4032873 (afterok). Overlaps
+        (collect_g9.py part 1 -> out/G9_overlap.csv): refq_full re-finds published referring-qspan (98/99 of 100, rho 0.999/1.000);
+        name-only obj-span shares 84/84 heads with referring-qspan, 91/88 with refq_name, only 65/65 with ordinal-qspan; frame
+        "Find the." shares 79/76 with ordinal-qspan; name_last ~ referring_last (87/84). Causal tests pending (eval).
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
