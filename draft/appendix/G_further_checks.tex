@@ -42,6 +42,19 @@ groups score $0.30$ instead of $0.15$ (\texttt{co-ref-qsp}) and $0.32$ instead o
 nothing, and the head's attention looks ordinary. From 63 heads on, the added heads outweigh it. The steering effect of
 \texttt{cm-ord-last} comes from its top five heads ($0.25$, above all 10 random groups).
 
+\paragraph{Heads read at the object name.}
+To separate heads that match the named object to the image from heads that turn the question into a place, we found heads on the
+same 600 strips per image set with five reading places: the object name given alone as the whole text (e.g.\ ``truck''), read at
+the name or at the last token, and the referring question ``Find the truck.'', read at all its words, at the name only, or at the
+other words only (``Find the.''). Read at all words, the question returns the published referring question-word group (98 and 99 of
+100 heads). The name alone returns 84 of those heads in both image sets and 88--91 of the heads read at the name inside the question,
+but only 65 of the ordinal question-word heads, whose question names no object; the words around the name share 79 and 76 heads with
+the ordinal group. On the 199 grids, the name-alone group blocks $0.52$ (comics) and $0.43$ (COCO) and steers $0.90$ and $0.87$, above
+all 20 layer-matched random groups (knockout at most $0.005$); the name inside the question gives $0.49$ and $0.40$, and $0.87$ and
+$0.86$. The group read at the words around the name blocks $0.11$ and $0.08$ (random at most $0.008$) and does not steer above random
+($0.37$ and $0.28$, random up to $0.47$). The name alone read at the last token blocks $0.05$ and $0.02$. The heads that block and
+steer read the image while the model reads the name of the object; the words of the question add little.
+
 \paragraph{Heads chosen by their effect.}
 We also chose heads of Qwen3-VL-8B by their causal effect. Starting from the 305 heads in the top 60 of any attention or gradient
 ranking, we added one head at a time, the one that most raised knockout (or steering) on the first 24 grids, up to 24 heads, and

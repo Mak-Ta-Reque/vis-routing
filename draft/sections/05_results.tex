@@ -113,6 +113,11 @@ all 20 random groups in each of the 12 model--dataset pairs, while the last-toke
 below $0.09$ (Appendix~\ref{app:xmodel}). To block a region, read the attention at the question words
 or at the answer.
 
+The referring question-word heads are object heads. Read at the object name alone, with no question, the attention returns 84 of
+their 100 heads in both image sets, and this group blocks ($0.52$ and $0.43$) and steers ($0.90$ and $0.87$) at least as well. Read
+at the words around the name (``Find the.''), it returns heads that block only $0.08$--$0.11$ and steer no better than random
+(Appendix~\ref{app:further}).
+
 \subsection{The same heads steer, but only with a gentle push}
 \label{sec:steer-result}
 

@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 16:50) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 20:55) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -85,6 +85,10 @@ as input text and find the head in the input text span, obj-span ... separate qu
   12-10 16:50 eval 76/108; 4032963 ends 17:45 (in-flight units become stale after 1 h, follow-on 4035348 takes them; ~4-5 h).
         COCO randoms nearly done: refq_frame blocks above random (0.08 vs max 0.008) but does NOT steer above random (0.28 vs max 0.39,
         p=0.18); name_last 0.023 vs 0.004, steering p=0.27; refq_name beats 8/8. Comics randoms for these 3 settings pending.
+  12-10 20:55 eval 104/108 (4032964 done 20:13; 4032963 TIMEOUT at 12 h cut 4 comics random units, partial items kept). Cancelled
+        follow-on 4035348; finishing job 4043166 (WORKERS=2, 1.5 h) PENDING. Collected 104/108 -> RESULT_G9.md, out/G9_*.csv; IN PAPER
+        (Sec 5 + App G) and PAGE (b8131d5). NEXT: when 4043166 done, rerun collect_g9.py, confirm numbers (only R of comics name_last /
+        refq_frame changes), commit; then G9 DONE -> status done, delete cron 42665052.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
