@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 04:55) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 05:10) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -72,6 +72,9 @@ as input text and find the head in the input text span, obj-span ... separate qu
         (collect_g9.py part 1 -> out/G9_overlap.csv): refq_full re-finds published referring-qspan (98/99 of 100, rho 0.999/1.000);
         name-only obj-span shares 84/84 heads with referring-qspan, 91/88 with refq_name, only 65/65 with ordinal-qspan; frame
         "Find the." shares 79/76 with ordinal-qspan; name_last ~ referring_last (87/84). Causal tests pending (eval).
+  12-10 05:10 Branch review-response PUSHED to origin (user OK). Mean job was stuck in the queue -> means computed locally from the same
+        npz (logs/g9/mean, identical to objspan.py mean) and uploaded to $W/g9/out/mean; cancelled our 4032871-73; EVAL resubmitted
+        4032963 + 4032964 (no dependency, time limit lowered to 12 h; ~6-7 h of work). Next: collect_g9.py (part 2 = RKC/RSC), RESULT_G9.md.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
