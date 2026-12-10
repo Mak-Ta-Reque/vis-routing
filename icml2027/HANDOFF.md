@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 20:55) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-11 00:50) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -89,6 +89,7 @@ as input text and find the head in the input text span, obj-span ... separate qu
         follow-on 4035348; finishing job 4043166 (WORKERS=2, 1.5 h) PENDING. Collected 104/108 -> RESULT_G9.md, out/G9_*.csv; IN PAPER
         (Sec 5 + App G) and PAGE (b8131d5). NEXT: when 4043166 done, rerun collect_g9.py, confirm numbers (only R of comics name_last /
         refq_frame changes), commit; then G9 DONE -> status done, delete cron 42665052.
+  12-11 00:50 4043166 still PENDING (Priority); 104/108. No change.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
