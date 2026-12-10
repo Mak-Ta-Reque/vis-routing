@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 12:50) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-10 16:50) -- STATUS: ACTIVE (G9 object-name heads)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -82,6 +82,9 @@ as input text and find the head in the input text span, obj-span ... separate qu
   12-10 12:50 eval 48/108 (4032963 A100 100%, 70/80 GB; ends 17:45 at ~83 units; follow-on 4035348 finishes; 4032964 pending).
         name_span COMPLETE (20 random each): beats all 20 for RKC and RSC in both corpora (p=1/21; random max RKC 0.005, RSC 0.33/0.14).
         Remaining: random groups of name_last, refq_name, refq_frame (10 each per corpus).
+  12-10 16:50 eval 76/108; 4032963 ends 17:45 (in-flight units become stale after 1 h, follow-on 4035348 takes them; ~4-5 h).
+        COCO randoms nearly done: refq_frame blocks above random (0.08 vs max 0.008) but does NOT steer above random (0.28 vs max 0.39,
+        p=0.18); name_last 0.023 vs 0.004, steering p=0.27; refq_name beats 8/8. Comics randoms for these 3 settings pending.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
