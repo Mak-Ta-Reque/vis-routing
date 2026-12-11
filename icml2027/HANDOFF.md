@@ -1,4 +1,4 @@
-# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-11 04:50) -- STATUS: ACTIVE (G9 object-name heads)
+# HANDOFF: vis-head ICML 2027 runs (updated 2026-12-11 08:55) -- STATUS: ALL DONE (G5, G2, G1, G9; no jobs running)
 
 **2026-12-06 — follow-up experiments G5, G2, G1 (user OK "yes"). Work happens in worktree
 /mnt/abka03/Projects/vis-head/.claude/worktrees/review-response (branch review-response, from icml2027-do-all); THIS file is the
@@ -91,6 +91,8 @@ as input text and find the head in the input text span, obj-span ... separate qu
         refq_frame changes), commit; then G9 DONE -> status done, delete cron 42665052.
   12-11 00:50 4043166 still PENDING (Priority); 104/108. No change.
   12-11 04:50 still PENDING (low fairshare, no start estimate); 104/108. No change.
+  12-11 08:55 G9 DONE: 4043166 completed 05:16, 108/108. Final collect -> out/G9_scores.csv, RESULT_G9.md; paper/page statements
+        unchanged (comics frame random max 0.47 / 0.007; name_last also does not steer above random, not claimed). Cron 42665052 deleted.
 
 **Owner session (2026-12-01 09:30): ONE session only** = background job b36bd0c3 ("cers-ncs-definitions-lookup"). The old
 session 942c2ffc (screen `cers-ncs`) was stopped on the user's request (merge into one session); its transcript is kept and can be
